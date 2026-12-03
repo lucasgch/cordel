@@ -1,0 +1,108 @@
+{
+  "schemaVersion": "1.0",
+  "vocabulary": "solidarity-catalog-v1",
+  "store": {
+    "name": "Sebo do Quintal (Demonstração)",
+    "tagline": "Estante coletiva de livros usados, zines e trocas literárias na Ilha.",
+    "curator": "Coletivo Quintal",
+    "location": {
+      "city": "Florianópolis",
+      "region": "SC",
+      "country": "BR"
+    },
+    "fediverse": "@quintal@ursal.zone",
+    "url": "",
+    "contacts": {
+      "fediverse": "https://ursal.zone/@quintal",
+      "email": "",
+      "matrix": ""
+    },
+    "theme": "claro"
+  },
+  "following": [
+    "https://exemplo-coletivo.github.io/estante-sul/data/catalog.json"
+  ],
+  "items": [
+    {
+      "id": "demo-001",
+      "kind": "book",
+      "slug": "as-cidades-invisiveis",
+      "title": "As cidades invisíveis (Edição de bolso)",
+      "category": "literatura",
+      "tags": ["Literatura Italiana", "Cidades", "Troca Local"],
+      "condition": "usado",
+      "offerTypes": ["troca", "emprestimo"],
+      "price": null,
+      "currency": "BRL",
+      "exchangeFor": "Poesia brasileira, ensaios sobre cidades ou ficção latino-americana.",
+      "status": "disponivel",
+      "image": "./capas/produto-09.jpg",
+      "alt": "Capa do livro As cidades invisíveis",
+      "description": "Exemplar comunitário circulando por troca ou empréstimo na região de Florianópolis.",
+      "curatorNote": "Com anotações a lápis nas margens de leitoras anteriores — faz parte da graça!",
+      "featured": true,
+      "createdAt": "2026-12-03T15:00:00Z",
+      "details": {
+        "author": "Ítalo Calvino",
+        "isbn": "",
+        "publisher": "Companhia das Letras",
+        "year": 2015,
+        "language": "pt-BR"
+      }
+    },
+    {
+      "id": "demo-002",
+      "kind": "book",
+      "slug": "os-futuros-de-darcy-ribeiro",
+      "title": "Os futuros de Darcy Ribeiro",
+      "category": "nao-ficcao",
+      "tags": ["Brasil", "Economia Solidária", "Pensamento Social"],
+      "condition": "seminovo",
+      "offerTypes": ["doacao", "emprestimo"],
+      "price": null,
+      "currency": "BRL",
+      "exchangeFor": "",
+      "status": "disponivel",
+      "image": "./capas/produto-12.jpg",
+      "alt": "Capa do livro Os futuros de Darcy Ribeiro",
+      "description": "Exemplar do acervo rotativo do Coletivo Quintal, aberto a empréstimo ou doação para estudantes.",
+      "curatorNote": "Retirada combinada pelo Fediverso nos encontros mensais do coletivo.",
+      "featured": true,
+      "createdAt": "2026-12-03T14:40:00Z",
+      "details": {
+        "author": "Darcy Ribeiro",
+        "isbn": "",
+        "publisher": "Global",
+        "year": 2022,
+        "language": "pt-BR"
+      }
+    },
+    {
+      "id": "demo-003",
+      "kind": "book",
+      "slug": "a-cidade-das-ilusoes",
+      "title": "A cidade das ilusões",
+      "category": "ficcao",
+      "tags": ["Ficção Científica", "Clássico"],
+      "condition": "seminovo",
+      "offerTypes": ["venda", "troca"],
+      "price": 48.0,
+      "currency": "BRL",
+      "exchangeFor": "Qualquer obra de Octavia Butler ou Becky Chambers.",
+      "status": "disponivel",
+      "image": "./capas/produto-08.jpg",
+      "alt": "Capa do livro A cidade das ilusões",
+      "description": "Clássico de Ursula K. Le Guin sobre memória, identidade e resistência.",
+      "curatorNote": "Valor solidário revertido para a biblioteca comunitária do bairro.",
+      "featured": false,
+      "createdAt": "2026-12-03T14:15:00Z",
+      "details": {
+        "author": "Ursula K. Le Guin",
+        "isbn": "",
+        "publisher": "Morro Branco",
+        "year": 2021,
+        "language": "pt-BR"
+      }
+    }
+  ]
+}
