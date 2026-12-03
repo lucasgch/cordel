@@ -4,10 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Comunidade (Bookring) | Cordel</title>
+  <meta name="description" content="Rede descentralizada de estantes Cordel conectadas diretamente via data/catalog.json, sem servidor central.">
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <link rel="alternate" type="application/atom+xml" title="Cordel — Feed de Livros" href="./feed.xml">
+
   <link rel="stylesheet" href="./css/reset.css">
   <link rel="stylesheet" href="./css/tokens.css">
   <link rel="stylesheet" href="./css/layout.css">
+  <link rel="stylesheet" href="./css/vitrine.css">
+  <link rel="stylesheet" href="./css/comunidade.css">
 </head>
 <body>
   <header class="container site-header">
@@ -18,6 +23,13 @@
         <span id="logo-subtitulo-loja" class="logo-subtitle">Estante Comunitária</span>
       </span>
     </a>
+
+    <input type="checkbox" id="menu-toggle" class="menu-toggle">
+    <label for="menu-toggle" class="botao-menu">
+      <span class="sr-only">Abrir ou fechar menu</span>
+      <span aria-hidden="true">&#9776;</span>
+    </label>
+
     <nav class="site-nav" aria-label="Principal">
       <ul>
         <li><a href="./index.html">Vitrine</a></li>
@@ -30,25 +42,169 @@
   </header>
 
   <main class="container">
-    <section class="em-breve-card">
-      <span class="badge badge-troca" style="align-self: flex-start;">Previsto na Fase 4</span>
-      <h1>Rede de Estantes (Bookring)</h1>
-      <p>
-        Nesta tela, o navegador lerá diretamente os arquivos <code>data/catalog.json</code> das lojas listadas em
-        <code>following</code> — permitindo pesquisar livros e ofertas solidárias nas estantes de amigos e coletivos
-        sem nenhum servidor centralizado.
-      </p>
-      <div>
-        <a href="./index.html" class="btn btn-primario">Voltar para a vitrine</a>
+    <section class="comunidade-hero" aria-labelledby="titulo-comunidade">
+      <div class="comunidade-hero-texto">
+        <span class="badge badge-troca" style="align-self: flex-start;">Bookring · Federação Client-Side</span>
+        <h1 id="titulo-comunidade">Rede de Estantes Comunitárias</h1>
+        <p>
+          Explore e pesquise livros diretamente nos arquivos <code>data/catalog.json</code> de outras pessoas e coletivos
+          que usam o <strong>Cordel</strong> — sem banco de dados central, sem algoritmos e com contato direto via Fediverso.
+        </p>
       </div>
+      <div class="comunidade-hero-acoes">
+        <button type="button" id="btn-copiar-meu-catalog" class="btn btn-primario">Copiar meu link Bookring</button>
+        <button type="button" id="btn-carregar-demo" class="btn btn-secundario">Testar com estante demo</button>
+        <button type="button" id="btn-atualizar-rede" class="btn btn-sutil">Atualizar rede</button>
+      </div>
+    </section>
+
+    <!-- Adicionar nova estante no navegador -->
+    <section class="barra-seguir-estante" aria-label="Seguir nova estante Cordel">
+      <form id="form-seguir-estante" class="barra-seguir-form">
+        <label for="input-seguir-url" class="sr-only">Endereço da loja Cordel ou do arquivo catalog.json</label>
+        <input
+          id="input-seguir-url"
+          type="text"
+          placeholder="Cole a URL de outra loja Cordel (ex.: https://amiga.github.io/cordel ou .../data/catalog.json)"
+          autocomplete="off"
+        >
+        <button type="submit" class="btn btn-primario">Seguir estante</button>
+      </form>
+      <span class="campo-ajuda">
+        Estantes adicionadas aqui ficam salvas no seu navegador. Para publicar uma lista permanente de estantes seguidas na sua loja, edite-a na aba <strong>Perfil &amp; Fediverso</strong> do <a href="./studio.html">Estúdio</a>.
+      </span>
+    </section>
+
+    <!-- Estantes conectadas -->
+    <section class="secao-rede-bloco" aria-labelledby="titulo-estantes-conectadas">
+      <h2 id="titulo-estantes-conectadas">Estantes conectadas (<span id="total-estantes-rede">0</span>)</h2>
+      <ul id="grade-estantes-rede" class="grade-estantes-rede" aria-live="polite"></ul>
+    </section>
+
+    <!-- Descoberta transitiva (webring) -->
+    <section id="secao-descobertas" class="secao-rede-bloco" aria-labelledby="titulo-descobertas" hidden>
+      <h2 id="titulo-descobertas">Descoberta na rede (indicadas pelos seus contatos)</h2>
+      <ul id="lista-descobertas" class="lista-descobertas"></ul>
+    </section>
+
+    <!-- Busca unificada nos livros da rede -->
+    <section class="secao-catalogo" aria-labelledby="titulo-acervo-rede">
+      <div class="cabecalho-secao">
+        <h2 id="titulo-acervo-rede">Livros circulando na rede</h2>
+        <p id="contador-rede" class="contador-resultados" aria-live="polite">Carregando rede…</p>
+      </div>
+
+      <form class="painel-filtros" onsubmit="return false;" aria-label="Filtrar livros da comunidade">
+        <div class="linha-busca">
+          <div class="campo-busca">
+            <label for="rede-busca" class="sr-only">Buscar livros em todas as estantes</label>
+            <input
+              id="rede-busca"
+              type="search"
+              placeholder="Buscar título, autor, tag ou nome da estante em toda a rede…"
+              autocomplete="off"
+            >
+          </div>
+        </div>
+
+        <div class="grade-filtros">
+          <div class="filtro-item">
+            <label for="rede-filtro-estante">Estante</label>
+            <select id="rede-filtro-estante">
+              <option value="">Todas as estantes</option>
+            </select>
+          </div>
+
+          <div class="filtro-item">
+            <label for="rede-filtro-cidade">Cidade / Região</label>
+            <select id="rede-filtro-cidade">
+              <option value="">Qualquer região</option>
+            </select>
+          </div>
+
+          <div class="filtro-item">
+            <label for="rede-filtro-modalidade">Modalidade</label>
+            <select id="rede-filtro-modalidade">
+              <option value="">Todas as modalidades</option>
+              <option value="venda">Venda</option>
+              <option value="troca">Troca</option>
+              <option value="doacao">Doação</option>
+              <option value="emprestimo">Empréstimo</option>
+            </select>
+          </div>
+
+          <div class="filtro-item">
+            <label for="rede-filtro-categoria">Categoria</label>
+            <select id="rede-filtro-categoria">
+              <option value="">Todas as categorias</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="filtros-rodape">
+          <div style="display: flex; flex-wrap: wrap; gap: 1rem;">
+            <label class="checkbox-inline">
+              <input type="checkbox" id="rede-apenas-disponiveis" checked>
+              Apenas disponíveis
+            </label>
+            <label class="checkbox-inline">
+              <input type="checkbox" id="rede-incluir-propria" checked>
+              Incluir esta estante na busca
+            </label>
+          </div>
+          <button type="button" id="btn-rede-limpar" class="btn btn-sutil">Limpar filtros</button>
+        </div>
+      </form>
+
+      <ul id="grade-livros-rede" class="grade-livros" aria-live="polite"></ul>
     </section>
   </main>
 
-  <script type="module">
-    import { carregarCatalogo } from "./js/lib/catalog-loader.js";
-    import { aplicarIdentidadeLoja, inicializarTema } from "./js/lib/ui.js";
-    inicializarTema("claro");
-    carregarCatalogo("./").then((c) => aplicarIdentidadeLoja(c.store)).catch(() => {});
-  </script>
+  <!-- Modal de interesse no livro de uma estante da rede -->
+  <dialog id="modal-rede-fedi" class="modal-cordel" aria-labelledby="modal-rede-titulo">
+    <div class="modal-header">
+      <h2 id="modal-rede-titulo">Conversar via Fediverso</h2>
+      <button type="button" id="btn-fechar-modal-rede" class="modal-fechar" aria-label="Fechar janela">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p id="modal-rede-subtitulo" class="campo-ajuda"></p>
+      <div class="campo-grupo">
+        <label for="input-rede-instancia">Sua instância no Fediverso</label>
+        <input id="input-rede-instancia" type="text" placeholder="ex.: mastodon.social, bolha.us, ursal.zone" autocomplete="off">
+      </div>
+      <div class="campo-grupo">
+        <label for="textarea-rede-mensagem">Mensagem pronta para a curadoria</label>
+        <textarea id="textarea-rede-mensagem" rows="5"></textarea>
+      </div>
+      <div class="modal-acoes">
+        <button type="button" id="btn-rede-abrir-instancia" class="btn btn-primario">Abrir na minha instância</button>
+        <button type="button" id="btn-rede-copiar-msg" class="btn btn-secundario">Copiar mensagem</button>
+        <a id="link-rede-perfil" class="btn btn-sutil" href="#" target="_blank" rel="noopener noreferrer" hidden>Perfil no Fediverso</a>
+      </div>
+    </div>
+  </dialog>
+
+  <footer class="container site-footer">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <strong id="rodape-nome-loja">Cordel — Estante Comunitária</strong>
+        <p id="rodape-tagline">Rede descentralizada de estantes de livros e ofertas solidárias.</p>
+      </div>
+      <ul class="footer-links">
+        <li><a href="./index.html">Vitrine</a></li>
+        <li><a href="./comunidade.html">Comunidade</a></li>
+        <li><a href="./studio.html">Estúdio</a></li>
+        <li><a href="./data/catalog.json">catalog.json</a></li>
+        <li><a href="./feed.xml">Feed Atom</a></li>
+        <li><a id="rodape-link-fediverso" href="#" target="_blank" rel="noopener noreferrer" hidden>Fediverso</a></li>
+      </ul>
+    </div>
+    <div class="footer-meta">
+      <span>Protocolo aberto <code>solidarity-catalog-v1</code> · Federação direta via JSON estático (Bookring).</span>
+      <span>Sem servidor central ou rastreamento.</span>
+    </div>
+  </footer>
+
+  <script type="module" src="./js/pages/comunidade.js"></script>
 </body>
 </html>

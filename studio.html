@@ -31,7 +31,7 @@
     <nav class="site-nav" aria-label="Principal">
       <ul>
         <li><a href="./index.html">Vitrine</a></li>
-        <li><a href="./comunidade.html">Comunidade <span class="nav-badge">Fase 4</span></a></li>
+        <li><a href="./comunidade.html">Comunidade</a></li>
         <li><a href="./studio.html" aria-current="page">Estúdio</a></li>
         <li><a href="./feed.xml">RSS</a></li>
         <li><button type="button" id="btn-tema" class="btn-tema" aria-label="Alternar tema">🌙</button></li>
@@ -249,6 +249,19 @@
           <li>Sua vitrine, os links com preview rico no Fediverso (<code>/livros/slug.html</code>) e o <code>feed.xml</code> estarão no ar automaticamente!</li>
         </ol>
       </section>
+
+      <section class="card-secao">
+        <h2>Opcional: Transformar sua estante em conta ActivityPub (sem servidor)</h2>
+        <p class="descricao-secao">
+          O Cordel já gera <code>feed.xml</code> (Atom 1.0), <code>rel="me"</code> e marcação <strong>Microformats2</strong> (<code>h-entry</code>/<code>h-card</code>).
+          Com o serviço aberto e gratuito <strong>Bridgy Fed</strong>, qualquer pessoa no Mastodon ou Pleroma pode seguir a sua estante diretamente:
+        </p>
+        <ol class="passos-publicacao">
+          <li>Configure a <strong>URL pública da sua loja</strong> e seu <strong>handle do Fediverso</strong> na aba <em>Perfil &amp; Fediverso</em> e publique a estante.</li>
+          <li>Acesse <a href="https://fed.brid.gy/" target="_blank" rel="noopener noreferrer">fed.brid.gy</a> e ative seu domínio (com domínio próprio ou GitHub Pages) usando o feed <code>feed.xml</code>.</li>
+          <li>A partir daí, novos livros publicados aparecerão automaticamente na timeline de quem seguir sua loja no Fediverso — mantendo sua hospedagem 100% estática.</li>
+        </ol>
+      </section>
     </section>
 
     <!-- ABA 4: POSTS & STORIES (GERADOR CANVAS 2D) -->
@@ -416,6 +429,44 @@
                 <button type="button" id="btn-arte-abrir-fediverso" class="btn btn-secundario">Abrir no Fediverso</button>
               </div>
             </div>
+
+            <details class="detalhes-api-fedi">
+              <summary>Publicação direta com imagem + Alt Text (API Mastodon / Pleroma / GoToSocial)</summary>
+              <div class="detalhes-api-corpo">
+                <p class="campo-ajuda">
+                  Opcional e 100% no navegador (sem servidor intermediário). Crie um aplicativo pessoal nas preferências da sua instância
+                  com permissões <code>read:accounts</code>, <code>write:media</code> e <code>write:statuses</code> e cole o token abaixo.
+                </p>
+
+                <div class="grid-form-2">
+                  <div class="campo-grupo">
+                    <label for="arte-api-token">Token pessoal de acesso</label>
+                    <input id="arte-api-token" type="password" placeholder="Cole seu access token pessoal" autocomplete="off">
+                  </div>
+                  <div class="campo-grupo">
+                    <label for="arte-api-visibilidade">Visibilidade do post</label>
+                    <select id="arte-api-visibilidade">
+                      <option value="public" selected>Público</option>
+                      <option value="unlisted">Não listado (silencioso)</option>
+                      <option value="private">Somente seguidores</option>
+                    </select>
+                  </div>
+                </div>
+
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="arte-api-lembrar">
+                  Lembrar token neste dispositivo (se desmarcado, apaga ao fechar a aba)
+                </label>
+
+                <div class="modal-acoes">
+                  <button type="button" id="btn-api-publicar-arte" class="btn btn-primario btn-compacto">Publicar slide atual no Fediverso</button>
+                  <button type="button" id="btn-api-testar-token" class="btn btn-secundario btn-compacto">Testar conexão</button>
+                  <button type="button" id="btn-api-limpar-token" class="btn btn-sutil btn-compacto">Limpar token</button>
+                </div>
+
+                <p id="status-api-fedi" class="status-api-fedi" aria-live="polite"></p>
+              </div>
+            </details>
           </section>
         </div>
       </div>

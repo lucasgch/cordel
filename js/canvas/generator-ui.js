@@ -1,7 +1,12 @@
 import {
+  carregarCredenciaisApiFedi,
   construirUrlShareIntent,
+  limparCredenciaisApiFedi,
   obterInstanciaSalva,
+  publicarArteNaInstancia,
+  salvarCredenciaisApiFedi,
   salvarInstanciaUsuario,
+  verificarCredenciaisInstancia,
 } from "../lib/fediverse.js";
 import { mostrarToast } from "../lib/ui.js";
 import { copiarTexto } from "../lib/utils.js";
@@ -524,9 +529,106 @@ export function inicializarGeradorArtes({ obterCatalogo, obterSrcCapa }) {
     window.open(url, "_blank", "noopener,noreferrer");
   });
 
+  // Publicação direta opcional via API Mastodon / Pleroma / GoToSocial
+  const elApiToken = document.getElementById("arte-api-token");
+  const elApiVisibilidade = document.getElementById("arte-api-visibilidade");
+  const elApiLembrar = document.getElementById("arte-api-lembrar");
+  const elApiStatus = document.getElementById("status-api-fedi");
+  const btnApiTestar = document.getElementById("btn-api-testar-token");
+  const btnApiPublicar = document.getElementById("btn-api-publicar-arte");
+  const btnApiLimpar = document.getElementById("btn-api-limpar-token");
+
+  const credSalvas = carregarCredenciaisApiFedi();
   if (elInstancia) {
-    elInstancia.value = obterInstanciaSalva();
+    elInstancia.value = credSalvas.instancia || obterInstanciaSalva();
   }
+  if (elApiToken && credSalvas.token) elApiToken.value = credSalvas.token;
+  if (elApiLembrar) elApiLembrar.checked = Boolean(credSalvas.persistente);
+
+  const atualizarStatusApi = (texto, linkUrl = "") => {
+    if (!elApiStatus) return;
+    elApiStatus.replaceChildren();
+    elApiStatus.append(document.createTextNode(texto));
+    if (linkUrl) {
+      elApiStatus.append(document.createTextNode(" "));
+      const a = document.createElement("a");
+      a.href = linkUrl;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.textContent = "Abrir post";
+      elApiStatus.append(a);
+    }
+  };
+
+  btnApiTestar?.addEventListener("click", async () => {
+    const dominio = elInstancia?.value || "";
+    const token = elApiToken?.value || "";
+    btnApiTestar.disabled = true;
+    atualizarStatusApi("Verificando credenciais na instância…");
+    try {
+      const conta = await verificarCredenciaisInstancia(dominio, token);
+      salvarCredenciaisApiFedi({
+        instancia: dominio,
+        token,
+        persistente: Boolean(elApiLembrar?.checked),
+      });
+      atualizarStatusApi(`Conectado como ${conta.displayName} (${conta.handle}).`);
+      mostrarToast(`Conexão confirmada: ${conta.handle}`, "sucesso");
+    } catch (erro) {
+      atualizarStatusApi(erro.message || "Falha ao verificar credenciais.");
+      mostrarToast(erro.message || "Falha na verificação.", "erro", 5000);
+    } finally {
+      btnApiTestar.disabled = false;
+    }
+  });
+
+  btnApiPublicar?.addEventListener("click", async () => {
+    const slides = obterSlidesAtuais();
+    if (!slides.length || !elCanvas) {
+      mostrarToast("Selecione pelo menos um livro antes de publicar.", "aviso");
+      return;
+    }
+    const dominio = elInstancia?.value || "";
+    const token = elApiToken?.value || "";
+    const visibilidade = elApiVisibilidade?.value || "public";
+
+    btnApiPublicar.disabled = true;
+    atualizarStatusApi("Enviando imagem + Alt Text e publicando no Fediverso…");
+    try {
+      const blobPng = await canvasParaBlobPng(elCanvas);
+      const formato = FORMATOS_ARTE[estadoArte.formatoId];
+      const resultado = await publicarArteNaInstancia({
+        dominioEntrada: dominio,
+        token,
+        imagemBlob: blobPng,
+        nomeArquivo: `cordel-${formato.id}.png`,
+        altText: elAltText?.value || "",
+        statusTexto: elLegenda?.value || "",
+        visibilidade,
+      });
+      salvarCredenciaisApiFedi({
+        instancia: dominio,
+        token,
+        persistente: Boolean(elApiLembrar?.checked),
+      });
+      atualizarStatusApi("Publicado com sucesso no Fediverso!", resultado.url);
+      mostrarToast("Arte publicada com Alt Text no Fediverso!", "sucesso", 5000);
+    } catch (erro) {
+      atualizarStatusApi(erro.message || "Erro ao publicar via API.");
+      mostrarToast(erro.message || "Erro ao publicar.", "erro", 5500);
+    } finally {
+      btnApiPublicar.disabled = false;
+    }
+  });
+
+  btnApiLimpar?.addEventListener("click", () => {
+    limparCredenciaisApiFedi();
+    if (elApiToken) elApiToken.value = "";
+    if (elApiLembrar) elApiLembrar.checked = false;
+    atualizarStatusApi("Token removido deste navegador.");
+    mostrarToast("Token local apagado.", "info");
+  });
+
   if (elInputTituloLista) elInputTituloLista.value = estadoArte.tituloLista;
   if (elInputCta) elInputCta.value = estadoArte.cta;
   atualizarVisibilidadeModo();
