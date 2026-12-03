@@ -1,55 +1,58 @@
+import { obterIdiomaAtual, t } from "./i18n.js";
+
 const formatadoresMoeda = new Map();
 
-export function formatarMoeda(valor, moeda = "BRL") {
+export function formatarMoeda(valor, moeda = "BRL", idioma = obterIdiomaAtual()) {
   if (valor === null || valor === undefined || !Number.isFinite(Number(valor))) {
     return "";
   }
-  if (!formatadoresMoeda.has(moeda)) {
+  const locale = idioma === "en" ? "en-US" : "pt-BR";
+  const chave = `${locale}:${moeda}`;
+  if (!formatadoresMoeda.has(chave)) {
     formatadoresMoeda.set(
-      moeda,
-      new Intl.NumberFormat("pt-BR", {
+      chave,
+      new Intl.NumberFormat(locale, {
         style: "currency",
         currency: moeda,
       })
     );
   }
-  return formatadoresMoeda.get(moeda).format(Number(valor));
+  return formatadoresMoeda.get(chave).format(Number(valor));
 }
 
-export function formatarResumoOferta(item) {
+export function formatarResumoOferta(item, idioma = obterIdiomaAtual()) {
   const temVenda = item.offerTypes.includes("venda") && item.price !== null;
   if (temVenda && item.offerTypes.includes("troca")) {
-    return `${formatarMoeda(item.price, item.currency)} · ou troca`;
+    return t("resumo.ouTroca", { preco: formatarMoeda(item.price, item.currency, idioma) }, idioma);
   }
   if (temVenda) {
-    return formatarMoeda(item.price, item.currency);
+    return formatarMoeda(item.price, item.currency, idioma);
   }
   if (item.offerTypes.includes("doacao")) {
-    return "Doação comunitária";
+    return t("resumo.doacao", {}, idioma);
   }
   if (item.offerTypes.includes("emprestimo") && item.offerTypes.includes("troca")) {
-    return "Empréstimo ou troca";
+    return t("resumo.emprestimoOuTroca", {}, idioma);
   }
   if (item.offerTypes.includes("emprestimo")) {
-    return "Empréstimo";
+    return t("resumo.emprestimo", {}, idioma);
   }
   if (item.offerTypes.includes("troca")) {
-    return "Aberto para troca";
+    return t("resumo.troca", {}, idioma);
   }
-  return "A combinar";
+  return t("resumo.combinar", {}, idioma);
 }
 
-const formatadorData = new Intl.DateTimeFormat("pt-BR", {
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-});
-
-export function formatarData(isoString) {
+export function formatarData(isoString, idioma = obterIdiomaAtual()) {
   if (!isoString) return "";
   const data = new Date(isoString);
   if (Number.isNaN(data.getTime())) return "";
-  return formatadorData.format(data);
+  const locale = idioma === "en" ? "en-US" : "pt-BR";
+  return new Intl.DateTimeFormat(locale, {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(data);
 }
 
 export function normalizarTexto(texto = "") {

@@ -1,4 +1,4 @@
-import { ROTULOS_OFERTA } from "./schema.js";
+import { obterIdiomaAtual, obterRotuloOferta, t } from "./i18n.js";
 import { formatarResumoOferta, resolverUrlAbsoluta } from "./utils.js";
 
 const CHAVE_INSTANCIA = "cordel:instanciaFediverso";
@@ -79,28 +79,41 @@ export function resolverLinkPublicoItem(item, store) {
   return caminhoRelativo;
 }
 
-export function gerarMensagemInteresse(item, store) {
+export function gerarMensagemInteresse(item, store, idioma = obterIdiomaAtual()) {
   const handle = analisarHandleFediverso(store?.fediverse)?.handle || store?.fediverse || "";
   const prefixo = handle ? `${handle} ` : "";
-  const oferta = formatarResumoOferta(item);
+  const oferta = formatarResumoOferta(item, idioma);
   const link = resolverLinkPublicoItem(item, store);
   const autor = item.details?.author ? ` (${item.details.author})` : "";
-  return `${prefixo}Olá! Tenho interesse no livro "${item.title}"${autor} [${oferta}] da estante ${store?.name || "Cordel"}. Ainda está disponível?\n\n${link}`;
+  return t(
+    "fedi.msgInteresse",
+    {
+      prefixo,
+      titulo: item.title,
+      autor,
+      oferta,
+      loja: store?.name || "Cordel",
+      link,
+    },
+    idioma
+  );
 }
 
-export function gerarTextoCompartilhamento(item, store) {
-  const oferta = formatarResumoOferta(item);
-  const modalidades = item.offerTypes.map((m) => `#${ROTULOS_OFERTA[m].replace(/\s+/g, "")}`).join(" ");
+export function gerarTextoCompartilhamento(item, store, idioma = obterIdiomaAtual()) {
+  const oferta = formatarResumoOferta(item, idioma);
+  const modalidades = item.offerTypes
+    .map((m) => `#${obterRotuloOferta(m, idioma).replace(/[^a-zA-Z0-9À-ÿ]+/g, "")}`)
+    .join(" ");
   const link = resolverLinkPublicoItem(item, store);
   const autor = item.details?.author ? ` — ${item.details.author}` : "";
   const linhas = [
     `📚 ${item.title}${autor}`,
-    `Oferta: ${oferta}`,
+    t("fedi.shareOferta", { oferta }, idioma),
   ];
   if (item.curatorNote) {
     linhas.push(`"${item.curatorNote}"`);
   }
-  linhas.push("", link, "", `#Cordel #Livros #Fediverso ${modalidades}`.trim());
+  linhas.push("", link, "", `${t("fedi.shareTagsBase", {}, idioma)} ${modalidades}`.trim());
   return linhas.join("\n");
 }
 

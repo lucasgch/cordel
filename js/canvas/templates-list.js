@@ -1,4 +1,4 @@
-import { ROTULOS_CONSERVACAO, ROTULOS_OFERTA } from "../lib/schema.js";
+import { obterRotuloConservacao, obterRotuloOferta, t } from "../lib/i18n.js";
 import { formatarResumoOferta } from "../lib/utils.js";
 import {
   FONTE_UI,
@@ -21,7 +21,7 @@ export function paginarItensParaSlides(itens = [], itensPorSlide = 4) {
 
 function textoOfertaLista(item, mostrarPreco) {
   if (mostrarPreco) return formatarResumoOferta(item);
-  return item.offerTypes.map((t) => ROTULOS_OFERTA[t] || t).join(" · ");
+  return item.offerTypes.map((tipo) => obterRotuloOferta(tipo)).join(" · ");
 }
 
 /**
@@ -34,7 +34,7 @@ export function renderizarArteListaLivros(
   const { width, height } = formato;
   const mostrarPreco = opcoes.mostrarPreco !== false;
   const mostrarLocal = opcoes.mostrarLocal !== false;
-  const tituloLista = (opcoes.tituloLista || "").trim() || "Livros disponíveis na estante";
+  const tituloLista = (opcoes.tituloLista || "").trim() || t("arte.tituloListaPadrao");
 
   ctx.fillStyle = tema.bg;
   ctx.fillRect(0, 0, width, height);
@@ -132,7 +132,7 @@ function renderizarListaGrade1x1(
     // Primeira modalidade em destaque
     const modPrincipal = item.offerTypes[0] || "venda";
     const paletaMod = tema.badges[modPrincipal] || { bg: tema.accentSoft, fg: tema.accentText };
-    desenharPill(ctx, ROTULOS_OFERTA[modPrincipal] || modPrincipal, tx, ty, {
+    desenharPill(ctx, obterRotuloOferta(modPrincipal), tx, ty, {
       bg: paletaMod.bg,
       fg: paletaMod.fg,
       font: `700 17px ${FONTE_UI}`,
@@ -239,7 +239,7 @@ function renderizarListaVertical(
     let bx = tx;
     for (const tipo of item.offerTypes.slice(0, 3)) {
       const paleta = tema.badges[tipo] || { bg: tema.accentSoft, fg: tema.accentText };
-      const wBadge = desenharPill(ctx, ROTULOS_OFERTA[tipo] || tipo, bx, ty, {
+      const wBadge = desenharPill(ctx, obterRotuloOferta(tipo), bx, ty, {
         bg: paleta.bg,
         fg: paleta.fg,
         font: `700 ${isStories ? 20 : 18}px ${FONTE_UI}`,
@@ -259,7 +259,7 @@ function renderizarListaVertical(
     // Autor + conservação
     const subTexto = [
       item.details?.author,
-      ROTULOS_CONSERVACAO[item.condition] || item.condition,
+      obterRotuloConservacao(item.condition),
     ]
       .filter(Boolean)
       .join(" · ");

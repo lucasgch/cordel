@@ -2,6 +2,13 @@ import { inicializarGeradorArtes } from "../canvas/generator-ui.js";
 import { carregarCatalogo } from "../lib/catalog-loader.js";
 import { analisarHandleFediverso } from "../lib/fediverse.js";
 import {
+  inicializarIdioma,
+  obterRotuloConservacao,
+  obterRotuloOferta,
+  obterRotuloStatus,
+  t,
+} from "../lib/i18n.js";
+import {
   carregarRascunho,
   limparCapasLocais,
   limparRascunho,
@@ -12,8 +19,6 @@ import {
 import { comprimirCapaParaWebP, formatarTamanhoArquivo } from "../lib/image-utils.js";
 import { buscarLivroPorIsbn, limparIsbn } from "../lib/isbn.js";
 import {
-  ROTULOS_CONSERVACAO,
-  ROTULOS_OFERTA,
   ROTULOS_STATUS,
   gerarSlug,
   normalizarCatalogo,
@@ -151,14 +156,12 @@ function atualizarResumoTopo() {
   const indicador = document.getElementById("indicador-rascunho");
   if (indicador) {
     indicador.dataset.dirty = String(estado.dirty);
-    indicador.textContent = estado.dirty
-      ? "Alterações locais prontas para exportar"
-      : "Sincronizado no navegador";
+    indicador.textContent = estado.dirty ? t("studio.statusDirty") : t("studio.statusClean");
   }
 
   const contTopo = document.getElementById("resumo-contadores-topo");
   if (contTopo) {
-    contTopo.textContent = `${items.length} livros (${disponiveis} disponíveis)`;
+    contTopo.textContent = t("studio.contadoresTopo", { total: items.length, disponiveis });
   }
 
   const caminhosAtivos = new Set(items.map((i) => i.image));
@@ -170,7 +173,7 @@ function atualizarResumoTopo() {
   const capasTopo = document.getElementById("resumo-capas-topo");
   if (capasTopo) {
     capasTopo.textContent =
-      capasAtivasLocais === 1 ? "1 capa nova no rascunho" : `${capasAtivasLocais} capas novas no rascunho`;
+      capasAtivasLocais === 1 ? t("studio.capasSing") : t("studio.capasPlur", { n: capasAtivasLocais });
   }
 
   const badgeTab = document.getElementById("badge-tab-livros");
@@ -222,7 +225,7 @@ function criarLinhaLivroStudio(item) {
   const img = document.createElement("img");
   img.className = "studio-thumb";
   img.src = obterSrcCapa(item.image);
-  img.alt = item.alt || `Capa de ${item.title}`;
+  img.alt = item.alt || item.title;
   img.loading = "lazy";
 
   const info = document.createElement("div");
@@ -239,20 +242,20 @@ function criarLinhaLivroStudio(item) {
   if (item.featured) {
     const selo = document.createElement("span");
     selo.className = "badge badge-troca";
-    selo.textContent = "Destaque";
+    selo.textContent = t("card.destaque");
     cabecalho.appendChild(selo);
   }
 
   for (const tipo of item.offerTypes) {
     const badge = document.createElement("span");
     badge.className = `badge badge-${tipo}`;
-    badge.textContent = ROTULOS_OFERTA[tipo] || tipo;
+    badge.textContent = obterRotuloOferta(tipo);
     cabecalho.appendChild(badge);
   }
 
   const sub = document.createElement("div");
   sub.className = "studio-livro-sub";
-  sub.textContent = `${item.details?.author || "Autor não informado"} · livros/${item.slug}.html`;
+  sub.textContent = `${item.details?.author || ""} · livros/${item.slug}.html`;
 
   const meta = document.createElement("div");
   meta.className = "studio-livro-meta";
@@ -260,13 +263,13 @@ function criarLinhaLivroStudio(item) {
   const precoEl = document.createElement("strong");
   precoEl.textContent = formatarResumoOferta(item);
   const condEl = document.createElement("span");
-  condEl.textContent = ROTULOS_CONSERVACAO[item.condition] || item.condition;
+  condEl.textContent = obterRotuloConservacao(item.condition);
   meta.append(precoEl, condEl);
 
   if (estado.capasLocais.has(item.image)) {
     const badgeCapa = document.createElement("span");
     badgeCapa.className = "badge badge-doacao";
-    badgeCapa.textContent = "Capa otimizada local";
+    badgeCapa.textContent = t("studio.capaLocalBadge");
     meta.appendChild(badgeCapa);
   }
 
@@ -277,25 +280,24 @@ function criarLinhaLivroStudio(item) {
 
   const selectStatus = document.createElement("select");
   selectStatus.className = "select-status-rapido";
-  selectStatus.setAttribute("aria-label", `Status de ${item.title}`);
-  for (const [valor, rotulo] of Object.entries(ROTULOS_STATUS)) {
+  selectStatus.setAttribute("aria-label", `Status: ${item.title}`);
+  for (const valor of Object.keys(ROTULOS_STATUS)) {
     const opt = document.createElement("option");
     opt.value = valor;
-    opt.textContent = rotulo;
+    opt.textContent = obterRotuloStatus(valor);
     if (item.status === valor) opt.selected = true;
     selectStatus.appendChild(opt);
   }
   selectStatus.addEventListener("change", async (e) => {
     item.status = e.target.value;
     await persistirEstado({ dirty: true });
-    mostrarToast(`Status de "${item.title}" alterado para ${ROTULOS_STATUS[item.status]}.`, "info", 2400);
+    mostrarToast(`${item.title}: ${obterRotuloStatus(item.status)}.`, "info", 2400);
   });
 
   const btnArte = document.createElement("button");
   btnArte.type = "button";
   btnArte.className = "btn btn-sutil btn-compacto";
-  btnArte.textContent = "Arte";
-  btnArte.title = "Gerar post ou story para este livro";
+  btnArte.textContent = t("studio.btnArte");
   btnArte.addEventListener("click", () => {
     ativarAba("artes");
     geradorArtes?.abrirParaLivro(item.id);
@@ -304,19 +306,19 @@ function criarLinhaLivroStudio(item) {
   const btnEditar = document.createElement("button");
   btnEditar.type = "button";
   btnEditar.className = "btn btn-secundario btn-compacto";
-  btnEditar.textContent = "Editar";
+  btnEditar.textContent = t("studio.btnEditar");
   btnEditar.addEventListener("click", () => abrirEditorLivro(item));
 
   const btnDuplicar = document.createElement("button");
   btnDuplicar.type = "button";
   btnDuplicar.className = "btn btn-sutil btn-compacto";
-  btnDuplicar.textContent = "Duplicar";
+  btnDuplicar.textContent = t("studio.btnDuplicar");
   btnDuplicar.addEventListener("click", () => duplicarLivro(item));
 
   const btnExcluir = document.createElement("button");
   btnExcluir.type = "button";
   btnExcluir.className = "btn btn-perigo btn-compacto";
-  btnExcluir.textContent = "Excluir";
+  btnExcluir.textContent = t("studio.btnExcluir");
   btnExcluir.addEventListener("click", () => excluirLivro(item));
 
   controles.append(selectStatus, btnArte, btnEditar, btnDuplicar, btnExcluir);
@@ -344,7 +346,7 @@ function renderizarListaLivros() {
   if (filtrados.length === 0) {
     const vazio = document.createElement("li");
     vazio.className = "mensagem-vazia";
-    vazio.textContent = "Nenhum livro encontrado. Clique em \"+ Cadastrar livro\" para adicionar à sua estante.";
+    vazio.textContent = t("studio.semLivros");
     ul.appendChild(vazio);
     return;
   }
@@ -506,7 +508,7 @@ async function salvarFormularioLivro(evento) {
     condition: document.getElementById("livro-conservacao-input").value,
     offerTypes,
     price,
-    currency: "BRL",
+    currency: itemAnterior?.currency || estado.catalogo.store.currency || "BRL",
     exchangeFor: document.getElementById("livro-troca-input").value.trim(),
     status: document.getElementById("livro-status-input").value,
     image: caminhoCapa,
@@ -639,6 +641,10 @@ function preencherFormularioPerfil() {
   document.getElementById("perfil-email").value = store.contacts?.email || "";
   document.getElementById("perfil-matrix").value = store.contacts?.matrix || "";
   document.getElementById("perfil-tema").value = store.theme || "claro";
+  const selIdioma = document.getElementById("perfil-idioma");
+  if (selIdioma) selIdioma.value = store.language || "pt-BR";
+  const selMoeda = document.getElementById("perfil-moeda");
+  if (selMoeda) selMoeda.value = store.currency || "BRL";
   atualizarPreviewHandle();
   renderizarListaFollowing();
 }
@@ -651,7 +657,7 @@ function renderizarListaFollowing() {
   if (estado.catalogo.following.length === 0) {
     const li = document.createElement("li");
     li.style.color = "var(--text-muted)";
-    li.textContent = "Nenhuma estante seguida ainda. Adicione URLs de catalog.json de amigos ou coletivos acima.";
+    li.textContent = t("studio.followingVazio");
     ul.appendChild(li);
     return;
   }
@@ -664,12 +670,12 @@ function renderizarListaFollowing() {
     const btnRemover = document.createElement("button");
     btnRemover.type = "button";
     btnRemover.className = "btn btn-perigo btn-compacto";
-    btnRemover.textContent = "Remover";
+    btnRemover.textContent = t("studio.followingRemover");
     btnRemover.addEventListener("click", async () => {
       estado.catalogo.following = estado.catalogo.following.filter((u) => u !== url);
       await persistirEstado({ dirty: true });
       renderizarListaFollowing();
-      mostrarToast("Estante removida da lista de seguidas.", "info");
+      mostrarToast(t("comunidade.toastRemovida"), "info");
     });
 
     li.append(span, btnRemover);
@@ -703,6 +709,8 @@ async function salvarPerfil(evento) {
       matrix: document.getElementById("perfil-matrix").value.trim(),
     },
     theme: document.getElementById("perfil-tema").value === "escuro" ? "escuro" : "claro",
+    language: document.getElementById("perfil-idioma")?.value === "en" ? "en" : "pt-BR",
+    currency: document.getElementById("perfil-moeda")?.value || "BRL",
   };
 
   aplicarIdentidadeLoja(estado.catalogo.store);
@@ -920,8 +928,22 @@ function configurarEventos() {
 
 /* === Inicialização === */
 async function iniciar() {
+  inicializarIdioma("pt-BR");
   inicializarTema("claro");
   configurarEventos();
+
+  const atualizarTitulo = () => {
+    document.title = `${t("studio.titulo")} | Cordel`;
+  };
+  atualizarTitulo();
+
+  window.addEventListener("cordel:idioma-alterado", () => {
+    atualizarTitulo();
+    if (!estado.catalogo) return;
+    atualizarResumoTopo();
+    renderizarListaLivros();
+    renderizarListaFollowing();
+  });
 
   try {
     // 1. Carrega capas locais salvas em IndexedDB
@@ -943,6 +965,8 @@ async function iniciar() {
       estado.dirty = false;
     }
 
+    inicializarIdioma(estado.catalogo.store.language);
+    atualizarTitulo();
     aplicarIdentidadeLoja(estado.catalogo.store);
     atualizarResumoTopo();
     atualizarMetricasExportacao();

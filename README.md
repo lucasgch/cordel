@@ -1,5 +1,7 @@
 # Cordel
 
+> **Português (Brasil)** · [English](./README.en.md)
+
 > **Estante autônoma e descentralizada de livros para o Fediverso** — inspirada na literatura de cordel brasileira, feita para fazer livros e histórias circularem de mão em mão, sem depender de servidores centrais ou plataformas proprietárias.
 
 **Cordel** é um projeto open source **zero-build** (HTML5 semântico, CSS3 modular e JavaScript ES Modules puro — zero `node_modules` e zero etapa obrigatória de compilação). Qualquer pessoa pode clonar o repositório, cadastrar seus livros no navegador, gerar artes prontas para posts e stories com **Alt Text acessível**, exportar o pacote estático completo e conectar sua estante a outras pessoas e coletivos no **Fediverso** (Mastodon, Pleroma, Akkoma, GoToSocial, Misskey, Pixelfed).

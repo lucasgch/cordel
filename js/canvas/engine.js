@@ -1,3 +1,5 @@
+import { t } from "../lib/i18n.js";
+
 /**
  * Motor Canvas 2D nativo para geração determinística de Posts (1:1, 4:5) e Stories (9:16).
  * 100% client-side, zero dependências externas, com suporte às fontes locais Inter.
@@ -352,7 +354,7 @@ export function desenharRodapeCordel(ctx, { store, tema, width, bottomY, padX, c
   ctx.fillStyle = tema.text;
   ctx.font = `600 23px ${FONTE_UI}`;
   ctx.textBaseline = "top";
-  const ctaTexto = (cta || "").trim() || "Chama no Fediverso para reservar, comprar ou trocar!";
+  const ctaTexto = (cta || "").trim() || t("arte.ctaPadrao");
   const ctaLinhas = quebrarLinhas(ctx, ctaTexto, width - padX * 2 - 140, 1);
   ctx.fillText(ctaLinhas[0] || "", padX, yConteudo);
 

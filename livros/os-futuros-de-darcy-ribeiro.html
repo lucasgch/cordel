@@ -10,7 +10,7 @@
   <link rel="me" href="https://mastodon.social/@seuusuario">
   <link rel="canonical" href="https://lucasgch.github.io/cordel/livros/os-futuros-de-darcy-ribeiro.html">
 
-  <!-- OpenGraph / Fediverso Link Card -->
+  <!-- OpenGraph / Fediverse Link Card -->
   <meta property="og:type" content="book">
   <meta property="og:site_name" content="Cordel — Estante Comunitária">
   <meta property="og:title" content="Os futuros de Darcy Ribeiro · R$ 65,00 · ou troca">
@@ -45,29 +45,30 @@
 
     <input type="checkbox" id="menu-toggle" class="menu-toggle">
     <label for="menu-toggle" class="botao-menu">
-      <span class="sr-only">Abrir ou fechar menu</span>
+      <span class="sr-only" data-i18n="nav.menuAria">Abrir ou fechar menu</span>
       <span aria-hidden="true">&#9776;</span>
     </label>
 
     <nav class="site-nav" aria-label="Principal">
       <ul>
-        <li><a href="../index.html">Vitrine</a></li>
-        <li><a href="../comunidade.html">Comunidade</a></li>
-        <li><a href="../studio.html">Estúdio</a></li>
-        <li><a href="../feed.xml">RSS</a></li>
-        <li><button type="button" id="btn-tema" class="btn-tema" aria-label="Alternar tema">🌙</button></li>
+        <li><a href="../index.html" data-i18n="nav.vitrine">Vitrine</a></li>
+        <li><a href="../comunidade.html" data-i18n="nav.comunidade">Comunidade</a></li>
+        <li><a href="../studio.html" data-i18n="nav.studio">Estúdio</a></li>
+        <li><a href="../feed.xml" data-i18n="nav.rss">RSS</a></li>
+        <li><button type="button" id="btn-idioma" class="btn-idioma" aria-label="Mudar idioma para inglês (English)">PT</button></li>
+        <li><button type="button" id="btn-tema" class="btn-tema" aria-label="Alternar para tema escuro">🌙</button></li>
       </ul>
     </nav>
   </header>
 
   <main class="container">
-    <nav class="trilha-navegacao" aria-label="Navegação estrutural">
-      <a href="../index.html">Vitrine</a>
+    <nav class="trilha-navegacao" aria-label="Breadcrumb">
+      <a href="../index.html" data-i18n="nav.vitrine">Vitrine</a>
       <span aria-hidden="true">/</span>
       <span id="trilha-livro-titulo">Os futuros de Darcy Ribeiro</span>
     </nav>
 
-    <!-- Microformats2 (h-entry) para compatibilidade com Bridgy Fed / IndieWeb -->
+    <!-- Microformats2 (h-entry) for Bridgy Fed / IndieWeb -->
     <article id="ficha-livro" class="ficha-livro h-entry">
       <div class="ficha-capa-box">
         <img id="livro-capa" class="u-photo" src="../capas/produto-12.jpg" alt="Capa do livro Os futuros de Darcy Ribeiro">
@@ -75,7 +76,7 @@
 
       <div class="ficha-conteudo">
         <header class="ficha-cabecalho">
-          <ul id="livro-modalidades" class="lista-badges" aria-label="Modalidades de oferta">
+          <ul id="livro-modalidades" class="lista-badges">
             <li class="badge badge-venda">Venda</li>
             <li class="badge badge-troca">Troca</li>
             <li class="badge badge-emprestimo">Empréstimo</li>
@@ -84,41 +85,41 @@
           <p id="livro-autor" class="ficha-autor">Darcy Ribeiro</p>
         </header>
 
-        <section class="ficha-oferta-card" aria-label="Condições da oferta">
+        <section class="ficha-oferta-card">
           <div class="ficha-preco-destaque">
             <span id="livro-preco" class="ficha-preco">R$ 65,00 · ou troca</span>
             <span id="livro-status" class="status-pill status-disponivel">Disponível</span>
           </div>
 
           <p id="livro-troca" class="ficha-troca-info">
-            <strong>Interesse de troca:</strong> <span id="livro-troca-texto">Obras de pensamento brasileiro, antropologia ou economia solidária.</span>
+            <strong data-i18n="livro.interesseTroca">Interesse de troca:</strong> <span id="livro-troca-texto">Obras de pensamento brasileiro, antropologia ou economia solidária.</span>
           </p>
 
           <div class="ficha-acoes">
-            <button type="button" id="btn-interesse-fedi" class="btn btn-primario">
+            <button type="button" id="btn-interesse-fedi" class="btn btn-primario" data-i18n="livro.interesseBtn">
               Tenho interesse (Fediverso)
             </button>
-            <button type="button" id="btn-compartilhar-fedi" class="btn btn-secundario">
+            <button type="button" id="btn-compartilhar-fedi" class="btn btn-secundario" data-i18n="livro.compartilharBtn">
               Compartilhar no Fediverso
             </button>
-            <button type="button" id="btn-copiar-link" class="btn btn-sutil">
+            <button type="button" id="btn-copiar-link" class="btn btn-sutil" data-i18n="livro.copiarLinkBtn">
               Copiar link
             </button>
           </div>
         </section>
 
         <aside id="livro-nota-box" class="ficha-nota-curador">
-          <strong>Nota da curadoria</strong>
+          <strong data-i18n="livro.notaCuradoria">Nota da curadoria</strong>
           <p id="livro-nota">Leitura essencial — aberto a empréstimo comunitário ou troca.</p>
         </aside>
 
         <section class="ficha-sinopse e-content">
-          <h2>Sobre o exemplar</h2>
+          <h2 data-i18n="livro.sobreExemplar">Sobre o exemplar</h2>
           <p id="livro-descricao">Seleção de textos que traçam as visões de Darcy Ribeiro sobre o Brasil e a América Latina entre as décadas de 1960 e 1990, convidando a repensar projetos emancipadores.</p>
         </section>
 
         <section class="ficha-detalhes">
-          <h2>Detalhes</h2>
+          <h2 data-i18n="livro.detalhes">Detalhes</h2>
           <dl id="livro-metadados" class="lista-metadados">
             <div><dt>Conservação</dt><dd>Seminovo</dd></div>
             <div><dt>Categoria</dt><dd>Não Ficção</dd></div>
@@ -126,7 +127,7 @@
             <div><dt>Ano</dt><dd>2022</dd></div>
             
           </dl>
-          <ul id="livro-tags" class="lista-badges" style="margin-top: 0.85rem;" aria-label="Etiquetas">
+          <ul id="livro-tags" class="lista-badges" style="margin-top: 0.85rem;">
             <li class="badge badge-neutro p-category">Não Ficção</li>
             <li class="badge badge-neutro p-category">História</li>
             <li class="badge badge-neutro p-category">Brasil</li>
@@ -135,44 +136,44 @@
         </section>
 
         <div class="ficha-curador-rodape p-author h-card">
-          <span>Anunciado por <strong class="p-name">Lucas de Godoy</strong> · São José, SC</span>
+          <span><span data-i18n="livro.anunciadoPor">Anunciado por</span> <strong class="p-name">Lucas de Godoy</strong> · São José, SC</span>
           <a class="u-url" href="https://mastodon.social/@seuusuario" target="_blank" rel="noopener noreferrer">@seuusuario@mastodon.social</a>
-          <a class="u-url sr-only" href="https://lucasgch.github.io/cordel/livros/os-futuros-de-darcy-ribeiro.html">Link permanente</a>
+          <a class="u-url sr-only" href="https://lucasgch.github.io/cordel/livros/os-futuros-de-darcy-ribeiro.html">Permalink</a>
           <time class="dt-published sr-only" datetime="2026-12-03T10:10:00Z">2026-12-03T10:10:00Z</time>
         </div>
       </div>
     </article>
 
     <section id="secao-relacionados" class="secao-relacionados" hidden>
-      <h2>Outros livros nesta estante</h2>
+      <h2 data-i18n="livro.outrosLivros">Outros livros nesta estante</h2>
       <ul id="grade-relacionados" class="grade-livros"></ul>
     </section>
   </main>
 
   <dialog id="modal-fediverso" class="modal-cordel" aria-labelledby="modal-fedi-titulo">
     <div class="modal-header">
-      <h2 id="modal-fedi-titulo">Conectar via Fediverso</h2>
-      <button type="button" id="btn-fechar-modal-fedi" class="modal-fechar" aria-label="Fechar janela">&times;</button>
+      <h2 id="modal-fedi-titulo" data-i18n="livro.modalInteresseTitulo">Demonstrar interesse via Fediverso</h2>
+      <button type="button" id="btn-fechar-modal-fedi" class="modal-fechar" aria-label="Close">&times;</button>
     </div>
     <div class="modal-body">
       <p id="modal-fedi-subtitulo" class="campo-ajuda"></p>
 
       <div class="campo-grupo">
-        <label for="input-instancia-fedi">Sua instância no Fediverso</label>
-        <input id="input-instancia-fedi" type="text" placeholder="ex.: mastodon.social, bolha.us, ursal.zone" autocomplete="off">
-        <span class="campo-ajuda">Salvamos sua instância apenas neste navegador para abrir o compositor automaticamente.</span>
+        <label for="input-instancia-fedi" data-i18n="modalShare.instanciaLabel">Sua instância no Fediverso</label>
+        <input id="input-instancia-fedi" type="text" data-i18n-placeholder="modalShare.instanciaPlaceholder" placeholder="ex.: mastodon.social, bolha.us, ursal.zone" autocomplete="off">
+        <span class="campo-ajuda" data-i18n="modalShare.instanciaAjuda">Salva apenas no seu navegador para agilizar novos compartilhamentos.</span>
       </div>
 
       <div class="campo-grupo">
-        <label for="textarea-mensagem-fedi">Mensagem pronta</label>
+        <label for="textarea-mensagem-fedi" data-i18n="livro.mensagemPronta">Mensagem pronta</label>
         <textarea id="textarea-mensagem-fedi" rows="5"></textarea>
       </div>
 
       <div class="modal-acoes">
-        <button type="button" id="btn-abrir-instancia" class="btn btn-primario">Abrir na minha instância</button>
-        <button type="button" id="btn-copiar-mensagem" class="btn btn-secundario">Copiar mensagem</button>
-        <a id="link-perfil-curador" class="btn btn-sutil" href="#" target="_blank" rel="noopener noreferrer" hidden>Abrir perfil do curador</a>
-        <a id="link-email-curador" class="btn btn-sutil" href="#" hidden>Enviar e-mail</a>
+        <button type="button" id="btn-abrir-instancia" class="btn btn-primario" data-i18n="modalShare.abrirInstancia">Abrir na minha instância</button>
+        <button type="button" id="btn-copiar-mensagem" class="btn btn-secundario" data-i18n="livro.copiarMensagem">Copiar mensagem</button>
+        <a id="link-perfil-curador" class="btn btn-sutil" href="#" target="_blank" rel="noopener noreferrer" data-i18n="livro.abrirPerfilCurador" hidden>Abrir perfil do curador</a>
+        <a id="link-email-curador" class="btn btn-sutil" href="#" data-i18n="livro.enviarEmail" hidden>Enviar e-mail</a>
       </div>
     </div>
   </dialog>
@@ -184,17 +185,17 @@
         <p id="rodape-tagline">Livros lidos, cuidados e abertos à venda acessível, troca e circulação no Fediverso.</p>
       </div>
       <ul class="footer-links">
-        <li><a href="../index.html">Vitrine</a></li>
-        <li><a href="../comunidade.html">Comunidade</a></li>
-        <li><a href="../studio.html">Estúdio</a></li>
+        <li><a href="../index.html" data-i18n="nav.vitrine">Vitrine</a></li>
+        <li><a href="../comunidade.html" data-i18n="nav.comunidade">Comunidade</a></li>
+        <li><a href="../studio.html" data-i18n="nav.studio">Estúdio</a></li>
         <li><a href="../data/catalog.json">catalog.json</a></li>
         <li><a href="../feed.xml">Feed Atom</a></li>
         <li><a id="rodape-link-fediverso" href="https://mastodon.social/@seuusuario" target="_blank" rel="noopener noreferrer">@seuusuario@mastodon.social</a></li>
       </ul>
     </div>
     <div class="footer-meta">
-      <span>Publicado com autonomia via <strong>Cordel</strong> (zero servidor central).</span>
-      <span>Compatível com leitores RSS e Bridgy Fed.</span>
+      <span data-i18n="footer.autonomia">Publicado com autonomia via Cordel (HTML/CSS/ES Modules zero-build).</span>
+      <span data-i18n="footer.schema">Schema solidarity-catalog-v1 · Compatível com RSS e Bridgy Fed.</span>
     </div>
   </footer>
 

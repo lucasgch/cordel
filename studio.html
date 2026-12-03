@@ -30,10 +30,11 @@
 
     <nav class="site-nav" aria-label="Principal">
       <ul>
-        <li><a href="./index.html">Vitrine</a></li>
-        <li><a href="./comunidade.html">Comunidade</a></li>
-        <li><a href="./studio.html" aria-current="page">Estúdio</a></li>
-        <li><a href="./feed.xml">RSS</a></li>
+        <li><a href="./index.html" data-i18n="nav.vitrine">Vitrine</a></li>
+        <li><a href="./comunidade.html" data-i18n="nav.comunidade">Comunidade</a></li>
+        <li><a href="./studio.html" aria-current="page" data-i18n="nav.studio">Estúdio</a></li>
+        <li><a href="./feed.xml" data-i18n="nav.rss">RSS</a></li>
+        <li><button type="button" id="btn-idioma" class="btn-idioma" aria-label="Mudar idioma para inglês (English)">PT</button></li>
         <li><button type="button" id="btn-tema" class="btn-tema" aria-label="Alternar tema">🌙</button></li>
       </ul>
     </nav>
@@ -42,7 +43,7 @@
   <main class="container">
     <section class="studio-topo" aria-labelledby="titulo-studio">
       <div class="studio-topo-info">
-        <h1 id="titulo-studio">Estúdio do Curador</h1>
+        <h1 id="titulo-studio" data-i18n="studio.titulo">Estúdio do Curador</h1>
         <div class="studio-status-linha">
           <span id="indicador-rascunho" class="indicador-rascunho" data-dirty="false">Carregando rascunho…</span>
           <span id="resumo-contadores-topo">0 livros</span>
@@ -50,23 +51,23 @@
         </div>
       </div>
       <div class="studio-topo-acoes">
-        <button type="button" id="btn-atalho-novo-livro" class="btn btn-primario">+ Novo livro</button>
-        <button type="button" id="btn-atalho-exportar" class="btn btn-secundario">Exportar &amp; Publicar</button>
-        <button type="button" id="btn-restaurar-publicado" class="btn btn-sutil">Recarregar do publicado</button>
+        <button type="button" id="btn-atalho-novo-livro" class="btn btn-primario" data-i18n="studio.novoLivro">+ Novo livro</button>
+        <button type="button" id="btn-atalho-exportar" class="btn btn-secundario" data-i18n="studio.exportarPublicar">Exportar &amp; Publicar</button>
+        <button type="button" id="btn-restaurar-publicado" class="btn btn-sutil" data-i18n="studio.recarregarPublicado">Recarregar do publicado</button>
       </div>
     </section>
 
     <div class="studio-tabs" role="tablist" aria-label="Seções do Estúdio">
       <button type="button" class="tab-btn" role="tab" id="tab-livros" aria-controls="painel-livros" aria-selected="true" data-tab="livros">
-        Acervo (<span id="badge-tab-livros">0</span>)
+        <span data-i18n="studio.tabAcervo">Acervo</span> (<span id="badge-tab-livros">0</span>)
       </button>
-      <button type="button" class="tab-btn" role="tab" id="tab-perfil" aria-controls="painel-perfil" aria-selected="false" data-tab="perfil">
+      <button type="button" class="tab-btn" role="tab" id="tab-perfil" aria-controls="painel-perfil" aria-selected="false" data-tab="perfil" data-i18n="studio.tabPerfil">
         Perfil &amp; Fediverso
       </button>
-      <button type="button" class="tab-btn" role="tab" id="tab-exportar" aria-controls="painel-exportar" aria-selected="false" data-tab="exportar">
+      <button type="button" class="tab-btn" role="tab" id="tab-exportar" aria-controls="painel-exportar" aria-selected="false" data-tab="exportar" data-i18n="studio.tabExportar">
         Exportar &amp; Publicar
       </button>
-      <button type="button" class="tab-btn" role="tab" id="tab-artes" aria-controls="painel-artes" aria-selected="false" data-tab="artes">
+      <button type="button" class="tab-btn" role="tab" id="tab-artes" aria-controls="painel-artes" aria-selected="false" data-tab="artes" data-i18n="studio.tabArtes">
         Posts &amp; Stories
       </button>
     </div>
@@ -75,19 +76,19 @@
     <section id="painel-livros" class="tab-painel" role="tabpanel" aria-labelledby="tab-livros">
       <div class="studio-toolbar">
         <div class="studio-toolbar-filtros">
-          <label for="studio-busca" class="sr-only">Buscar livros no estúdio</label>
-          <input id="studio-busca" type="search" placeholder="Filtrar por título, autor ou slug…" autocomplete="off">
+          <label for="studio-busca" class="sr-only" data-i18n="studio.buscaPlaceholder">Buscar livros</label>
+          <input id="studio-busca" type="search" data-i18n-placeholder="studio.buscaPlaceholder" placeholder="Filtrar por título, autor ou slug…" autocomplete="off">
 
-          <label for="studio-filtro-status" class="sr-only">Filtrar por status</label>
+          <label for="studio-filtro-status" class="sr-only" data-i18n="studio.todosStatus">Status</label>
           <select id="studio-filtro-status">
-            <option value="">Todos os status</option>
-            <option value="disponivel">Disponível</option>
-            <option value="reservado">Reservado</option>
-            <option value="indisponivel">Indisponível</option>
+            <option value="" data-i18n="studio.todosStatus">Todos os status</option>
+            <option value="disponivel" data-i18n="status.disponivel">Disponível</option>
+            <option value="reservado" data-i18n="status.reservado">Reservado</option>
+            <option value="indisponivel" data-i18n="status.indisponivel">Indisponível</option>
           </select>
         </div>
 
-        <button type="button" id="btn-novo-livro" class="btn btn-primario">+ Cadastrar livro</button>
+        <button type="button" id="btn-novo-livro" class="btn btn-primario" data-i18n="studio.cadastrarLivro">+ Cadastrar livro</button>
       </div>
 
       <ul id="lista-studio-livros" class="lista-studio-livros" aria-live="polite"></ul>
@@ -96,86 +97,105 @@
     <!-- ABA 2: PERFIL & FEDIVERSO -->
     <section id="painel-perfil" class="tab-painel" role="tabpanel" aria-labelledby="tab-perfil" hidden>
       <form id="form-perfil" class="card-secao">
-        <h2>Identidade da Loja e Curadoria</h2>
-        <p class="descricao-secao">Esses dados aparecem na vitrine, no feed Atom (<code>feed.xml</code>) e nos links de contato do Fediverso.</p>
+        <h2 data-i18n="studio.perfilTitulo">Identidade da Loja e Curadoria</h2>
+        <p class="descricao-secao" data-i18n="studio.perfilDesc">Esses dados aparecem na vitrine, no feed Atom (feed.xml) e nos links de contato do Fediverso.</p>
 
         <div class="grid-form-2">
           <div class="campo-grupo">
-            <label for="perfil-nome">Nome da estante / loja *</label>
+            <label for="perfil-nome" data-i18n="studio.perfilNome">Nome da estante / loja *</label>
             <input id="perfil-nome" type="text" required maxlength="90">
           </div>
           <div class="campo-grupo">
-            <label for="perfil-curador">Nome da curadoria / responsável *</label>
+            <label for="perfil-curador" data-i18n="studio.perfilCurador">Nome da curadoria / responsável *</label>
             <input id="perfil-curador" type="text" required maxlength="80">
           </div>
         </div>
 
         <div class="campo-grupo">
-          <label for="perfil-tagline">Descrição curta (tagline)</label>
+          <label for="perfil-tagline" data-i18n="studio.perfilTagline">Descrição curta (tagline)</label>
           <input id="perfil-tagline" type="text" maxlength="180" placeholder="Livros cuidados e abertos à venda acessível, troca e circulação no Fediverso.">
         </div>
 
         <div class="grid-form-3">
           <div class="campo-grupo">
-            <label for="perfil-cidade">Cidade</label>
+            <label for="perfil-cidade" data-i18n="studio.perfilCidade">Cidade</label>
             <input id="perfil-cidade" type="text" maxlength="60" placeholder="ex.: São José">
           </div>
           <div class="campo-grupo">
-            <label for="perfil-regiao">Estado / Região</label>
+            <label for="perfil-regiao" data-i18n="studio.perfilRegiao">Estado / Região</label>
             <input id="perfil-regiao" type="text" maxlength="30" placeholder="ex.: SC">
           </div>
           <div class="campo-grupo">
-            <label for="perfil-pais">País (ISO)</label>
+            <label for="perfil-pais" data-i18n="studio.perfilPais">País (ISO)</label>
             <input id="perfil-pais" type="text" maxlength="10" placeholder="BR">
           </div>
         </div>
 
         <div class="grid-form-2">
           <div class="campo-grupo">
-            <label for="perfil-fediverso">Handle no Fediverso</label>
+            <label for="perfil-fediverso" data-i18n="studio.perfilFediverso">Handle no Fediverso</label>
             <input id="perfil-fediverso" type="text" placeholder="@seuusuario@mastodon.social" autocomplete="off">
             <span id="preview-handle-fedi" class="campo-ajuda">Formato: @usuario@instancia.tld (ativa verificação rel="me").</span>
           </div>
           <div class="campo-grupo">
-            <label for="perfil-url">URL pública da sua loja</label>
+            <label for="perfil-url" data-i18n="studio.perfilUrl">URL pública da sua loja</label>
             <input id="perfil-url" type="url" placeholder="https://usuario.github.io/cordel">
-            <span class="campo-ajuda">Usada para gerar links absolutos no OpenGraph (preview das capas) e no feed.xml.</span>
+            <span class="campo-ajuda">Usada para gerar links absolutos no OpenGraph e no feed.xml.</span>
+          </div>
+        </div>
+
+        <div class="grid-form-2">
+          <div class="campo-grupo">
+            <label for="perfil-email" data-i18n="studio.perfilEmail">E-mail de contato (opcional)</label>
+            <input id="perfil-email" type="email" placeholder="contato@exemplo.org">
+          </div>
+          <div class="campo-grupo">
+            <label for="perfil-matrix" data-i18n="studio.perfilMatrix">Matrix (opcional)</label>
+            <input id="perfil-matrix" type="text" placeholder="@usuario:matrix.org">
           </div>
         </div>
 
         <div class="grid-form-3">
           <div class="campo-grupo">
-            <label for="perfil-email">E-mail de contato (opcional)</label>
-            <input id="perfil-email" type="email" placeholder="contato@exemplo.org">
-          </div>
-          <div class="campo-grupo">
-            <label for="perfil-matrix">Matrix (opcional)</label>
-            <input id="perfil-matrix" type="text" placeholder="@usuario:matrix.org">
-          </div>
-          <div class="campo-grupo">
-            <label for="perfil-tema">Tema padrão da loja</label>
+            <label for="perfil-tema" data-i18n="studio.perfilTema">Tema padrão da loja</label>
             <select id="perfil-tema">
-              <option value="claro">Claro editorial</option>
-              <option value="escuro">Escuro</option>
+              <option value="claro" data-i18n="studio.temaClaro">Claro editorial</option>
+              <option value="escuro" data-i18n="studio.temaEscuro">Escuro</option>
+            </select>
+          </div>
+          <div class="campo-grupo">
+            <label for="perfil-idioma" data-i18n="studio.perfilIdioma">Idioma padrão da loja</label>
+            <select id="perfil-idioma">
+              <option value="pt-BR">Português (Brasil)</option>
+              <option value="en">English</option>
+            </select>
+          </div>
+          <div class="campo-grupo">
+            <label for="perfil-moeda" data-i18n="studio.perfilMoeda">Moeda padrão</label>
+            <select id="perfil-moeda">
+              <option value="BRL">BRL (R$)</option>
+              <option value="USD">USD ($)</option>
+              <option value="EUR">EUR (€)</option>
+              <option value="GBP">GBP (£)</option>
             </select>
           </div>
         </div>
 
         <div class="modal-acoes">
-          <button type="submit" class="btn btn-primario">Salvar configurações no rascunho</button>
+          <button type="submit" class="btn btn-primario" data-i18n="studio.salvarPerfil">Salvar configurações no rascunho</button>
         </div>
       </form>
 
       <section class="card-secao" aria-labelledby="titulo-following">
-        <h2 id="titulo-following">Estantes seguidas (Bookring)</h2>
-        <p class="descricao-secao">
-          Adicione a URL do <code>data/catalog.json</code> de outras lojas Cordel para conectar sua rede (exibida na aba Comunidade na Fase 4).
+        <h2 id="titulo-following" data-i18n="studio.followingTitulo">Estantes seguidas (Bookring)</h2>
+        <p class="descricao-secao" data-i18n="studio.followingDesc">
+          Adicione a URL do data/catalog.json de outras lojas Cordel para conectar sua rede na aba Comunidade.
         </p>
 
         <div class="linha-adicionar-rede">
-          <label for="input-nova-loja-rede" class="sr-only">URL do catalog.json de outra loja</label>
+          <label for="input-nova-loja-rede" class="sr-only">URL catalog.json</label>
           <input id="input-nova-loja-rede" type="url" placeholder="https://outra-pessoa.github.io/cordel/data/catalog.json">
-          <button type="button" id="btn-adicionar-following" class="btn btn-secundario">Adicionar loja</button>
+          <button type="button" id="btn-adicionar-following" class="btn btn-secundario" data-i18n="studio.followingAdicionar">Adicionar loja</button>
         </div>
 
         <ul id="lista-following" class="lista-following" aria-live="polite"></ul>
@@ -185,8 +205,8 @@
     <!-- ABA 3: EXPORTAR & PUBLICAR -->
     <section id="painel-exportar" class="tab-painel" role="tabpanel" aria-labelledby="tab-exportar" hidden>
       <section class="card-secao">
-        <h2>Pacote Estático Pronto para Publicar</h2>
-        <p class="descricao-secao">
+        <h2 data-i18n="studio.expTitulo">Pacote Estático Pronto para Publicar</h2>
+        <p class="descricao-secao" data-i18n="studio.expDesc">
           Tudo é gerado localmente no seu navegador, sem servidor intermediário. Cada exportação já inclui o catálogo atualizado,
           o feed Atom (RSS/Bridgy Fed), todas as páginas individuais com OpenGraph e as novas capas em WebP.
         </p>
@@ -194,47 +214,47 @@
         <div class="resumo-export" aria-live="polite">
           <div class="metrica-export">
             <strong id="exp-total-livros">0</strong>
-            <span>Páginas em <code>livros/*.html</code></span>
+            <span data-i18n="studio.expPaginas">Páginas em livros/*.html</span>
           </div>
           <div class="metrica-export">
             <strong id="exp-total-capas">0</strong>
-            <span>Capas novas em <code>capas/</code></span>
+            <span data-i18n="studio.expCapas">Capas novas em capas/</span>
           </div>
           <div class="metrica-export">
             <strong id="exp-total-arquivos">0</strong>
-            <span>Arquivos totais no pacote</span>
+            <span data-i18n="studio.expArquivos">Arquivos totais no pacote</span>
           </div>
         </div>
 
         <div class="grade-metodos-export">
           <article class="card-metodo">
-            <h3>1. Salvar direto na pasta do projeto</h3>
-            <p>
-              Ideal para quem clonou o repositório no computador: escolha a pasta raiz do <code>cordel</code> e o navegador
-              atualiza <code>data/catalog.json</code>, <code>feed.xml</code>, <code>livros/</code> e <code>capas/</code> automaticamente.
+            <h3 data-i18n="studio.expMetodo1Titulo">1. Salvar direto na pasta do projeto</h3>
+            <p data-i18n="studio.expMetodo1Desc">
+              Ideal para quem clonou o repositório no computador: escolha a pasta raiz do cordel e o navegador
+              atualiza data/catalog.json, feed.xml, livros/ e capas/ automaticamente.
             </p>
-            <button type="button" id="btn-exportar-pasta" class="btn btn-primario">Escolher pasta local e gravar</button>
+            <button type="button" id="btn-exportar-pasta" class="btn btn-primario" data-i18n="studio.expMetodo1Btn">Escolher pasta local e gravar</button>
             <span id="aviso-fs-access" class="campo-ajuda" hidden></span>
           </article>
 
           <article class="card-metodo">
-            <h3>2. Baixar pacote <code>.zip</code> completo</h3>
-            <p>
+            <h3 data-i18n="studio.expMetodo2Titulo">2. Baixar pacote .zip completo</h3>
+            <p data-i18n="studio.expMetodo2Desc">
               Funciona em qualquer navegador (inclusive Firefox, Safari e celular). Basta descompactar na raiz do seu repositório
               ou subir os arquivos no GitHub, Codeberg ou Neocities.
             </p>
-            <button type="button" id="btn-exportar-zip" class="btn btn-primario">Baixar pacote .zip</button>
+            <button type="button" id="btn-exportar-zip" class="btn btn-primario" data-i18n="studio.expMetodo2Btn">Baixar pacote .zip</button>
           </article>
 
           <article class="card-metodo">
-            <h3>3. Backup ou restauração JSON</h3>
-            <p>
-              Baixe apenas o <code>catalog.json</code> como cópia de segurança ou importe um arquivo existente para continuar
+            <h3 data-i18n="studio.expMetodo3Titulo">3. Backup ou restauração JSON</h3>
+            <p data-i18n="studio.expMetodo3Desc">
+              Baixe apenas o catalog.json como cópia de segurança ou importe um arquivo existente para continuar
               editando de outro dispositivo.
             </p>
             <div class="modal-acoes">
-              <button type="button" id="btn-exportar-json" class="btn btn-secundario">Baixar catalog.json</button>
-              <label for="input-importar-json" class="btn btn-sutil">Importar catalog.json</label>
+              <button type="button" id="btn-exportar-json" class="btn btn-secundario" data-i18n="studio.expMetodo3Baixar">Baixar catalog.json</button>
+              <label for="input-importar-json" class="btn btn-sutil" data-i18n="studio.expMetodo3Importar">Importar catalog.json</label>
               <input id="input-importar-json" type="file" accept="application/json,.json" hidden>
             </div>
           </article>
@@ -242,7 +262,7 @@
       </section>
 
       <section class="card-secao">
-        <h2>Como publicar em 3 passos (GitHub Pages / Codeberg / Neocities)</h2>
+        <h2 data-i18n="studio.passosTitulo">Como publicar em 3 passos (GitHub Pages / Codeberg / Neocities)</h2>
         <ol class="passos-publicacao">
           <li>Exporte o pacote acima (gravando direto na pasta local ou extraindo o <code>.zip</code> na raiz do repositório).</li>
           <li>Envie as alterações para o seu repositório Git: <code>git add . &amp;&amp; git commit -m "Atualiza estante" &amp;&amp; git push</code> (ou suba os arquivos pela interface web).</li>
@@ -251,10 +271,10 @@
       </section>
 
       <section class="card-secao">
-        <h2>Opcional: Transformar sua estante em conta ActivityPub (sem servidor)</h2>
-        <p class="descricao-secao">
-          O Cordel já gera <code>feed.xml</code> (Atom 1.0), <code>rel="me"</code> e marcação <strong>Microformats2</strong> (<code>h-entry</code>/<code>h-card</code>).
-          Com o serviço aberto e gratuito <strong>Bridgy Fed</strong>, qualquer pessoa no Mastodon ou Pleroma pode seguir a sua estante diretamente:
+        <h2 data-i18n="studio.bridgyTitulo">Opcional: Transformar sua estante em conta ActivityPub (sem servidor)</h2>
+        <p class="descricao-secao" data-i18n="studio.bridgyDesc">
+          O Cordel já gera feed.xml (Atom 1.0), rel="me" e marcação Microformats2 (h-entry/h-card).
+          Com o serviço aberto e gratuito Bridgy Fed, qualquer pessoa no Mastodon ou Pleroma pode seguir a sua estante diretamente:
         </p>
         <ol class="passos-publicacao">
           <li>Configure a <strong>URL pública da sua loja</strong> e seu <strong>handle do Fediverso</strong> na aba <em>Perfil &amp; Fediverso</em> e publique a estante.</li>
@@ -267,37 +287,36 @@
     <!-- ABA 4: POSTS & STORIES (GERADOR CANVAS 2D) -->
     <section id="painel-artes" class="tab-painel" role="tabpanel" aria-labelledby="tab-artes" hidden>
       <div class="gerador-grid">
-        <!-- Coluna esquerda: controles -->
         <div class="gerador-controles">
           <section class="card-secao">
-            <h2>1. Conteúdo da Arte</h2>
+            <h2 data-i18n="arte.secao1">1. Conteúdo da Arte</h2>
 
             <div class="campo-grupo">
-              <label>O que você quer anunciar?</label>
+              <label data-i18n="arte.oqAnunciar">O que você quer anunciar?</label>
               <div class="grupo-opcoes-radio">
                 <label class="radio-pill">
                   <input type="radio" name="arte-modo" value="unico" checked>
-                  Livro específico
+                  <span data-i18n="arte.modoUnico">Livro específico</span>
                 </label>
                 <label class="radio-pill">
                   <input type="radio" name="arte-modo" value="lista">
-                  Lista de livros (slides)
+                  <span data-i18n="arte.modoLista">Lista de livros (slides)</span>
                 </label>
               </div>
             </div>
 
             <div id="arte-grupo-unico" class="campo-grupo">
-              <label for="arte-select-livro">Escolha o livro</label>
+              <label for="arte-select-livro" data-i18n="arte.escolhaLivro">Escolha o livro</label>
               <select id="arte-select-livro"></select>
             </div>
 
             <div id="arte-grupo-lista" class="campo-grupo" hidden>
-              <label>Livros incluídos na lista</label>
+              <label data-i18n="arte.livrosLista">Livros incluídos na lista</label>
               <div class="arte-presets">
-                <button type="button" id="btn-preset-disponiveis" class="btn btn-sutil btn-compacto">Todos disponíveis</button>
-                <button type="button" id="btn-preset-destaques" class="btn btn-sutil btn-compacto">Destaques</button>
-                <button type="button" id="btn-preset-troca" class="btn btn-sutil btn-compacto">Para troca</button>
-                <button type="button" id="btn-preset-limpar" class="btn btn-sutil btn-compacto">Limpar</button>
+                <button type="button" id="btn-preset-disponiveis" class="btn btn-sutil btn-compacto" data-i18n="arte.presetDisponiveis">Todos disponíveis</button>
+                <button type="button" id="btn-preset-destaques" class="btn btn-sutil btn-compacto" data-i18n="arte.presetDestaques">Destaques</button>
+                <button type="button" id="btn-preset-troca" class="btn btn-sutil btn-compacto" data-i18n="arte.presetTroca">Para troca</button>
+                <button type="button" id="btn-preset-limpar" class="btn btn-sutil btn-compacto" data-i18n="arte.presetLimpar">Limpar</button>
               </div>
               <ul id="arte-checklist-livros" class="arte-checklist"></ul>
               <span id="arte-info-selecao" class="campo-ajuda"></span>
@@ -305,10 +324,10 @@
           </section>
 
           <section class="card-secao">
-            <h2>2. Formato e Estilo</h2>
+            <h2 data-i18n="arte.secao2">2. Formato e Estilo</h2>
 
             <div class="campo-grupo">
-              <label>Formato da imagem</label>
+              <label data-i18n="arte.formatoLabel">Formato da imagem</label>
               <div class="grupo-opcoes-radio">
                 <label class="radio-pill">
                   <input type="radio" name="arte-formato" value="feed-1x1" checked>
@@ -326,112 +345,111 @@
             </div>
 
             <div class="campo-grupo">
-              <label>Tema visual</label>
+              <label data-i18n="arte.temaLabel">Tema visual</label>
               <div class="grupo-opcoes-radio">
                 <label class="radio-pill">
                   <input type="radio" name="arte-tema" value="claro" checked>
                   <span class="swatch-tema" style="background: #fafaf9;"></span>
-                  Editorial Claro
+                  <span data-i18n="arte.temaClaro">Editorial Claro</span>
                 </label>
                 <label class="radio-pill">
                   <input type="radio" name="arte-tema" value="escuro">
                   <span class="swatch-tema" style="background: #141210;"></span>
-                  Noturno
+                  <span data-i18n="arte.temaEscuro">Noturno</span>
                 </label>
                 <label class="radio-pill">
                   <input type="radio" name="arte-tema" value="cordel">
                   <span class="swatch-tema" style="background: #f4ede0;"></span>
-                  Papel Cordel
+                  <span data-i18n="arte.temaCordel">Papel Cordel</span>
                 </label>
                 <label class="radio-pill">
                   <input type="radio" name="arte-tema" value="contraste">
                   <span class="swatch-tema" style="background: #facc15;"></span>
-                  Alto Contraste
+                  <span data-i18n="arte.temaContraste">Alto Contraste</span>
                 </label>
               </div>
             </div>
 
             <div id="arte-grupo-titulo-lista" class="campo-grupo" hidden>
-              <label for="arte-titulo-lista">Título da lista na imagem</label>
-              <input id="arte-titulo-lista" type="text" maxlength="70" placeholder="Livros disponíveis na estante">
+              <label for="arte-titulo-lista" data-i18n="arte.tituloListaLabel">Título da lista na imagem</label>
+              <input id="arte-titulo-lista" type="text" maxlength="70" data-i18n-placeholder="arte.tituloListaPadrao" placeholder="Livros disponíveis na estante">
             </div>
 
             <div class="campo-grupo">
-              <label for="arte-cta">Chamada de rodapé (CTA)</label>
-              <input id="arte-cta" type="text" maxlength="90" placeholder="Chama no Fediverso para reservar, comprar ou trocar!">
+              <label for="arte-cta" data-i18n="arte.ctaLabel">Chamada de rodapé (CTA)</label>
+              <input id="arte-cta" type="text" maxlength="90" data-i18n-placeholder="arte.ctaPadrao" placeholder="Chama no Fediverso para reservar, comprar ou trocar!">
             </div>
 
             <div class="campo-grupo">
               <label class="checkbox-inline">
                 <input type="checkbox" id="arte-mostrar-preco" checked>
-                Exibir preços nas ofertas de venda
+                <span data-i18n="arte.mostrarPreco">Exibir preços nas ofertas de venda</span>
               </label>
               <label id="arte-grupo-toggle-nota" class="checkbox-inline">
                 <input type="checkbox" id="arte-mostrar-nota" checked>
-                Exibir nota da curadoria
+                <span data-i18n="arte.mostrarNota">Exibir nota da curadoria</span>
               </label>
               <label class="checkbox-inline">
                 <input type="checkbox" id="arte-mostrar-local" checked>
-                Exibir cidade/região no cabeçalho
+                <span data-i18n="arte.mostrarLocal">Exibir cidade/região no cabeçalho</span>
               </label>
             </div>
           </section>
         </div>
 
-        <!-- Coluna direita: preview ao vivo + exportação + Alt Text & Legenda -->
         <div class="gerador-preview-col">
           <section class="card-secao">
             <div class="canvas-palco-header">
-              <h2>Pré-visualização em alta definição</h2>
+              <h2 data-i18n="arte.previewTitulo">Pré-visualização em alta definição</h2>
               <span id="arte-dimensoes-badge" class="badge badge-neutro">Post 1:1 · 1080×1080px</span>
             </div>
 
             <div class="canvas-palco">
-              <canvas id="canvas-preview-arte" width="1080" height="1080" aria-label="Pré-visualização da imagem gerada para redes sociais"></canvas>
+              <canvas id="canvas-preview-arte" width="1080" height="1080" aria-label="Image preview"></canvas>
             </div>
 
             <div id="arte-controles-slide" class="controles-slide" hidden>
-              <button type="button" id="btn-slide-anterior" class="btn btn-secundario btn-compacto">◀ Anterior</button>
+              <button type="button" id="btn-slide-anterior" class="btn btn-secundario btn-compacto" data-i18n="arte.anterior">◀ Anterior</button>
               <span id="arte-indicador-slide">Slide 1 de 1</span>
-              <button type="button" id="btn-slide-proximo" class="btn btn-secundario btn-compacto">Próximo ▶</button>
+              <button type="button" id="btn-slide-proximo" class="btn btn-secundario btn-compacto" data-i18n="arte.proximo">Próximo ▶</button>
             </div>
 
             <div class="modal-acoes">
-              <button type="button" id="btn-baixar-arte-png" class="btn btn-primario">Baixar imagem PNG</button>
+              <button type="button" id="btn-baixar-arte-png" class="btn btn-primario" data-i18n="arte.baixarPng">Baixar imagem PNG</button>
               <button type="button" id="btn-baixar-arte-zip" class="btn btn-secundario" hidden>Baixar todos os slides (.zip)</button>
             </div>
           </section>
 
           <section class="card-secao">
-            <h2>Acessibilidade &amp; Publicação no Fediverso</h2>
+            <h2 data-i18n="arte.acessibilidadeTitulo">Acessibilidade &amp; Publicação no Fediverso</h2>
 
             <div class="campo-grupo">
               <div class="copy-header-inline">
-                <label for="arte-alt-text">Alt Text acessível (descrição da imagem)</label>
-                <button type="button" id="btn-copiar-alt-text" class="btn btn-sutil btn-compacto">Copiar Alt Text</button>
+                <label for="arte-alt-text" data-i18n="arte.altLabel">Alt Text acessível (descrição da imagem)</label>
+                <button type="button" id="btn-copiar-alt-text" class="btn btn-sutil btn-compacto" data-i18n="arte.copiarAlt">Copiar Alt Text</button>
               </div>
               <textarea id="arte-alt-text" rows="4"></textarea>
-              <span class="campo-ajuda">Cole no campo de descrição da imagem ao publicar no Mastodon, Pixelfed ou Pleroma.</span>
+              <span class="campo-ajuda" data-i18n="arte.altAjuda">Cole no campo de descrição da imagem ao publicar no Mastodon, Pixelfed ou Pleroma.</span>
             </div>
 
             <div class="campo-grupo">
               <div class="copy-header-inline">
-                <label for="arte-legenda">Legenda sugerida com hashtags</label>
-                <button type="button" id="btn-copiar-legenda-arte" class="btn btn-sutil btn-compacto">Copiar legenda</button>
+                <label for="arte-legenda" data-i18n="arte.legendaLabel">Legenda sugerida com hashtags</label>
+                <button type="button" id="btn-copiar-legenda-arte" class="btn btn-sutil btn-compacto" data-i18n="arte.copiarLegenda">Copiar legenda</button>
               </div>
               <textarea id="arte-legenda" rows="5"></textarea>
             </div>
 
             <div class="campo-grupo">
-              <label for="arte-instancia-fedi">Abrir compositor direto na sua instância</label>
+              <label for="arte-instancia-fedi" data-i18n="arte.instanciaLabel">Abrir compositor direto na sua instância</label>
               <div class="linha-instancia-arte">
-                <input id="arte-instancia-fedi" type="text" placeholder="ex.: mastodon.social, bolha.us, ursal.zone" autocomplete="off">
-                <button type="button" id="btn-arte-abrir-fediverso" class="btn btn-secundario">Abrir no Fediverso</button>
+                <input id="arte-instancia-fedi" type="text" data-i18n-placeholder="modalShare.instanciaPlaceholder" placeholder="ex.: mastodon.social, bolha.us, ursal.zone" autocomplete="off">
+                <button type="button" id="btn-arte-abrir-fediverso" class="btn btn-secundario" data-i18n="arte.abrirFedi">Abrir no Fediverso</button>
               </div>
             </div>
 
             <details class="detalhes-api-fedi">
-              <summary>Publicação direta com imagem + Alt Text (API Mastodon / Pleroma / GoToSocial)</summary>
+              <summary data-i18n="arte.apiSummary">Publicação direta com imagem + Alt Text (API Mastodon / Pleroma / GoToSocial)</summary>
               <div class="detalhes-api-corpo">
                 <p class="campo-ajuda">
                   Opcional e 100% no navegador (sem servidor intermediário). Crie um aplicativo pessoal nas preferências da sua instância
@@ -440,28 +458,28 @@
 
                 <div class="grid-form-2">
                   <div class="campo-grupo">
-                    <label for="arte-api-token">Token pessoal de acesso</label>
-                    <input id="arte-api-token" type="password" placeholder="Cole seu access token pessoal" autocomplete="off">
+                    <label for="arte-api-token" data-i18n="arte.apiTokenLabel">Token pessoal de acesso</label>
+                    <input id="arte-api-token" type="password" autocomplete="off">
                   </div>
                   <div class="campo-grupo">
-                    <label for="arte-api-visibilidade">Visibilidade do post</label>
+                    <label for="arte-api-visibilidade" data-i18n="arte.apiVisLabel">Visibilidade do post</label>
                     <select id="arte-api-visibilidade">
-                      <option value="public" selected>Público</option>
-                      <option value="unlisted">Não listado (silencioso)</option>
-                      <option value="private">Somente seguidores</option>
+                      <option value="public" selected data-i18n="arte.visPublico">Público</option>
+                      <option value="unlisted" data-i18n="arte.visNaoListado">Não listado (silencioso)</option>
+                      <option value="private" data-i18n="arte.visSeguidores">Somente seguidores</option>
                     </select>
                   </div>
                 </div>
 
                 <label class="checkbox-inline">
                   <input type="checkbox" id="arte-api-lembrar">
-                  Lembrar token neste dispositivo (se desmarcado, apaga ao fechar a aba)
+                  <span data-i18n="arte.apiLembrar">Lembrar token neste dispositivo (se desmarcado, apaga ao fechar a aba)</span>
                 </label>
 
                 <div class="modal-acoes">
-                  <button type="button" id="btn-api-publicar-arte" class="btn btn-primario btn-compacto">Publicar slide atual no Fediverso</button>
-                  <button type="button" id="btn-api-testar-token" class="btn btn-secundario btn-compacto">Testar conexão</button>
-                  <button type="button" id="btn-api-limpar-token" class="btn btn-sutil btn-compacto">Limpar token</button>
+                  <button type="button" id="btn-api-publicar-arte" class="btn btn-primario btn-compacto" data-i18n="arte.apiPublicarBtn">Publicar slide atual no Fediverso</button>
+                  <button type="button" id="btn-api-testar-token" class="btn btn-secundario btn-compacto" data-i18n="arte.apiTestarBtn">Testar conexão</button>
+                  <button type="button" id="btn-api-limpar-token" class="btn btn-sutil btn-compacto" data-i18n="arte.apiLimparBtn">Limpar token</button>
                 </div>
 
                 <p id="status-api-fedi" class="status-api-fedi" aria-live="polite"></p>
@@ -636,19 +654,19 @@
     <div class="footer-grid">
       <div class="footer-brand">
         <strong id="rodape-nome-loja">Cordel — Estante Comunitária</strong>
-        <p id="rodape-tagline">Estúdio local-first: seus dados ficam salvos apenas no seu navegador até você exportar.</p>
+        <p id="rodape-tagline" data-i18n="footer.studio">Estúdio local-first: seus dados ficam salvos apenas no seu navegador até você exportar.</p>
       </div>
       <ul class="footer-links">
-        <li><a href="./index.html">Vitrine</a></li>
-        <li><a href="./comunidade.html">Comunidade</a></li>
+        <li><a href="./index.html" data-i18n="nav.vitrine">Vitrine</a></li>
+        <li><a href="./comunidade.html" data-i18n="nav.comunidade">Comunidade</a></li>
         <li><a href="./data/catalog.json">catalog.json</a></li>
         <li><a href="./feed.xml">Feed Atom</a></li>
         <li><a id="rodape-link-fediverso" href="#" target="_blank" rel="noopener noreferrer" hidden>Fediverso</a></li>
       </ul>
     </div>
     <div class="footer-meta">
-      <span>Publicado com autonomia via <strong>Cordel</strong> (IndexedDB + Exportação Estática Zero-Build).</span>
-      <span>Seus rascunhos não são enviados a nenhum servidor externo.</span>
+      <span data-i18n="footer.autonomia">Publicado com autonomia via Cordel (HTML/CSS/ES Modules zero-build).</span>
+      <span data-i18n="footer.privacidade">Seus rascunhos não são enviados a nenhum servidor externo.</span>
     </div>
   </footer>
 

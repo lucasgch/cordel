@@ -1,4 +1,4 @@
-import { ROTULOS_CONSERVACAO, ROTULOS_OFERTA } from "../lib/schema.js";
+import { obterRotuloConservacao, obterRotuloOferta, t } from "../lib/i18n.js";
 import { formatarMoeda, formatarResumoOferta } from "../lib/utils.js";
 import {
   FONTE_UI,
@@ -14,16 +14,16 @@ function obterTextoOfertaArte(item, mostrarPreco) {
   if (mostrarPreco) {
     return formatarResumoOferta(item);
   }
-  if (item.offerTypes.includes("doacao")) return "Doação comunitária";
+  if (item.offerTypes.includes("doacao")) return t("resumo.doacao");
   if (item.offerTypes.includes("emprestimo") && item.offerTypes.includes("troca")) {
-    return "Empréstimo ou troca";
+    return t("resumo.emprestimoOuTroca");
   }
   if (item.offerTypes.includes("troca") && item.offerTypes.includes("venda")) {
-    return "Venda ou troca · chama na DM";
+    return t("resumo.vendaOuTrocaDm");
   }
-  if (item.offerTypes.includes("troca")) return "Aberto para troca";
-  if (item.offerTypes.includes("emprestimo")) return "Disponível para empréstimo";
-  return "Disponível na estante";
+  if (item.offerTypes.includes("troca")) return t("resumo.troca");
+  if (item.offerTypes.includes("emprestimo")) return t("resumo.emprestimoDisp");
+  return t("resumo.disponivelEstante");
 }
 
 function desenharBadgesModalidades(ctx, offerTypes, x, y, maxX, tema, { fontSize = 21, height = 38 } = {}) {
@@ -32,7 +32,7 @@ function desenharBadgesModalidades(ctx, offerTypes, x, y, maxX, tema, { fontSize
   const gap = 10;
 
   for (const tipo of offerTypes) {
-    const rotulo = ROTULOS_OFERTA[tipo] || tipo;
+    const rotulo = obterRotuloOferta(tipo);
     const paleta = tema.badges[tipo] || { bg: tema.accentSoft, fg: tema.accentText };
     ctx.font = `700 ${fontSize}px ${FONTE_UI}`;
     const larguraEstimada = Math.ceil(ctx.measureText(rotulo).width + 32);
@@ -133,7 +133,7 @@ function renderizarSingle1x1(ctx, { item, store, width, height, tema, opcoes, im
 
   // Conservação + editora/ano
   const detalhesLinha = [
-    ROTULOS_CONSERVACAO[item.condition] || item.condition,
+    obterRotuloConservacao(item.condition),
     item.details?.publisher,
     item.details?.year ? String(item.details.year) : "",
   ]
@@ -226,7 +226,7 @@ function renderizarSingle4x5(ctx, { item, store, width, height, tema, opcoes, im
   y += 18;
 
   const detalhes = [
-    ROTULOS_CONSERVACAO[item.condition] || item.condition,
+    obterRotuloConservacao(item.condition),
     item.details?.publisher,
     item.details?.year ? String(item.details.year) : "",
   ]
@@ -267,7 +267,7 @@ function renderizarSingle4x5(ctx, { item, store, width, height, tema, opcoes, im
     ctx.fillStyle = tema.accentText;
     ctx.font = `700 18px ${FONTE_UI}`;
     ctx.textBaseline = "top";
-    ctx.fillText("NOTA DA CURADORIA", xBaixo + 28, yBaixo + 22);
+    ctx.fillText(t("arte.canvasNotaHeader"), xBaixo + 28, yBaixo + 22);
 
     ctx.fillStyle = tema.text;
     ctx.font = `500 25px ${FONTE_UI}`;
@@ -278,7 +278,7 @@ function renderizarSingle4x5(ctx, { item, store, width, height, tema, opcoes, im
   if (item.offerTypes.includes("troca") && item.exchangeFor && yBaixo + 90 < cardY + cardH - 28) {
     ctx.fillStyle = tema.muted;
     ctx.font = `600 22px ${FONTE_UI}`;
-    desenharTextoQuebrado(ctx, `Aceito troca por: ${item.exchangeFor}`, xBaixo, yBaixo, wBaixo, 32, 2);
+    desenharTextoQuebrado(ctx, t("arte.canvasTrocaPor", { texto: item.exchangeFor }), xBaixo, yBaixo, wBaixo, 32, 2);
   } else if (item.description && yBaixo + 90 < cardY + cardH - 28) {
     ctx.fillStyle = tema.muted;
     ctx.font = `400 23px ${FONTE_UI}`;
@@ -358,7 +358,7 @@ function renderizarSingleStories(ctx, { item, store, width, height, tema, opcoes
     height: 64,
   });
 
-  const condLabel = ROTULOS_CONSERVACAO[item.condition] || item.condition;
+  const condLabel = obterRotuloConservacao(item.condition);
   if (innerX + wPill + 220 < innerX + innerW) {
     desenharPill(ctx, condLabel, innerX + wPill + 16, y + 8, {
       bg: tema.surfaceAlt,

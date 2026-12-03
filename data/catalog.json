@@ -17,7 +17,9 @@
       "email": "",
       "matrix": ""
     },
-    "theme": "claro"
+    "theme": "claro",
+    "language": "pt-BR",
+    "currency": "BRL"
   },
   "following": [],
   "items": [
