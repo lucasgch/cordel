@@ -112,8 +112,11 @@ function renderizarFichaDinamica(item, store, basePrefix) {
   const ulTags = document.getElementById("livro-tags");
   if (ulTags) {
     ulTags.replaceChildren();
+    const vistas = new Set();
     for (const tag of [ROTULOS_CATEGORIA[item.category] || item.category, ...item.tags]) {
-      if (!tag) continue;
+      const chave = String(tag || "").trim().toLowerCase();
+      if (!chave || vistas.has(chave)) continue;
+      vistas.add(chave);
       const li = document.createElement("li");
       li.className = "badge badge-neutro p-category";
       li.textContent = tag;
