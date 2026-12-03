@@ -17,7 +17,11 @@ O modelo de dados (`data/catalog.json`, schema `solidarity-catalog-v1`) já nasc
   - Páginas estáticas individuais `livros/<slug>.html` com **OpenGraph**, **Twitter Cards**, **JSON-LD (`Book`/`Offer`)**, **Microformats2 (`h-entry`/`h-card`)** e modal de interesse/compartilhamento no Fediverso.
   - Feed **Atom 1.0** (`feed.xml`) compatível com leitores RSS e **Bridgy Fed**.
   - Gerador isomórfico compartilhado (`js/lib/static-templates.js`) + script CLI zero-deps (`scripts/sync-static.mjs`).
-- [ ] **Fase 2 — Estúdio do Curador (`studio.html`)**: CRUD local-first em IndexedDB, busca por ISBN, compressão de capas em WebP e exportação estática completa (`.zip` + File System Access API).
+- [x] **Fase 2 — Estúdio do Curador (`studio.html`)**
+  - Persistência local-first em **IndexedDB** (`js/lib/idb.js`) para rascunhos e capas sem limite de 5 MB.
+  - CRUD completo de livros (criar, editar, duplicar, excluir e alterar status inline), busca assistida por **ISBN** via Open Library (`js/lib/isbn.js`) e compressão automática de capas para **WebP** no navegador (`js/lib/image-utils.js`).
+  - Edição de perfil da loja, handle do Fediverso (`rel="me"`) e lista `following` (*Bookring*).
+  - **Exportação Estática Completa** (`js/lib/static-exporter.js` + `js/lib/zip.js` zero-deps): grava direto na pasta local (File System Access API), baixa pacote `.zip` pronto (`data/catalog.json`, `feed.xml`, `livros/*.html` e `capas/*.webp`) ou importa/exporta `catalog.json`.
 - [ ] **Fase 3 — Gerador de Imagens (Posts 1:1, 4:5 e Stories 9:16)**: Canvas 2D nativo para livro único ou lista paginada, com Alt Text acessível e legenda pronta.
 - [ ] **Fase 4 — Integração Fediverso avançada e Rede de Estantes (*Bookring*)**: leitura descentralizada dos `catalog.json` de lojas seguidas em `comunidade.html` e publicação direta opcional via API da instância.
 
