@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Comunidade (Bookring) | Cordel</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <link rel="stylesheet" href="./css/reset.css">
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/layout.css">
+</head>
+<body>
+  <header class="container site-header">
+    <a href="./index.html" class="site-logo">
+      <img src="./assets/favicon.svg" alt="" width="30" height="30">
+      <span>
+        <span id="logo-nome-loja">Cordel</span>
+        <span id="logo-subtitulo-loja" class="logo-subtitle">Estante Comunitária</span>
+      </span>
+    </a>
+    <nav class="site-nav" aria-label="Principal">
+      <ul>
+        <li><a href="./index.html">Vitrine</a></li>
+        <li><a href="./comunidade.html" aria-current="page">Comunidade</a></li>
+        <li><a href="./studio.html">Estúdio</a></li>
+        <li><a href="./feed.xml">RSS</a></li>
+        <li><button type="button" id="btn-tema" class="btn-tema" aria-label="Alternar tema">🌙</button></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="em-breve-card">
+      <span class="badge badge-troca" style="align-self: flex-start;">Previsto na Fase 4</span>
+      <h1>Rede de Estantes (Bookring)</h1>
+      <p>
+        Nesta tela, o navegador lerá diretamente os arquivos <code>data/catalog.json</code> das lojas listadas em
+        <code>following</code> — permitindo pesquisar livros e ofertas solidárias nas estantes de amigos e coletivos
+        sem nenhum servidor centralizado.
+      </p>
+      <div>
+        <a href="./index.html" class="btn btn-primario">Voltar para a vitrine</a>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { carregarCatalogo } from "./js/lib/catalog-loader.js";
+    import { aplicarIdentidadeLoja, inicializarTema } from "./js/lib/ui.js";
+    inicializarTema("claro");
+    carregarCatalogo("./").then((c) => aplicarIdentidadeLoja(c.store)).catch(() => {});
+  </script>
+</body>
+</html>

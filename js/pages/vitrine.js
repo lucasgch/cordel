@@ -1,0 +1,308 @@
+import { carregarCatalogo } from "../lib/catalog-loader.js";
+import { criarCardLivro } from "../lib/cards.js";
+import {
+  construirUrlShareIntent,
+  gerarTextoCompartilhamento,
+  obterInstanciaSalva,
+  resolverUrlPerfilFediverso,
+  salvarInstanciaUsuario,
+} from "../lib/fediverse.js";
+import {
+  ROTULOS_CATEGORIA,
+  formatarLocalizacao,
+} from "../lib/schema.js";
+import {
+  aplicarIdentidadeLoja,
+  configurarFecharDialogBackdrop,
+  inicializarTema,
+  mostrarToast,
+} from "../lib/ui.js";
+import { copiarTexto, debounce, normalizarTexto } from "../lib/utils.js";
+
+const estado = {
+  catalogo: null,
+  busca: "",
+  categoria: "",
+  modalidade: "",
+  conservacao: "",
+  ordenacao: "destaque",
+  apenasDisponiveis: false,
+};
+
+function preencherHero(catalogo) {
+  const { store, items } = catalogo;
+  const titulo = document.getElementById("hero-titulo");
+  const tagline = document.getElementById("hero-tagline");
+  const chipLocal = document.getElementById("chip-localizacao");
+  const chipFedi = document.getElementById("chip-fediverso");
+  const chipTotal = document.getElementById("chip-total-livros");
+
+  if (titulo) titulo.textContent = store.name;
+  if (tagline) tagline.textContent = store.tagline;
+
+  const local = formatarLocalizacao(store.location);
+  if (chipLocal) {
+    if (local) {
+      chipLocal.textContent = `📍 ${local}`;
+      chipLocal.hidden = false;
+    } else {
+      chipLocal.hidden = true;
+    }
+  }
+
+  const urlFedi = store.contacts?.fediverse || resolverUrlPerfilFediverso(store.fediverse);
+  if (chipFedi && urlFedi) {
+    chipFedi.href = urlFedi;
+    chipFedi.textContent = `🐘 ${store.fediverse || "Fediverso"}`;
+    chipFedi.hidden = false;
+  }
+
+  if (chipTotal) {
+    const disponiveis = items.filter((i) => i.status === "disponivel").length;
+    chipTotal.textContent = `📚 ${disponiveis} disponíveis de ${items.length}`;
+  }
+}
+
+function popularSelectCategorias(items) {
+  const select = document.getElementById("filtro-categoria");
+  if (!select) return;
+
+  const categoriasPresentes = [...new Set(items.map((item) => item.category))].sort();
+  for (const cat of categoriasPresentes) {
+    const opt = document.createElement("option");
+    opt.value = cat;
+    opt.textContent = ROTULOS_CATEGORIA[cat] || cat;
+    select.appendChild(opt);
+  }
+}
+
+function filtrarEOrdenar(items) {
+  const termo = normalizarTexto(estado.busca);
+
+  const filtrados = items.filter((item) => {
+    if (estado.apenasDisponiveis && item.status !== "disponivel") return false;
+    if (estado.categoria && item.category !== estado.categoria) return false;
+    if (estado.modalidade && !item.offerTypes.includes(estado.modalidade)) return false;
+    if (estado.conservacao && item.condition !== estado.conservacao) return false;
+
+    if (termo) {
+      const alvo = normalizarTexto(
+        [
+          item.title,
+          item.details?.author,
+          item.description,
+          item.curatorNote,
+          item.details?.publisher,
+          ...item.tags,
+        ].join(" ")
+      );
+      if (!alvo.includes(termo)) return false;
+    }
+    return true;
+  });
+
+  const ordenados = [...filtrados];
+  switch (estado.ordenacao) {
+    case "preco-asc":
+      ordenados.sort((a, b) => (a.price ?? Number.POSITIVE_INFINITY) - (b.price ?? Number.POSITIVE_INFINITY));
+      break;
+    case "preco-desc":
+      ordenados.sort((a, b) => (b.price ?? -1) - (a.price ?? -1));
+      break;
+    case "titulo":
+      ordenados.sort((a, b) => a.title.localeCompare(b.title, "pt-BR"));
+      break;
+    case "recentes":
+      ordenados.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      break;
+    case "destaque":
+    default:
+      ordenados.sort((a, b) => {
+        if (a.status === "disponivel" && b.status !== "disponivel") return -1;
+        if (a.status !== "disponivel" && b.status === "disponivel") return 1;
+        if (a.featured !== b.featured) return a.featured ? -1 : 1;
+        return b.createdAt.localeCompare(a.createdAt);
+      });
+      break;
+  }
+
+  return ordenados;
+}
+
+function abrirModalCompartilhar(item) {
+  const modal = document.getElementById("modal-compartilhar");
+  if (!modal) return;
+
+  const titulo = document.getElementById("modal-share-titulo");
+  const textarea = document.getElementById("textarea-share-fedi");
+  const inputInstancia = document.getElementById("input-share-instancia");
+  const linkLivro = document.getElementById("link-share-pagina");
+
+  if (titulo) titulo.textContent = `Compartilhar "${item.title}"`;
+  if (textarea) textarea.value = gerarTextoCompartilhamento(item, estado.catalogo.store);
+  if (inputInstancia && !inputInstancia.value) {
+    inputInstancia.value = obterInstanciaSalva();
+  }
+  if (linkLivro) {
+    linkLivro.href = `./livros/${item.slug}.html`;
+  }
+
+  modal.showModal();
+}
+
+function renderizarVitrine() {
+  const grade = document.getElementById("grade-livros");
+  const contador = document.getElementById("contador-resultados");
+  if (!grade || !estado.catalogo) return;
+
+  const lista = filtrarEOrdenar(estado.catalogo.items);
+  grade.replaceChildren();
+
+  if (contador) {
+    const total = estado.catalogo.items.length;
+    contador.textContent =
+      lista.length === total
+        ? `${total} exemplares na estante`
+        : `Exibindo ${lista.length} de ${total} exemplares`;
+  }
+
+  if (lista.length === 0) {
+    const vazio = document.createElement("li");
+    vazio.className = "mensagem-vazia";
+    vazio.textContent = "Nenhum exemplar encontrado com os filtros selecionados.";
+    grade.appendChild(vazio);
+    return;
+  }
+
+  const fragmento = document.createDocumentFragment();
+  for (const item of lista) {
+    fragmento.appendChild(
+      criarCardLivro(item, {
+        basePrefix: "./",
+        aoCompartilhar: abrirModalCompartilhar,
+      })
+    );
+  }
+  grade.appendChild(fragmento);
+}
+
+function configurarFiltros() {
+  const inputBusca = document.getElementById("campo-busca");
+  const selectCat = document.getElementById("filtro-categoria");
+  const selectMod = document.getElementById("filtro-modalidade");
+  const selectCond = document.getElementById("filtro-conservacao");
+  const selectOrd = document.getElementById("filtro-ordenacao");
+  const checkDisp = document.getElementById("filtro-disponiveis");
+  const btnLimpar = document.getElementById("btn-limpar-filtros");
+
+  if (inputBusca) {
+    inputBusca.addEventListener(
+      "input",
+      debounce((e) => {
+        estado.busca = e.target.value;
+        renderizarVitrine();
+      }, 150)
+    );
+  }
+
+  selectCat?.addEventListener("change", (e) => {
+    estado.categoria = e.target.value;
+    renderizarVitrine();
+  });
+
+  selectMod?.addEventListener("change", (e) => {
+    estado.modalidade = e.target.value;
+    renderizarVitrine();
+  });
+
+  selectCond?.addEventListener("change", (e) => {
+    estado.conservacao = e.target.value;
+    renderizarVitrine();
+  });
+
+  selectOrd?.addEventListener("change", (e) => {
+    estado.ordenacao = e.target.value;
+    renderizarVitrine();
+  });
+
+  checkDisp?.addEventListener("change", (e) => {
+    estado.apenasDisponiveis = e.target.checked;
+    renderizarVitrine();
+  });
+
+  btnLimpar?.addEventListener("click", () => {
+    estado.busca = "";
+    estado.categoria = "";
+    estado.modalidade = "";
+    estado.conservacao = "";
+    estado.ordenacao = "destaque";
+    estado.apenasDisponiveis = false;
+
+    if (inputBusca) inputBusca.value = "";
+    if (selectCat) selectCat.value = "";
+    if (selectMod) selectMod.value = "";
+    if (selectCond) selectCond.value = "";
+    if (selectOrd) selectOrd.value = "destaque";
+    if (checkDisp) checkDisp.checked = false;
+
+    renderizarVitrine();
+  });
+}
+
+function configurarModalCompartilhar() {
+  const modal = document.getElementById("modal-compartilhar");
+  if (!modal) return;
+  configurarFecharDialogBackdrop(modal);
+
+  document.getElementById("btn-fechar-modal-share")?.addEventListener("click", () => modal.close());
+
+  document.getElementById("btn-share-abrir-instancia")?.addEventListener("click", () => {
+    const input = document.getElementById("input-share-instancia");
+    const textarea = document.getElementById("textarea-share-fedi");
+    const dominio = salvarInstanciaUsuario(input?.value || "");
+    if (!dominio) {
+      mostrarToast("Informe o domínio da sua instância (ex.: mastodon.social).", "aviso");
+      input?.focus();
+      return;
+    }
+    const url = construirUrlShareIntent(dominio, textarea?.value || "");
+    window.open(url, "_blank", "noopener,noreferrer");
+  });
+
+  document.getElementById("btn-share-copiar")?.addEventListener("click", async () => {
+    const textarea = document.getElementById("textarea-share-fedi");
+    if (!textarea?.value) return;
+    await copiarTexto(textarea.value);
+    mostrarToast("Texto copiado! Cole no seu microblog do Fediverso.", "sucesso");
+  });
+}
+
+async function iniciar() {
+  inicializarTema("claro");
+  configurarFiltros();
+  configurarModalCompartilhar();
+
+  try {
+    const catalogo = await carregarCatalogo("./");
+    estado.catalogo = catalogo;
+    aplicarIdentidadeLoja(catalogo.store);
+    document.title = catalogo.store.name;
+    preencherHero(catalogo);
+    popularSelectCategorias(catalogo.items);
+    renderizarVitrine();
+  } catch (erro) {
+    console.error(erro);
+    const grade = document.getElementById("grade-livros");
+    if (grade) {
+      grade.replaceChildren();
+      const aviso = document.createElement("li");
+      aviso.className = "mensagem-vazia";
+      aviso.textContent =
+        "Não foi possível carregar data/catalog.json. Execute o projeto por meio de um servidor HTTP local (ex.: python3 -m http.server).";
+      grade.appendChild(aviso);
+    }
+    mostrarToast("Erro ao carregar o catálogo da loja.", "erro");
+  }
+}
+
+iniciar();
