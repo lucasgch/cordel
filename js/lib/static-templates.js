@@ -63,11 +63,15 @@ export function gerarHtmlPaginaLivro(item, store) {
     )
     .join("\n            ");
 
-  const tagsHtml = [
-    ROTULOS_CATEGORIA[item.category] || item.category,
-    ...item.tags,
-  ]
-    .filter(Boolean)
+  const tagsUnicas = [];
+  const tagsVistas = new Set();
+  for (const tag of [ROTULOS_CATEGORIA[item.category] || item.category, ...item.tags]) {
+    const chave = String(tag || "").trim().toLowerCase();
+    if (!chave || tagsVistas.has(chave)) continue;
+    tagsVistas.add(chave);
+    tagsUnicas.push(tag);
+  }
+  const tagsHtml = tagsUnicas
     .map((tag) => `<li class="badge badge-neutro p-category">${escaparHtml(tag)}</li>`)
     .join("\n            ");
 
