@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Estúdio do Curador | Cordel</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <link rel="stylesheet" href="./css/reset.css">
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/layout.css">
+</head>
+<body>
+  <header class="container site-header">
+    <a href="./index.html" class="site-logo">
+      <img src="./assets/favicon.svg" alt="" width="30" height="30">
+      <span>
+        <span id="logo-nome-loja">Cordel</span>
+        <span id="logo-subtitulo-loja" class="logo-subtitle">Estante Comunitária</span>
+      </span>
+    </a>
+    <nav class="site-nav" aria-label="Principal">
+      <ul>
+        <li><a href="./index.html">Vitrine</a></li>
+        <li><a href="./comunidade.html">Comunidade</a></li>
+        <li><a href="./studio.html" aria-current="page">Estúdio</a></li>
+        <li><a href="./feed.xml">RSS</a></li>
+        <li><button type="button" id="btn-tema" class="btn-tema" aria-label="Alternar tema">🌙</button></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="em-breve-card">
+      <span class="badge badge-venda" style="align-self: flex-start;">Previsto nas Fases 2 e 3</span>
+      <h1>Estúdio do Curador &amp; Gerador de Posts/Stories</h1>
+      <p>
+        Aqui ficará o painel 100% local-first (IndexedDB) para cadastrar/editar livros, buscar metadados por ISBN,
+        comprimir capas em WebP, gerar imagens para Feed (1:1 / 4:5) e Stories (9:16) com Alt Text automático e
+        exportar o pacote estático completo (<code>data/catalog.json</code>, <code>feed.xml</code> e <code>livros/*.html</code>).
+      </p>
+      <p>
+        Enquanto estamos validando a <strong>Fase 1</strong>, você já pode editar <code>data/catalog.json</code> e
+        rodar <code>node scripts/sync-static.mjs</code> para regenerar todas as páginas OpenGraph e o feed Atom.
+      </p>
+      <div>
+        <a href="./index.html" class="btn btn-primario">Voltar para a vitrine</a>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { carregarCatalogo } from "./js/lib/catalog-loader.js";
+    import { aplicarIdentidadeLoja, inicializarTema } from "./js/lib/ui.js";
+    inicializarTema("claro");
+    carregarCatalogo("./").then((c) => aplicarIdentidadeLoja(c.store)).catch(() => {});
+  </script>
+</body>
+</html>

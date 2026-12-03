@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Exemplar | Cordel</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <link rel="alternate" type="application/atom+xml" title="Cordel — Feed de Livros" href="./feed.xml">
+
+  <link rel="stylesheet" href="./css/reset.css">
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/layout.css">
+  <link rel="stylesheet" href="./css/vitrine.css">
+  <link rel="stylesheet" href="./css/livro.css">
+</head>
+<body data-base-prefix="./">
+  <header class="container site-header">
+    <a href="./index.html" class="site-logo">
+      <img src="./assets/favicon.svg" alt="" width="30" height="30">
+      <span>
+        <span id="logo-nome-loja">Cordel</span>
+        <span id="logo-subtitulo-loja" class="logo-subtitle">Estante Comunitária</span>
+      </span>
+    </a>
+
+    <input type="checkbox" id="menu-toggle" class="menu-toggle">
+    <label for="menu-toggle" class="botao-menu">
+      <span class="sr-only">Abrir ou fechar menu</span>
+      <span aria-hidden="true">&#9776;</span>
+    </label>
+
+    <nav class="site-nav" aria-label="Principal">
+      <ul>
+        <li><a href="./index.html">Vitrine</a></li>
+        <li><a href="./comunidade.html">Comunidade</a></li>
+        <li><a href="./studio.html">Estúdio</a></li>
+        <li><a href="./feed.xml">RSS</a></li>
+        <li><button type="button" id="btn-tema" class="btn-tema" aria-label="Alternar tema">🌙</button></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="container">
+    <nav class="trilha-navegacao" aria-label="Navegação estrutural">
+      <a href="./index.html">Vitrine</a>
+      <span aria-hidden="true">/</span>
+      <span id="trilha-livro-titulo">Carregando exemplar…</span>
+    </nav>
+
+    <article id="ficha-livro" class="ficha-livro">
+      <div class="ficha-capa-box">
+        <img id="livro-capa" src="./assets/hero.jpg" alt="">
+      </div>
+
+      <div class="ficha-conteudo">
+        <header class="ficha-cabecalho">
+          <ul id="livro-modalidades" class="lista-badges" aria-label="Modalidades de oferta"></ul>
+          <h1 id="livro-titulo">Carregando…</h1>
+          <p id="livro-autor" class="ficha-autor"></p>
+        </header>
+
+        <section class="ficha-oferta-card" aria-label="Condições da oferta">
+          <div class="ficha-preco-destaque">
+            <span id="livro-preco" class="ficha-preco"></span>
+            <span id="livro-status" class="status-pill"></span>
+          </div>
+
+          <p id="livro-troca" class="ficha-troca-info" hidden>
+            <strong>Interesse de troca:</strong> <span id="livro-troca-texto"></span>
+          </p>
+
+          <div class="ficha-acoes">
+            <button type="button" id="btn-interesse-fedi" class="btn btn-primario">Tenho interesse (Fediverso)</button>
+            <button type="button" id="btn-compartilhar-fedi" class="btn btn-secundario">Compartilhar no Fediverso</button>
+            <button type="button" id="btn-copiar-link" class="btn btn-sutil">Copiar link</button>
+          </div>
+        </section>
+
+        <aside id="livro-nota-box" class="ficha-nota-curador" hidden>
+          <strong>Nota da curadoria</strong>
+          <p id="livro-nota"></p>
+        </aside>
+
+        <section class="ficha-sinopse">
+          <h2>Sobre o exemplar</h2>
+          <p id="livro-descricao"></p>
+        </section>
+
+        <section class="ficha-detalhes">
+          <h2>Detalhes</h2>
+          <dl id="livro-metadados" class="lista-metadados"></dl>
+          <ul id="livro-tags" class="lista-badges" style="margin-top: 0.85rem;" aria-label="Etiquetas"></ul>
+        </section>
+      </div>
+    </article>
+
+    <section id="secao-relacionados" class="secao-relacionados" hidden>
+      <h2>Outros livros nesta estante</h2>
+      <ul id="grade-relacionados" class="grade-livros"></ul>
+    </section>
+  </main>
+
+  <dialog id="modal-fediverso" class="modal-cordel" aria-labelledby="modal-fedi-titulo">
+    <div class="modal-header">
+      <h2 id="modal-fedi-titulo">Conectar via Fediverso</h2>
+      <button type="button" id="btn-fechar-modal-fedi" class="modal-fechar" aria-label="Fechar janela">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p id="modal-fedi-subtitulo" class="campo-ajuda"></p>
+      <div class="campo-grupo">
+        <label for="input-instancia-fedi">Sua instância no Fediverso</label>
+        <input id="input-instancia-fedi" type="text" placeholder="ex.: mastodon.social, bolha.us, ursal.zone" autocomplete="off">
+      </div>
+      <div class="campo-grupo">
+        <label for="textarea-mensagem-fedi">Mensagem pronta</label>
+        <textarea id="textarea-mensagem-fedi" rows="5"></textarea>
+      </div>
+      <div class="modal-acoes">
+        <button type="button" id="btn-abrir-instancia" class="btn btn-primario">Abrir na minha instância</button>
+        <button type="button" id="btn-copiar-mensagem" class="btn btn-secundario">Copiar mensagem</button>
+        <a id="link-perfil-curador" class="btn btn-sutil" href="#" target="_blank" rel="noopener noreferrer" hidden>Abrir perfil do curador</a>
+        <a id="link-email-curador" class="btn btn-sutil" href="#" hidden>Enviar e-mail</a>
+      </div>
+    </div>
+  </dialog>
+
+  <footer class="container site-footer">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <strong id="rodape-nome-loja">Cordel — Estante Comunitária</strong>
+        <p id="rodape-tagline"></p>
+      </div>
+      <ul class="footer-links">
+        <li><a href="./index.html">Vitrine</a></li>
+        <li><a href="./comunidade.html">Comunidade</a></li>
+        <li><a href="./studio.html">Estúdio</a></li>
+        <li><a href="./data/catalog.json">catalog.json</a></li>
+        <li><a href="./feed.xml">Feed Atom</a></li>
+        <li><a id="rodape-link-fediverso" href="#" target="_blank" rel="noopener noreferrer" hidden>Fediverso</a></li>
+      </ul>
+    </div>
+    <div class="footer-meta">
+      <span>Publicado com autonomia via <strong>Cordel</strong>.</span>
+      <span>Para previews ricos no Fediverso, compartilhe sempre a URL em <code>/livros/slug.html</code>.</span>
+    </div>
+  </footer>
+
+  <script type="module" src="./js/pages/livro.js"></script>
+</body>
+</html>
