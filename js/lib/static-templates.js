@@ -1,29 +1,31 @@
-import {
-  ROTULOS_CATEGORIA,
-  ROTULOS_CONSERVACAO,
-  ROTULOS_OFERTA,
-  ROTULOS_STATUS,
-  formatarLocalizacao,
-} from "./schema.js";
-import { escaparHtml, formatarResumoOferta, resolverUrlAbsoluta } from "./utils.js";
 import { resolverUrlPerfilFediverso } from "./fediverse.js";
+import {
+  obterRotuloCategoria,
+  obterRotuloConservacao,
+  obterRotuloOferta,
+  obterRotuloStatus,
+  t,
+} from "./i18n.js";
+import { formatarLocalizacao } from "./schema.js";
+import { escaparHtml, formatarResumoOferta, resolverUrlAbsoluta } from "./utils.js";
 
 /**
- * Módulo isomórfico (roda no navegador na Fase 2 e no Node.js em scripts/sync-static.mjs).
- * Gera HTML estático individual com OpenGraph, Twitter Cards, JSON-LD e Microformats2
- * além do feed Atom 1.0 (feed.xml) compatível com leitores RSS e Bridgy Fed.
+ * Módulo isomórfico (roda no navegador e no Node.js em scripts/sync-static.mjs).
+ * Gera HTML estático individual com OpenGraph, Twitter Cards, JSON-LD, Microformats2
+ * e suporte bilíngue (pt-BR / en) + feed Atom 1.0 (feed.xml).
  */
 
 export function gerarHtmlPaginaLivro(item, store) {
+  const lang = store.language === "en" ? "en" : "pt-BR";
   const baseUrl = store.url || "";
   const urlPagina = resolverUrlAbsoluta(`./livros/${item.slug}.html`, baseUrl);
   const urlImagemAbs = resolverUrlAbsoluta(item.image, baseUrl);
   const urlImagemRel = `../${item.image.replace(/^\.\//, "")}`;
   const autor = item.details?.author || "";
-  const resumoOferta = formatarResumoOferta(item);
+  const resumoOferta = formatarResumoOferta(item, lang);
   const tituloCompleto = `${item.title}${autor ? ` — ${autor}` : ""} | ${store.name}`;
   const descricaoCurta = [
-    `${resumoOferta} (${ROTULOS_CONSERVACAO[item.condition] || item.condition}).`,
+    `${resumoOferta} (${obterRotuloConservacao(item.condition, lang)}).`,
     item.curatorNote || item.description,
   ]
     .filter(Boolean)
@@ -40,13 +42,13 @@ export function gerarHtmlPaginaLivro(item, store) {
     author: autor ? { "@type": "Person", name: autor } : undefined,
     isbn: item.details?.isbn || undefined,
     publisher: item.details?.publisher || undefined,
-    inLanguage: item.details?.language || "pt-BR",
+    inLanguage: item.details?.language || lang,
     description: item.description,
     image: urlImagemAbs,
     url: urlPagina,
     offers: {
       "@type": "Offer",
-      priceCurrency: item.currency || "BRL",
+      priceCurrency: item.currency || store.currency || "BRL",
       price: item.price !== null ? item.price : 0,
       availability:
         item.status === "disponivel"
@@ -59,13 +61,13 @@ export function gerarHtmlPaginaLivro(item, store) {
   const badgesModalidadesHtml = item.offerTypes
     .map(
       (tipo) =>
-        `<li class="badge badge-${escaparHtml(tipo)}">${escaparHtml(ROTULOS_OFERTA[tipo] || tipo)}</li>`
+        `<li class="badge badge-${escaparHtml(tipo)}">${escaparHtml(obterRotuloOferta(tipo, lang))}</li>`
     )
     .join("\n            ");
 
   const tagsUnicas = [];
   const tagsVistas = new Set();
-  for (const tag of [ROTULOS_CATEGORIA[item.category] || item.category, ...item.tags]) {
+  for (const tag of [obterRotuloCategoria(item.category, lang), ...item.tags]) {
     const chave = String(tag || "").trim().toLowerCase();
     if (!chave || tagsVistas.has(chave)) continue;
     tagsVistas.add(chave);
@@ -76,7 +78,7 @@ export function gerarHtmlPaginaLivro(item, store) {
     .join("\n            ");
 
   return `<!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="${escaparHtml(lang)}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -87,7 +89,7 @@ export function gerarHtmlPaginaLivro(item, store) {
   ${urlFedi ? `<link rel="me" href="${escaparHtml(urlFedi)}">` : ""}
   ${baseUrl ? `<link rel="canonical" href="${escaparHtml(urlPagina)}">` : ""}
 
-  <!-- OpenGraph / Fediverso Link Card -->
+  <!-- OpenGraph / Fediverse Link Card -->
   <meta property="og:type" content="book">
   <meta property="og:site_name" content="${escaparHtml(store.name)}">
   <meta property="og:title" content="${escaparHtml(`${item.title} · ${resumoOferta}`)}">
@@ -122,29 +124,30 @@ export function gerarHtmlPaginaLivro(item, store) {
 
     <input type="checkbox" id="menu-toggle" class="menu-toggle">
     <label for="menu-toggle" class="botao-menu">
-      <span class="sr-only">Abrir ou fechar menu</span>
+      <span class="sr-only" data-i18n="nav.menuAria">${escaparHtml(t("nav.menuAria", {}, lang))}</span>
       <span aria-hidden="true">&#9776;</span>
     </label>
 
     <nav class="site-nav" aria-label="Principal">
       <ul>
-        <li><a href="../index.html">Vitrine</a></li>
-        <li><a href="../comunidade.html">Comunidade</a></li>
-        <li><a href="../studio.html">Estúdio</a></li>
-        <li><a href="../feed.xml">RSS</a></li>
-        <li><button type="button" id="btn-tema" class="btn-tema" aria-label="Alternar tema">🌙</button></li>
+        <li><a href="../index.html" data-i18n="nav.vitrine">${escaparHtml(t("nav.vitrine", {}, lang))}</a></li>
+        <li><a href="../comunidade.html" data-i18n="nav.comunidade">${escaparHtml(t("nav.comunidade", {}, lang))}</a></li>
+        <li><a href="../studio.html" data-i18n="nav.studio">${escaparHtml(t("nav.studio", {}, lang))}</a></li>
+        <li><a href="../feed.xml" data-i18n="nav.rss">RSS</a></li>
+        <li><button type="button" id="btn-idioma" class="btn-idioma" aria-label="${escaparHtml(t("nav.idiomaAria", {}, lang))}">${escaparHtml(t("nav.idiomaLabel", {}, lang))}</button></li>
+        <li><button type="button" id="btn-tema" class="btn-tema" aria-label="${escaparHtml(t("nav.temaEscuro", {}, lang))}">🌙</button></li>
       </ul>
     </nav>
   </header>
 
   <main class="container">
-    <nav class="trilha-navegacao" aria-label="Navegação estrutural">
-      <a href="../index.html">Vitrine</a>
+    <nav class="trilha-navegacao" aria-label="Breadcrumb">
+      <a href="../index.html" data-i18n="nav.vitrine">${escaparHtml(t("nav.vitrine", {}, lang))}</a>
       <span aria-hidden="true">/</span>
       <span id="trilha-livro-titulo">${escaparHtml(item.title)}</span>
     </nav>
 
-    <!-- Microformats2 (h-entry) para compatibilidade com Bridgy Fed / IndieWeb -->
+    <!-- Microformats2 (h-entry) for Bridgy Fed / IndieWeb -->
     <article id="ficha-livro" class="ficha-livro h-entry">
       <div class="ficha-capa-box">
         <img id="livro-capa" class="u-photo" src="${escaparHtml(urlImagemRel)}" alt="${escaparHtml(item.alt || item.title)}">
@@ -152,99 +155,99 @@ export function gerarHtmlPaginaLivro(item, store) {
 
       <div class="ficha-conteudo">
         <header class="ficha-cabecalho">
-          <ul id="livro-modalidades" class="lista-badges" aria-label="Modalidades de oferta">
+          <ul id="livro-modalidades" class="lista-badges">
             ${badgesModalidadesHtml}
           </ul>
           <h1 id="livro-titulo" class="p-name">${escaparHtml(item.title)}</h1>
           <p id="livro-autor" class="ficha-autor">${escaparHtml(autor)}</p>
         </header>
 
-        <section class="ficha-oferta-card" aria-label="Condições da oferta">
+        <section class="ficha-oferta-card">
           <div class="ficha-preco-destaque">
             <span id="livro-preco" class="ficha-preco">${escaparHtml(resumoOferta)}</span>
-            <span id="livro-status" class="status-pill status-${escaparHtml(item.status)}">${escaparHtml(ROTULOS_STATUS[item.status] || item.status)}</span>
+            <span id="livro-status" class="status-pill status-${escaparHtml(item.status)}">${escaparHtml(obterRotuloStatus(item.status, lang))}</span>
           </div>
 
           <p id="livro-troca" class="ficha-troca-info"${item.exchangeFor ? "" : " hidden"}>
-            <strong>Interesse de troca:</strong> <span id="livro-troca-texto">${escaparHtml(item.exchangeFor)}</span>
+            <strong data-i18n="livro.interesseTroca">${escaparHtml(t("livro.interesseTroca", {}, lang))}</strong> <span id="livro-troca-texto">${escaparHtml(item.exchangeFor)}</span>
           </p>
 
           <div class="ficha-acoes">
-            <button type="button" id="btn-interesse-fedi" class="btn btn-primario"${item.status === "indisponivel" ? " disabled" : ""}>
-              Tenho interesse (Fediverso)
+            <button type="button" id="btn-interesse-fedi" class="btn btn-primario" data-i18n="livro.interesseBtn"${item.status === "indisponivel" ? " disabled" : ""}>
+              ${escaparHtml(t("livro.interesseBtn", {}, lang))}
             </button>
-            <button type="button" id="btn-compartilhar-fedi" class="btn btn-secundario">
-              Compartilhar no Fediverso
+            <button type="button" id="btn-compartilhar-fedi" class="btn btn-secundario" data-i18n="livro.compartilharBtn">
+              ${escaparHtml(t("livro.compartilharBtn", {}, lang))}
             </button>
-            <button type="button" id="btn-copiar-link" class="btn btn-sutil">
-              Copiar link
+            <button type="button" id="btn-copiar-link" class="btn btn-sutil" data-i18n="livro.copiarLinkBtn">
+              ${escaparHtml(t("livro.copiarLinkBtn", {}, lang))}
             </button>
           </div>
         </section>
 
         <aside id="livro-nota-box" class="ficha-nota-curador"${item.curatorNote ? "" : " hidden"}>
-          <strong>Nota da curadoria</strong>
+          <strong data-i18n="livro.notaCuradoria">${escaparHtml(t("livro.notaCuradoria", {}, lang))}</strong>
           <p id="livro-nota">${escaparHtml(item.curatorNote)}</p>
         </aside>
 
         <section class="ficha-sinopse e-content">
-          <h2>Sobre o exemplar</h2>
+          <h2 data-i18n="livro.sobreExemplar">${escaparHtml(t("livro.sobreExemplar", {}, lang))}</h2>
           <p id="livro-descricao">${escaparHtml(item.description)}</p>
         </section>
 
         <section class="ficha-detalhes">
-          <h2>Detalhes</h2>
+          <h2 data-i18n="livro.detalhes">${escaparHtml(t("livro.detalhes", {}, lang))}</h2>
           <dl id="livro-metadados" class="lista-metadados">
-            <div><dt>Conservação</dt><dd>${escaparHtml(ROTULOS_CONSERVACAO[item.condition] || item.condition)}</dd></div>
-            <div><dt>Categoria</dt><dd>${escaparHtml(ROTULOS_CATEGORIA[item.category] || item.category)}</dd></div>
-            ${item.details?.publisher ? `<div><dt>Editora</dt><dd>${escaparHtml(item.details.publisher)}</dd></div>` : ""}
-            ${item.details?.year ? `<div><dt>Ano</dt><dd>${escaparHtml(String(item.details.year))}</dd></div>` : ""}
+            <div><dt>${escaparHtml(t("livro.conservacao", {}, lang))}</dt><dd>${escaparHtml(obterRotuloConservacao(item.condition, lang))}</dd></div>
+            <div><dt>${escaparHtml(t("livro.categoria", {}, lang))}</dt><dd>${escaparHtml(obterRotuloCategoria(item.category, lang))}</dd></div>
+            ${item.details?.publisher ? `<div><dt>${escaparHtml(t("livro.editora", {}, lang))}</dt><dd>${escaparHtml(item.details.publisher)}</dd></div>` : ""}
+            ${item.details?.year ? `<div><dt>${escaparHtml(t("livro.ano", {}, lang))}</dt><dd>${escaparHtml(String(item.details.year))}</dd></div>` : ""}
             ${item.details?.isbn ? `<div><dt>ISBN</dt><dd>${escaparHtml(item.details.isbn)}</dd></div>` : ""}
           </dl>
-          <ul id="livro-tags" class="lista-badges" style="margin-top: 0.85rem;" aria-label="Etiquetas">
+          <ul id="livro-tags" class="lista-badges" style="margin-top: 0.85rem;">
             ${tagsHtml}
           </ul>
         </section>
 
         <div class="ficha-curador-rodape p-author h-card">
-          <span>Anunciado por <strong class="p-name">${escaparHtml(store.curator)}</strong>${local ? ` · ${escaparHtml(local)}` : ""}</span>
-          ${urlFedi ? `<a class="u-url" href="${escaparHtml(urlFedi)}" target="_blank" rel="noopener noreferrer">${escaparHtml(store.fediverse || "Ver perfil no Fediverso")}</a>` : ""}
-          <a class="u-url sr-only" href="${escaparHtml(urlPagina)}">Link permanente</a>
+          <span><span data-i18n="livro.anunciadoPor">${escaparHtml(t("livro.anunciadoPor", {}, lang))}</span> <strong class="p-name">${escaparHtml(store.curator)}</strong>${local ? ` · ${escaparHtml(local)}` : ""}</span>
+          ${urlFedi ? `<a class="u-url" href="${escaparHtml(urlFedi)}" target="_blank" rel="noopener noreferrer">${escaparHtml(store.fediverse || t("livro.verPerfilFedi", {}, lang))}</a>` : ""}
+          <a class="u-url sr-only" href="${escaparHtml(urlPagina)}">Permalink</a>
           <time class="dt-published sr-only" datetime="${escaparHtml(item.createdAt)}">${escaparHtml(item.createdAt)}</time>
         </div>
       </div>
     </article>
 
     <section id="secao-relacionados" class="secao-relacionados" hidden>
-      <h2>Outros livros nesta estante</h2>
+      <h2 data-i18n="livro.outrosLivros">${escaparHtml(t("livro.outrosLivros", {}, lang))}</h2>
       <ul id="grade-relacionados" class="grade-livros"></ul>
     </section>
   </main>
 
   <dialog id="modal-fediverso" class="modal-cordel" aria-labelledby="modal-fedi-titulo">
     <div class="modal-header">
-      <h2 id="modal-fedi-titulo">Conectar via Fediverso</h2>
-      <button type="button" id="btn-fechar-modal-fedi" class="modal-fechar" aria-label="Fechar janela">&times;</button>
+      <h2 id="modal-fedi-titulo" data-i18n="livro.modalInteresseTitulo">${escaparHtml(t("livro.modalInteresseTitulo", {}, lang))}</h2>
+      <button type="button" id="btn-fechar-modal-fedi" class="modal-fechar" aria-label="Close">&times;</button>
     </div>
     <div class="modal-body">
       <p id="modal-fedi-subtitulo" class="campo-ajuda"></p>
 
       <div class="campo-grupo">
-        <label for="input-instancia-fedi">Sua instância no Fediverso</label>
-        <input id="input-instancia-fedi" type="text" placeholder="ex.: mastodon.social, bolha.us, ursal.zone" autocomplete="off">
-        <span class="campo-ajuda">Salvamos sua instância apenas neste navegador para abrir o compositor automaticamente.</span>
+        <label for="input-instancia-fedi" data-i18n="modalShare.instanciaLabel">${escaparHtml(t("modalShare.instanciaLabel", {}, lang))}</label>
+        <input id="input-instancia-fedi" type="text" data-i18n-placeholder="modalShare.instanciaPlaceholder" placeholder="${escaparHtml(t("modalShare.instanciaPlaceholder", {}, lang))}" autocomplete="off">
+        <span class="campo-ajuda" data-i18n="modalShare.instanciaAjuda">${escaparHtml(t("modalShare.instanciaAjuda", {}, lang))}</span>
       </div>
 
       <div class="campo-grupo">
-        <label for="textarea-mensagem-fedi">Mensagem pronta</label>
+        <label for="textarea-mensagem-fedi" data-i18n="livro.mensagemPronta">${escaparHtml(t("livro.mensagemPronta", {}, lang))}</label>
         <textarea id="textarea-mensagem-fedi" rows="5"></textarea>
       </div>
 
       <div class="modal-acoes">
-        <button type="button" id="btn-abrir-instancia" class="btn btn-primario">Abrir na minha instância</button>
-        <button type="button" id="btn-copiar-mensagem" class="btn btn-secundario">Copiar mensagem</button>
-        <a id="link-perfil-curador" class="btn btn-sutil" href="#" target="_blank" rel="noopener noreferrer" hidden>Abrir perfil do curador</a>
-        <a id="link-email-curador" class="btn btn-sutil" href="#" hidden>Enviar e-mail</a>
+        <button type="button" id="btn-abrir-instancia" class="btn btn-primario" data-i18n="modalShare.abrirInstancia">${escaparHtml(t("modalShare.abrirInstancia", {}, lang))}</button>
+        <button type="button" id="btn-copiar-mensagem" class="btn btn-secundario" data-i18n="livro.copiarMensagem">${escaparHtml(t("livro.copiarMensagem", {}, lang))}</button>
+        <a id="link-perfil-curador" class="btn btn-sutil" href="#" target="_blank" rel="noopener noreferrer" data-i18n="livro.abrirPerfilCurador" hidden>${escaparHtml(t("livro.abrirPerfilCurador", {}, lang))}</a>
+        <a id="link-email-curador" class="btn btn-sutil" href="#" data-i18n="livro.enviarEmail" hidden>${escaparHtml(t("livro.enviarEmail", {}, lang))}</a>
       </div>
     </div>
   </dialog>
@@ -256,17 +259,17 @@ export function gerarHtmlPaginaLivro(item, store) {
         <p id="rodape-tagline">${escaparHtml(store.tagline)}</p>
       </div>
       <ul class="footer-links">
-        <li><a href="../index.html">Vitrine</a></li>
-        <li><a href="../comunidade.html">Comunidade</a></li>
-        <li><a href="../studio.html">Estúdio</a></li>
+        <li><a href="../index.html" data-i18n="nav.vitrine">${escaparHtml(t("nav.vitrine", {}, lang))}</a></li>
+        <li><a href="../comunidade.html" data-i18n="nav.comunidade">${escaparHtml(t("nav.comunidade", {}, lang))}</a></li>
+        <li><a href="../studio.html" data-i18n="nav.studio">${escaparHtml(t("nav.studio", {}, lang))}</a></li>
         <li><a href="../data/catalog.json">catalog.json</a></li>
         <li><a href="../feed.xml">Feed Atom</a></li>
-        <li><a id="rodape-link-fediverso" href="${escaparHtml(urlFedi || "#")}" target="_blank" rel="noopener noreferrer"${urlFedi ? "" : " hidden"}>${escaparHtml(store.fediverse || "Fediverso")}</a></li>
+        <li><a id="rodape-link-fediverso" href="${escaparHtml(urlFedi || "#")}" target="_blank" rel="noopener noreferrer"${urlFedi ? "" : " hidden"}>${escaparHtml(store.fediverse || "Fediverse")}</a></li>
       </ul>
     </div>
     <div class="footer-meta">
-      <span>Publicado com autonomia via <strong>Cordel</strong> (zero servidor central).</span>
-      <span>Compatível com leitores RSS e Bridgy Fed.</span>
+      <span data-i18n="footer.autonomia">${escaparHtml(t("footer.autonomia", {}, lang))}</span>
+      <span data-i18n="footer.schema">${escaparHtml(t("footer.schema", {}, lang))}</span>
     </div>
   </footer>
 
@@ -278,6 +281,7 @@ export function gerarHtmlPaginaLivro(item, store) {
 
 export function gerarFeedAtom(catalogo) {
   const { store, items } = catalogo;
+  const lang = store.language === "en" ? "en" : "pt-BR";
   const baseUrl = store.url || "https://example.org";
   const atualizadoEm =
     items.reduce((maior, item) => (item.createdAt > maior ? item.createdAt : maior), "") ||
@@ -287,9 +291,9 @@ export function gerarFeedAtom(catalogo) {
     .map((item) => {
       const urlItem = resolverUrlAbsoluta(`./livros/${item.slug}.html`, baseUrl);
       const urlImg = resolverUrlAbsoluta(item.image, baseUrl);
-      const oferta = formatarResumoOferta(item);
+      const oferta = formatarResumoOferta(item, lang);
       const autor = item.details?.author ? ` — ${item.details.author}` : "";
-      const resumo = `${oferta} (${ROTULOS_CONSERVACAO[item.condition] || item.condition}). ${item.curatorNote || item.description}`;
+      const resumo = `${oferta} (${obterRotuloConservacao(item.condition, lang)}). ${item.curatorNote || item.description}`;
       const categoriasXml = [item.category, ...item.offerTypes, ...item.tags]
         .filter(Boolean)
         .map((cat) => `    <category term="${escaparHtml(cat)}" />`)
@@ -298,9 +302,9 @@ export function gerarFeedAtom(catalogo) {
       const conteudoHtml = [
         `<p><img src="${escaparHtml(urlImg)}" alt="${escaparHtml(item.alt || item.title)}" /></p>`,
         `<p><strong>${escaparHtml(item.title)}${escaparHtml(autor)}</strong> — ${escaparHtml(oferta)}</p>`,
-        item.curatorNote ? `<p><em>Nota:</em> ${escaparHtml(item.curatorNote)}</p>` : "",
+        item.curatorNote ? `<p><em>${escaparHtml(t("livro.notaCuradoria", {}, lang))}:</em> ${escaparHtml(item.curatorNote)}</p>` : "",
         item.description ? `<p>${escaparHtml(item.description)}</p>` : "",
-        `<p><a href="${escaparHtml(urlItem)}">Ver exemplar na estante</a></p>`,
+        `<p><a href="${escaparHtml(urlItem)}">${escaparHtml(t("card.verExemplar", {}, lang))}</a></p>`,
       ]
         .filter(Boolean)
         .join("");
@@ -318,7 +322,7 @@ ${categoriasXml}
     .join("\n");
 
   return `<?xml version="1.0" encoding="utf-8"?>
-<feed xmlns="http://www.w3.org/2005/Atom">
+<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="${escaparHtml(lang)}">
   <id>${escaparHtml(`${baseUrl}/`)}</id>
   <title>${escaparHtml(store.name)}</title>
   <subtitle>${escaparHtml(store.tagline)}</subtitle>

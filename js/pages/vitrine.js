@@ -1,5 +1,5 @@
-import { carregarCatalogo } from "../lib/catalog-loader.js";
 import { criarCardLivro } from "../lib/cards.js";
+import { carregarCatalogo } from "../lib/catalog-loader.js";
 import {
   construirUrlShareIntent,
   gerarTextoCompartilhamento,
@@ -7,10 +7,8 @@ import {
   resolverUrlPerfilFediverso,
   salvarInstanciaUsuario,
 } from "../lib/fediverse.js";
-import {
-  ROTULOS_CATEGORIA,
-  formatarLocalizacao,
-} from "../lib/schema.js";
+import { inicializarIdioma, obterIdiomaAtual, obterRotuloCategoria, t } from "../lib/i18n.js";
+import { formatarLocalizacao } from "../lib/schema.js";
 import {
   aplicarIdentidadeLoja,
   configurarFecharDialogBackdrop,
@@ -53,13 +51,13 @@ function preencherHero(catalogo) {
   const urlFedi = store.contacts?.fediverse || resolverUrlPerfilFediverso(store.fediverse);
   if (chipFedi && urlFedi) {
     chipFedi.href = urlFedi;
-    chipFedi.textContent = `🐘 ${store.fediverse || "Fediverso"}`;
+    chipFedi.textContent = `🐘 ${store.fediverse || t("card.fediverso")}`;
     chipFedi.hidden = false;
   }
 
   if (chipTotal) {
     const disponiveis = items.filter((i) => i.status === "disponivel").length;
-    chipTotal.textContent = `📚 ${disponiveis} disponíveis de ${items.length}`;
+    chipTotal.textContent = t("vitrine.chipTotal", { disponiveis, total: items.length });
   }
 }
 
@@ -67,13 +65,21 @@ function popularSelectCategorias(items) {
   const select = document.getElementById("filtro-categoria");
   if (!select) return;
 
+  const valorAtual = select.value;
+  select.replaceChildren();
+  const optTodas = document.createElement("option");
+  optTodas.value = "";
+  optTodas.textContent = t("vitrine.todasCategorias");
+  select.appendChild(optTodas);
+
   const categoriasPresentes = [...new Set(items.map((item) => item.category))].sort();
   for (const cat of categoriasPresentes) {
     const opt = document.createElement("option");
     opt.value = cat;
-    opt.textContent = ROTULOS_CATEGORIA[cat] || cat;
+    opt.textContent = obterRotuloCategoria(cat);
     select.appendChild(opt);
   }
+  select.value = valorAtual;
 }
 
 function filtrarEOrdenar(items) {
@@ -102,6 +108,7 @@ function filtrarEOrdenar(items) {
   });
 
   const ordenados = [...filtrados];
+  const locale = obterIdiomaAtual() === "en" ? "en" : "pt-BR";
   switch (estado.ordenacao) {
     case "preco-asc":
       ordenados.sort((a, b) => (a.price ?? Number.POSITIVE_INFINITY) - (b.price ?? Number.POSITIVE_INFINITY));
@@ -110,7 +117,7 @@ function filtrarEOrdenar(items) {
       ordenados.sort((a, b) => (b.price ?? -1) - (a.price ?? -1));
       break;
     case "titulo":
-      ordenados.sort((a, b) => a.title.localeCompare(b.title, "pt-BR"));
+      ordenados.sort((a, b) => a.title.localeCompare(b.title, locale));
       break;
     case "recentes":
       ordenados.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -138,7 +145,7 @@ function abrirModalCompartilhar(item) {
   const inputInstancia = document.getElementById("input-share-instancia");
   const linkLivro = document.getElementById("link-share-pagina");
 
-  if (titulo) titulo.textContent = `Compartilhar "${item.title}"`;
+  if (titulo) titulo.textContent = t("modalShare.tituloLivro", { titulo: item.title });
   if (textarea) textarea.value = gerarTextoCompartilhamento(item, estado.catalogo.store);
   if (inputInstancia && !inputInstancia.value) {
     inputInstancia.value = obterInstanciaSalva();
@@ -162,14 +169,14 @@ function renderizarVitrine() {
     const total = estado.catalogo.items.length;
     contador.textContent =
       lista.length === total
-        ? `${total} exemplares na estante`
-        : `Exibindo ${lista.length} de ${total} exemplares`;
+        ? t("vitrine.contadorTotal", { total })
+        : t("vitrine.contadorFiltrado", { visiveis: lista.length, total });
   }
 
   if (lista.length === 0) {
     const vazio = document.createElement("li");
     vazio.className = "mensagem-vazia";
-    vazio.textContent = "Nenhum exemplar encontrado com os filtros selecionados.";
+    vazio.textContent = t("vitrine.vazio");
     grade.appendChild(vazio);
     return;
   }
@@ -261,7 +268,7 @@ function configurarModalCompartilhar() {
     const textarea = document.getElementById("textarea-share-fedi");
     const dominio = salvarInstanciaUsuario(input?.value || "");
     if (!dominio) {
-      mostrarToast("Informe o domínio da sua instância (ex.: mastodon.social).", "aviso");
+      mostrarToast(t("modalShare.erroInstancia"), "aviso");
       input?.focus();
       return;
     }
@@ -273,18 +280,27 @@ function configurarModalCompartilhar() {
     const textarea = document.getElementById("textarea-share-fedi");
     if (!textarea?.value) return;
     await copiarTexto(textarea.value);
-    mostrarToast("Texto copiado! Cole no seu microblog do Fediverso.", "sucesso");
+    mostrarToast(t("modalShare.textoCopiado"), "sucesso");
   });
 }
 
 async function iniciar() {
+  inicializarIdioma("pt-BR");
   inicializarTema("claro");
   configurarFiltros();
   configurarModalCompartilhar();
 
+  window.addEventListener("cordel:idioma-alterado", () => {
+    if (!estado.catalogo) return;
+    preencherHero(estado.catalogo);
+    popularSelectCategorias(estado.catalogo.items);
+    renderizarVitrine();
+  });
+
   try {
     const catalogo = await carregarCatalogo("./");
     estado.catalogo = catalogo;
+    inicializarIdioma(catalogo.store.language);
     aplicarIdentidadeLoja(catalogo.store);
     document.title = catalogo.store.name;
     preencherHero(catalogo);
@@ -297,11 +313,10 @@ async function iniciar() {
       grade.replaceChildren();
       const aviso = document.createElement("li");
       aviso.className = "mensagem-vazia";
-      aviso.textContent =
-        "Não foi possível carregar data/catalog.json. Execute o projeto por meio de um servidor HTTP local (ex.: python3 -m http.server).";
+      aviso.textContent = t("vitrine.erroCarregar");
       grade.appendChild(aviso);
     }
-    mostrarToast("Erro ao carregar o catálogo da loja.", "erro");
+    mostrarToast(t("vitrine.erroCarregar"), "erro");
   }
 }
 

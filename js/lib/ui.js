@@ -1,4 +1,5 @@
 import { resolverUrlPerfilFediverso } from "./fediverse.js";
+import { t } from "./i18n.js";
 import { formatarLocalizacao } from "./schema.js";
 
 const CHAVE_TEMA = "cordel:tema";
@@ -26,8 +27,9 @@ export function aplicarTema(tema) {
   if (botao) {
     const escuro = normalizado === "escuro";
     botao.textContent = escuro ? "☀️" : "🌙";
-    botao.setAttribute("aria-label", escuro ? "Alternar para tema claro" : "Alternar para tema escuro");
-    botao.title = escuro ? "Tema claro" : "Tema escuro";
+    const label = escuro ? t("nav.temaClaro") : t("nav.temaEscuro");
+    botao.setAttribute("aria-label", label);
+    botao.title = label;
   }
 }
 
@@ -39,6 +41,10 @@ export function inicializarTema(temaPadraoLoja = "claro") {
     botao.addEventListener("click", () => {
       const atual = document.documentElement.dataset.tema === "escuro" ? "escuro" : "claro";
       aplicarTema(atual === "escuro" ? "claro" : "escuro");
+    });
+    window.addEventListener("cordel:idioma-alterado", () => {
+      const atual = document.documentElement.dataset.tema === "escuro" ? "escuro" : "claro";
+      aplicarTema(atual);
     });
   }
 }

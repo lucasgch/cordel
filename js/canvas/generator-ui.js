@@ -8,6 +8,7 @@ import {
   salvarInstanciaUsuario,
   verificarCredenciaisInstancia,
 } from "../lib/fediverse.js";
+import { t } from "../lib/i18n.js";
 import { mostrarToast } from "../lib/ui.js";
 import { copiarTexto } from "../lib/utils.js";
 import { criarZipBlob } from "../lib/zip.js";
@@ -38,14 +39,16 @@ function dispararDownload(blob, nomeArquivo) {
  */
 export function inicializarGeradorArtes({ obterCatalogo, obterSrcCapa }) {
   const estadoArte = {
-    modo: "unico",               // "unico" | "lista"
-    formatoId: "feed-1x1",       // "feed-1x1" | "feed-4x5" | "stories-9x16"
-    temaId: "claro",             // "claro" | "escuro" | "cordel" | "contraste"
+    modo: "unico",
+    formatoId: "feed-1x1",
+    temaId: "claro",
     itemUnicoId: "",
     idsSelecionados: new Set(),
     slideIndex: 0,
-    tituloLista: "Livros disponíveis na estante",
-    cta: "Chama no Fediverso para reservar, comprar ou trocar!",
+    tituloLista: t("arte.tituloListaPadrao"),
+    tituloListaCustomizado: false,
+    cta: t("arte.ctaPadrao"),
+    ctaCustomizado: false,
     mostrarPreco: true,
     mostrarNota: true,
     mostrarLocal: true,
@@ -107,13 +110,12 @@ export function inicializarGeradorArtes({ obterCatalogo, obterSrcCapa }) {
   function renderizarControlesSelecao() {
     const itens = obterItensAtuais();
 
-    // 1. Select de livro único
     if (elSelectUnico) {
       elSelectUnico.replaceChildren();
       for (const item of itens) {
         const opt = document.createElement("option");
         opt.value = item.id;
-        opt.textContent = `${item.title} (${item.details?.author || "Sem autor"})`;
+        opt.textContent = `${item.title} (${item.details?.author || ""})`;
         elSelectUnico.appendChild(opt);
       }
       if (!itens.some((i) => i.id === estadoArte.itemUnicoId)) {
@@ -122,7 +124,6 @@ export function inicializarGeradorArtes({ obterCatalogo, obterSrcCapa }) {
       elSelectUnico.value = estadoArte.itemUnicoId;
     }
 
-    // 2. Mantém apenas IDs ainda existentes na seleção múltipla (e inicializa com disponíveis na 1ª vez)
     const idsValidos = new Set(itens.map((i) => i.id));
     for (const id of [...estadoArte.idsSelecionados]) {
       if (!idsValidos.has(id)) estadoArte.idsSelecionados.delete(id);
@@ -135,7 +136,6 @@ export function inicializarGeradorArtes({ obterCatalogo, obterSrcCapa }) {
       }
     }
 
-    // 3. Checklist da lista
     if (elChecklist) {
       elChecklist.replaceChildren();
       for (const item of itens) {
@@ -179,8 +179,8 @@ export function inicializarGeradorArtes({ obterCatalogo, obterSrcCapa }) {
     const slides = Math.ceil(qtd / formato.itensPorSlide);
     elInfoSelecao.textContent =
       qtd === 0
-        ? "Nenhum livro selecionado."
-        : `${qtd} selecionado(s) · ${slides} ${slides === 1 ? "slide" : "slides"}`;
+        ? t("arte.nenhumSel")
+        : t("arte.selecaoResumo", { qtd, slides, slidePalavra: slides === 1 ? "slide" : "slides" });
   }
 
   async function desenharSlideNoCanvas(canvas, { itensSlide, slideAtual, totalSlides, mapaImagens }) {
@@ -258,7 +258,7 @@ export function inicializarGeradorArtes({ obterCatalogo, obterSrcCapa }) {
       ctx.font = '600 32px "Inter", sans-serif';
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText("Selecione pelo menos um livro para gerar a arte", formato.width / 2, formato.height / 2);
+      ctx.fillText(t("arte.canvasSelecione"), formato.width / 2, formato.height / 2);
       ctx.textAlign = "start";
 
       if (elControlesSlide) elControlesSlide.hidden = true;
@@ -279,13 +279,13 @@ export function inicializarGeradorArtes({ obterCatalogo, obterSrcCapa }) {
     const totalSlides = slides.length;
 
     if (elControlesSlide) elControlesSlide.hidden = totalSlides <= 1;
-    if (elIndicadorSlide) elIndicadorSlide.textContent = `Slide ${slideAtual} de ${totalSlides}`;
+    if (elIndicadorSlide) elIndicadorSlide.textContent = t("arte.slideDe", { atual: slideAtual, total: totalSlides });
     if (elBtnSlideAnt) elBtnSlideAnt.disabled = estadoArte.slideIndex <= 0;
     if (elBtnSlideProx) elBtnSlideProx.disabled = estadoArte.slideIndex >= totalSlides - 1;
     if (elBtnBaixarPng) elBtnBaixarPng.disabled = false;
     if (elBtnBaixarZip) {
       elBtnBaixarZip.hidden = totalSlides <= 1;
-      elBtnBaixarZip.textContent = `Baixar todos os ${totalSlides} slides (.zip)`;
+      elBtnBaixarZip.textContent = t("arte.baixarZip", { n: totalSlides });
     }
 
     await garantirFontesCarregadas();
@@ -629,9 +629,32 @@ export function inicializarGeradorArtes({ obterCatalogo, obterSrcCapa }) {
     mostrarToast("Token local apagado.", "info");
   });
 
-  if (elInputTituloLista) elInputTituloLista.value = estadoArte.tituloLista;
-  if (elInputCta) elInputCta.value = estadoArte.cta;
+  if (elInputTituloLista) {
+    elInputTituloLista.value = estadoArte.tituloLista;
+    elInputTituloLista.addEventListener("input", () => {
+      estadoArte.tituloListaCustomizado = true;
+    });
+  }
+  if (elInputCta) {
+    elInputCta.value = estadoArte.cta;
+    elInputCta.addEventListener("input", () => {
+      estadoArte.ctaCustomizado = true;
+    });
+  }
   atualizarVisibilidadeModo();
+
+  window.addEventListener("cordel:idioma-alterado", () => {
+    if (!estadoArte.tituloListaCustomizado) {
+      estadoArte.tituloLista = t("arte.tituloListaPadrao");
+      if (elInputTituloLista) elInputTituloLista.value = estadoArte.tituloLista;
+    }
+    if (!estadoArte.ctaCustomizado) {
+      estadoArte.cta = t("arte.ctaPadrao");
+      if (elInputCta) elInputCta.value = estadoArte.cta;
+    }
+    atualizarContadorSelecao();
+    renderizarPreview();
+  });
 
   return {
     sincronizarCatalogo() {

@@ -1,8 +1,9 @@
 import {
-  ROTULOS_CONSERVACAO,
-  ROTULOS_OFERTA,
-  ROTULOS_STATUS,
-} from "./schema.js";
+  obterRotuloConservacao,
+  obterRotuloOferta,
+  obterRotuloStatus,
+  t,
+} from "./i18n.js";
 import { formatarResumoOferta, resolverCaminho } from "./utils.js";
 
 /**
@@ -18,43 +19,41 @@ export function criarCardLivro(item, { basePrefix = "./", aoCompartilhar = null 
 
   const urlLivro = resolverCaminho(`./livros/${item.slug}.html`, basePrefix);
 
-  // Capa clicável
   const linkCapa = document.createElement("a");
   linkCapa.className = "card-capa-link";
   linkCapa.href = urlLivro;
-  linkCapa.setAttribute("aria-label", `Abrir ficha de ${item.title}`);
+  linkCapa.setAttribute("aria-label", `${t("card.verExemplar")}: ${item.title}`);
 
   const img = document.createElement("img");
   img.src = resolverCaminho(item.image, basePrefix);
-  img.alt = item.alt || `Capa de ${item.title}`;
+  img.alt = item.alt || item.title;
   img.loading = "lazy";
   linkCapa.appendChild(img);
 
   if (item.status !== "disponivel") {
     const seloStatus = document.createElement("span");
     seloStatus.className = "card-selo-status";
-    seloStatus.textContent = ROTULOS_STATUS[item.status] || item.status;
+    seloStatus.textContent = obterRotuloStatus(item.status);
     linkCapa.appendChild(seloStatus);
   }
 
   if (item.featured && item.status === "disponivel") {
     const seloDestaque = document.createElement("span");
     seloDestaque.className = "card-selo-destaque";
-    seloDestaque.textContent = "Destaque";
+    seloDestaque.textContent = t("card.destaque");
     linkCapa.appendChild(seloDestaque);
   }
 
-  // Corpo do card
   const corpo = document.createElement("div");
   corpo.className = "card-corpo";
 
   const ulModalidades = document.createElement("ul");
   ulModalidades.className = "lista-badges";
-  ulModalidades.setAttribute("aria-label", "Modalidades de oferta");
+  ulModalidades.setAttribute("aria-label", t("vitrine.filtroModalidade"));
   for (const tipo of item.offerTypes) {
     const liBadge = document.createElement("li");
     liBadge.className = `badge badge-${tipo}`;
-    liBadge.textContent = ROTULOS_OFERTA[tipo] || tipo;
+    liBadge.textContent = obterRotuloOferta(tipo);
     ulModalidades.appendChild(liBadge);
   }
 
@@ -73,7 +72,6 @@ export function criarCardLivro(item, { basePrefix = "./", aoCompartilhar = null 
   desc.className = "card-descricao";
   desc.textContent = item.curatorNote || item.description;
 
-  // Rodapé do card
   const rodape = document.createElement("div");
   rodape.className = "card-rodape";
 
@@ -86,7 +84,7 @@ export function criarCardLivro(item, { basePrefix = "./", aoCompartilhar = null 
 
   const conservacao = document.createElement("span");
   conservacao.className = "card-conservacao";
-  conservacao.textContent = ROTULOS_CONSERVACAO[item.condition] || item.condition;
+  conservacao.textContent = obterRotuloConservacao(item.condition);
 
   linhaPreco.append(preco, conservacao);
 
@@ -96,15 +94,15 @@ export function criarCardLivro(item, { basePrefix = "./", aoCompartilhar = null 
   const btnAbrir = document.createElement("a");
   btnAbrir.className = "btn btn-primario";
   btnAbrir.href = urlLivro;
-  btnAbrir.textContent = "Ver exemplar";
+  btnAbrir.textContent = t("card.verExemplar");
   acoes.appendChild(btnAbrir);
 
   if (typeof aoCompartilhar === "function") {
     const btnFedi = document.createElement("button");
     btnFedi.type = "button";
     btnFedi.className = "btn btn-secundario";
-    btnFedi.textContent = "Fediverso";
-    btnFedi.setAttribute("aria-label", `Compartilhar ou demonstrar interesse em ${item.title} no Fediverso`);
+    btnFedi.textContent = t("card.fediverso");
+    btnFedi.setAttribute("aria-label", `${t("card.fediverso")}: ${item.title}`);
     btnFedi.addEventListener("click", () => aoCompartilhar(item));
     acoes.appendChild(btnFedi);
   }

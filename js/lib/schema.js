@@ -116,6 +116,10 @@ export function normalizarCatalogo(dados) {
         matrix: String(contactsRaw.matrix || "").trim(),
       },
       theme: storeRaw.theme === "escuro" ? "escuro" : "claro",
+      language: String(storeRaw.language || "pt-BR").toLowerCase().startsWith("en") ? "en" : "pt-BR",
+      currency: ["BRL", "USD", "EUR", "GBP"].includes(String(storeRaw.currency || "").toUpperCase())
+        ? String(storeRaw.currency).toUpperCase()
+        : "BRL",
     },
     following: Array.isArray(dados?.following) ? dados.following.map(String).filter(Boolean) : [],
     items: itensBrutos.map((item, idx) => normalizarItem(item, idx)),

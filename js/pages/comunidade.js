@@ -14,12 +14,15 @@ import {
   salvarInstanciaUsuario,
 } from "../lib/fediverse.js";
 import {
-  ROTULOS_CATEGORIA,
-  ROTULOS_CONSERVACAO,
-  ROTULOS_OFERTA,
-  ROTULOS_STATUS,
-  formatarLocalizacao,
-} from "../lib/schema.js";
+  inicializarIdioma,
+  obterIdiomaAtual,
+  obterRotuloCategoria,
+  obterRotuloConservacao,
+  obterRotuloOferta,
+  obterRotuloStatus,
+  t,
+} from "../lib/i18n.js";
+import { formatarLocalizacao } from "../lib/schema.js";
 import {
   aplicarIdentidadeLoja,
   configurarFecharDialogBackdrop,
@@ -45,9 +48,9 @@ const estado = {
 };
 
 function rotuloOrigem(origem) {
-  if (origem === "propria") return "Esta estante";
-  if (origem === "curadoria") return "Seguida pela loja";
-  return "Adicionada por você";
+  if (origem === "propria") return t("comunidade.origemPropria");
+  if (origem === "curadoria") return t("comunidade.origemCuradoria");
+  return t("comunidade.origemVisitante");
 }
 
 function renderizarEstantesConectadas() {
@@ -67,7 +70,7 @@ function renderizarEstantesConectadas() {
 
     const nome = document.createElement("strong");
     nome.className = "peer-nome";
-    nome.textContent = estante.store?.name || "Estante indisponível";
+    nome.textContent = estante.store?.name || t("comunidade.indisponivel");
 
     const badgeOrigem = document.createElement("span");
     badgeOrigem.className = `badge ${
@@ -88,7 +91,7 @@ function renderizarEstantesConectadas() {
       const status = document.createElement("span");
       status.className = "status-pill status-disponivel";
       const disp = estante.items.filter((i) => i.status === "disponivel").length;
-      status.textContent = `Online · ${disp} disponíveis`;
+      status.textContent = t("comunidade.onlineDisp", { n: disp });
       meta.appendChild(status);
 
       const local = formatarLocalizacao(estante.store?.location);
@@ -100,7 +103,7 @@ function renderizarEstantesConectadas() {
     } else {
       const status = document.createElement("span");
       status.className = "status-pill status-indisponivel";
-      status.textContent = estante.erro || "Indisponível";
+      status.textContent = estante.erro || t("comunidade.indisponivel");
       meta.appendChild(status);
     }
 
@@ -118,7 +121,7 @@ function renderizarEstantesConectadas() {
       aFedi.href = urlFedi;
       aFedi.target = "_blank";
       aFedi.rel = "noopener noreferrer";
-      aFedi.textContent = estante.store?.fediverse || "Fediverso";
+      aFedi.textContent = estante.store?.fediverse || t("card.fediverso");
       rodape.appendChild(aFedi);
     } else {
       const spanVazio = document.createElement("span");
@@ -132,10 +135,10 @@ function renderizarEstantesConectadas() {
       btnRem.className = "btn btn-sutil";
       btnRem.style.padding = "0.25rem 0.55rem";
       btnRem.style.fontSize = "var(--text-xs)";
-      btnRem.textContent = "Deixar de seguir";
+      btnRem.textContent = t("comunidade.deixarSeguir");
       btnRem.addEventListener("click", async () => {
         removerUrlExtraVisitante(estante.catalogUrl);
-        mostrarToast("Estante removida da sua rede local.", "info");
+        mostrarToast(t("comunidade.toastRemovida"), "info");
         await recarregarRede();
       });
       rodape.appendChild(btnRem);
@@ -172,7 +175,7 @@ function renderizarDescobertas() {
 
     const origemSpan = document.createElement("span");
     origemSpan.className = "item-descoberta-origem";
-    origemSpan.textContent = `Indicada por ${desc.recomendadaPor}`;
+    origemSpan.textContent = t("comunidade.indicadaPor", { nome: desc.recomendadaPor });
 
     info.append(urlSpan, origemSpan);
 
@@ -181,10 +184,10 @@ function renderizarDescobertas() {
     btnSeguir.className = "btn btn-secundario";
     btnSeguir.style.padding = "0.4rem 0.75rem";
     btnSeguir.style.fontSize = "var(--text-xs)";
-    btnSeguir.textContent = "+ Seguir estante";
+    btnSeguir.textContent = t("comunidade.seguirBtn");
     btnSeguir.addEventListener("click", async () => {
       adicionarUrlExtraVisitante(desc.url);
-      mostrarToast("Estante adicionada à sua rede local!", "sucesso");
+      mostrarToast(t("comunidade.toastAdicionada"), "sucesso");
       await recarregarRede();
     });
 
@@ -197,13 +200,14 @@ function popularFiltrosDinamicos() {
   const selEstante = document.getElementById("rede-filtro-estante");
   const selCidade = document.getElementById("rede-filtro-cidade");
   const selCat = document.getElementById("rede-filtro-categoria");
+  const locale = obterIdiomaAtual() === "en" ? "en" : "pt-BR";
 
   if (selEstante) {
     const atual = selEstante.value;
     selEstante.replaceChildren();
     const optTodos = document.createElement("option");
     optTodos.value = "";
-    optTodos.textContent = "Todas as estantes";
+    optTodos.textContent = t("comunidade.todasEstantes");
     selEstante.appendChild(optTodos);
 
     for (const est of estado.estantes) {
@@ -221,7 +225,7 @@ function popularFiltrosDinamicos() {
     selCidade.replaceChildren();
     const optTodas = document.createElement("option");
     optTodas.value = "";
-    optTodas.textContent = "Qualquer região";
+    optTodas.textContent = t("comunidade.qualquerRegiao");
     selCidade.appendChild(optTodas);
 
     const cidades = [
@@ -231,7 +235,7 @@ function popularFiltrosDinamicos() {
           .map((e) => formatarLocalizacao(e.store.location))
           .filter(Boolean)
       ),
-    ].sort((a, b) => a.localeCompare(b, "pt-BR"));
+    ].sort((a, b) => a.localeCompare(b, locale));
 
     for (const cid of cidades) {
       const opt = document.createElement("option");
@@ -247,14 +251,14 @@ function popularFiltrosDinamicos() {
     selCat.replaceChildren();
     const optTodas = document.createElement("option");
     optTodas.value = "";
-    optTodas.textContent = "Todas as categorias";
+    optTodas.textContent = t("vitrine.todasCategorias");
     selCat.appendChild(optTodas);
 
     const cats = [...new Set(estado.itens.map((i) => i.category))].sort();
     for (const cat of cats) {
       const opt = document.createElement("option");
       opt.value = cat;
-      opt.textContent = ROTULOS_CATEGORIA[cat] || cat;
+      opt.textContent = obterRotuloCategoria(cat);
       selCat.appendChild(opt);
     }
     selCat.value = atual;
@@ -272,10 +276,13 @@ function abrirModalInteresseRemoto(item) {
   const linkPerfil = document.getElementById("link-rede-perfil");
 
   const loja = item.sourceStore;
-  if (titulo) titulo.textContent = `Interesse em "${item.title}"`;
+  if (titulo) titulo.textContent = t("comunidade.modalTitulo", { titulo: item.title });
   if (sub) {
     const local = formatarLocalizacao(loja?.location);
-    sub.textContent = `Anunciado por ${loja?.name || "Estante parceira"}${local ? ` (${local})` : ""}. Envie uma menção ou DM pela sua instância do Fediverso.`;
+    sub.textContent = t("comunidade.modalSub", {
+      loja: loja?.name || "Cordel",
+      local: local ? ` (${local})` : "",
+    });
   }
   if (inputInst && !inputInst.value) {
     inputInst.value = obterInstanciaSalva();
@@ -300,16 +307,14 @@ function criarCardFederado(item) {
   const article = document.createElement("article");
   article.className = "card-livro";
 
-  // Faixa de origem da estante
   const faixaOrigem = document.createElement("div");
   faixaOrigem.className = "card-origem-estante";
   const nomeEstante = document.createElement("strong");
-  nomeEstante.textContent = item.sourceStore?.name || "Estante";
+  nomeEstante.textContent = item.sourceStore?.name || "Cordel";
   const localSpan = document.createElement("span");
   localSpan.textContent = formatarLocalizacao(item.sourceStore?.location) || item.sourceStore?.fediverse || "";
   faixaOrigem.append(nomeEstante, localSpan);
 
-  // Capa
   const linkCapa = document.createElement("a");
   linkCapa.className = "card-capa-link";
   linkCapa.href = item.remoteUrl;
@@ -320,18 +325,17 @@ function criarCardFederado(item) {
 
   const img = document.createElement("img");
   img.src = item.resolvedImage;
-  img.alt = item.alt || `Capa de ${item.title}`;
+  img.alt = item.alt || item.title;
   img.loading = "lazy";
   linkCapa.appendChild(img);
 
   if (item.status !== "disponivel") {
     const selo = document.createElement("span");
     selo.className = "card-selo-status";
-    selo.textContent = ROTULOS_STATUS[item.status] || item.status;
+    selo.textContent = obterRotuloStatus(item.status);
     linkCapa.appendChild(selo);
   }
 
-  // Corpo
   const corpo = document.createElement("div");
   corpo.className = "card-corpo";
 
@@ -340,7 +344,7 @@ function criarCardFederado(item) {
   for (const tipo of item.offerTypes) {
     const b = document.createElement("li");
     b.className = `badge badge-${tipo}`;
-    b.textContent = ROTULOS_OFERTA[tipo] || tipo;
+    b.textContent = obterRotuloOferta(tipo);
     ulMod.appendChild(b);
   }
 
@@ -373,7 +377,7 @@ function criarCardFederado(item) {
   preco.textContent = formatarResumoOferta(item);
   const cond = document.createElement("span");
   cond.className = "card-conservacao";
-  cond.textContent = ROTULOS_CONSERVACAO[item.condition] || item.condition;
+  cond.textContent = obterRotuloConservacao(item.condition);
   precoLinha.append(preco, cond);
 
   const acoes = document.createElement("div");
@@ -382,7 +386,7 @@ function criarCardFederado(item) {
   const btnFedi = document.createElement("button");
   btnFedi.type = "button";
   btnFedi.className = "btn btn-primario";
-  btnFedi.textContent = "Tenho interesse";
+  btnFedi.textContent = t("card.tenhoInteresse");
   btnFedi.disabled = item.status === "indisponivel";
   btnFedi.addEventListener("click", () => abrirModalInteresseRemoto(item));
 
@@ -393,7 +397,7 @@ function criarCardFederado(item) {
     btnVer.target = "_blank";
     btnVer.rel = "noopener noreferrer";
   }
-  btnVer.textContent = "Ver ficha";
+  btnVer.textContent = t("card.verFicha");
 
   acoes.append(btnFedi, btnVer);
   rodape.append(precoLinha, acoes);
@@ -439,17 +443,19 @@ function renderizarLivrosRede() {
 
   if (contador) {
     const estantesOnline = estado.estantes.filter((e) => e.ok).length;
-    contador.textContent = `${filtrados.length} ${
-      filtrados.length === 1 ? "exemplar" : "exemplares"
-    } em ${estantesOnline} ${estantesOnline === 1 ? "estante conectada" : "estantes conectadas"}`;
+    contador.textContent = t("comunidade.contadorRede", {
+      itens: filtrados.length,
+      itemPalavra: filtrados.length === 1 ? t("comunidade.exemplarSing") : t("comunidade.exemplarPlur"),
+      lojas: estantesOnline,
+      lojaPalavra: estantesOnline === 1 ? t("comunidade.estanteSing") : t("comunidade.estantePlur"),
+    });
   }
 
   grade.replaceChildren();
   if (filtrados.length === 0) {
     const vazio = document.createElement("li");
     vazio.className = "mensagem-vazia";
-    vazio.textContent =
-      "Nenhum exemplar encontrado na rede com esses filtros. Experimente limpar os filtros ou seguir novas estantes.";
+    vazio.textContent = t("comunidade.vazio");
     grade.appendChild(vazio);
     return;
   }
@@ -463,7 +469,7 @@ function renderizarLivrosRede() {
 
 async function recarregarRede() {
   const contador = document.getElementById("contador-rede");
-  if (contador) contador.textContent = "Consultando estantes da rede…";
+  if (contador) contador.textContent = t("comunidade.consultando");
 
   const urlsExtras = obterUrlsExtrasVisitante();
   const resultado = await carregarRedeBookring({
@@ -493,7 +499,7 @@ function configurarEventos() {
     const textarea = document.getElementById("textarea-rede-mensagem");
     const dominio = salvarInstanciaUsuario(input?.value || "");
     if (!dominio) {
-      mostrarToast("Informe o domínio da sua instância (ex.: mastodon.social).", "aviso");
+      mostrarToast(t("modalShare.erroInstancia"), "aviso");
       input?.focus();
       return;
     }
@@ -505,40 +511,38 @@ function configurarEventos() {
     const textarea = document.getElementById("textarea-rede-mensagem");
     if (!textarea?.value) return;
     await copiarTexto(textarea.value);
-    mostrarToast("Mensagem copiada!", "sucesso");
+    mostrarToast(t("livro.msgCopiada"), "sucesso");
   });
 
-  // Seguir nova estante
   document.getElementById("form-seguir-estante")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const input = document.getElementById("input-seguir-url");
     const urlNorm = normalizarUrlCatalogo(input?.value || "");
     if (!urlNorm) {
-      mostrarToast("Informe uma URL válida (ex.: https://amiga.github.io/cordel).", "aviso");
+      mostrarToast(t("comunidade.toastUrlInvalida"), "aviso");
       input?.focus();
       return;
     }
     adicionarUrlExtraVisitante(urlNorm);
     input.value = "";
-    mostrarToast("Estante adicionada! Buscando catálogo…", "info");
+    mostrarToast(t("comunidade.toastBuscando"), "info");
     await recarregarRede();
   });
 
-  // Carregar estante demo local
   document.getElementById("btn-carregar-demo")?.addEventListener("click", async () => {
     const jaTem = obterUrlsExtrasVisitante().includes(URL_DEMO_LOCAL);
     if (jaTem) {
-      mostrarToast("A estante de demonstração já está conectada na sua rede.", "info");
+      mostrarToast(t("comunidade.toastDemoJa"), "info");
       return;
     }
     adicionarUrlExtraVisitante(URL_DEMO_LOCAL);
-    mostrarToast("Estante de demonstração conectada (Sebo do Quintal)!", "sucesso");
+    mostrarToast(t("comunidade.toastDemoOk"), "sucesso");
     await recarregarRede();
   });
 
   document.getElementById("btn-atualizar-rede")?.addEventListener("click", async () => {
     await recarregarRede();
-    mostrarToast("Rede de estantes atualizada!", "sucesso", 2200);
+    mostrarToast(t("comunidade.toastAtualizada"), "sucesso", 2200);
   });
 
   document.getElementById("btn-copiar-meu-catalog")?.addEventListener("click", async () => {
@@ -547,10 +551,9 @@ function configurarEventos() {
       ? `${base.replace(/\/+$/, "")}/data/catalog.json`
       : new URL("./data/catalog.json", window.location.href).href;
     await copiarTexto(link);
-    mostrarToast("Link do seu catalog.json copiado! Compartilhe no Fediverso.", "sucesso");
+    mostrarToast(t("comunidade.toastLinkCopiado"), "sucesso");
   });
 
-  // Filtros
   document.getElementById("rede-busca")?.addEventListener(
     "input",
     debounce((e) => {
@@ -607,16 +610,32 @@ function configurarEventos() {
 }
 
 async function iniciar() {
+  inicializarIdioma("pt-BR");
   inicializarTema("claro");
   configurarEventos();
 
+  const atualizarTitulo = () => {
+    document.title = `${t("nav.comunidade")} (Bookring) | Cordel`;
+  };
+  atualizarTitulo();
+
+  window.addEventListener("cordel:idioma-alterado", () => {
+    atualizarTitulo();
+    renderizarEstantesConectadas();
+    renderizarDescobertas();
+    popularFiltrosDinamicos();
+    renderizarLivrosRede();
+  });
+
   try {
     estado.catalogoLocal = await carregarCatalogo("./");
+    inicializarIdioma(estado.catalogoLocal.store.language);
+    atualizarTitulo();
     aplicarIdentidadeLoja(estado.catalogoLocal.store);
     await recarregarRede();
   } catch (erro) {
     console.error(erro);
-    mostrarToast("Não foi possível carregar o catálogo local para iniciar a rede.", "erro");
+    mostrarToast(t("vitrine.erroCarregar"), "erro");
   }
 }
 

@@ -1,5 +1,5 @@
-import { carregarCatalogo } from "../lib/catalog-loader.js";
 import { criarCardLivro } from "../lib/cards.js";
+import { carregarCatalogo } from "../lib/catalog-loader.js";
 import {
   construirUrlShareIntent,
   gerarMensagemInteresse,
@@ -10,11 +10,13 @@ import {
   salvarInstanciaUsuario,
 } from "../lib/fediverse.js";
 import {
-  ROTULOS_CATEGORIA,
-  ROTULOS_CONSERVACAO,
-  ROTULOS_OFERTA,
-  ROTULOS_STATUS,
-} from "../lib/schema.js";
+  inicializarIdioma,
+  obterRotuloCategoria,
+  obterRotuloConservacao,
+  obterRotuloOferta,
+  obterRotuloStatus,
+  t,
+} from "../lib/i18n.js";
 import {
   aplicarIdentidadeLoja,
   configurarFecharDialogBackdrop,
@@ -22,6 +24,9 @@ import {
   mostrarToast,
 } from "../lib/ui.js";
 import { copiarTexto, formatarResumoOferta, resolverCaminho } from "../lib/utils.js";
+
+let catalogoAtual = null;
+let itemAtual = null;
 
 function obterSlugAtual() {
   const slugBody = document.body.dataset.bookSlug;
@@ -48,13 +53,13 @@ function renderizarFichaDinamica(item, store, basePrefix) {
   const img = document.getElementById("livro-capa");
   if (img) {
     img.src = resolverCaminho(item.image, basePrefix);
-    img.alt = item.alt || `Capa de ${item.title}`;
+    img.alt = item.alt || item.title;
   }
 
   const statusEl = document.getElementById("livro-status");
   if (statusEl) {
     statusEl.className = `status-pill status-${item.status}`;
-    statusEl.textContent = ROTULOS_STATUS[item.status] || item.status;
+    statusEl.textContent = obterRotuloStatus(item.status);
   }
 
   const btnInteresse = document.getElementById("btn-interesse-fedi");
@@ -82,7 +87,7 @@ function renderizarFichaDinamica(item, store, basePrefix) {
     for (const tipo of item.offerTypes) {
       const li = document.createElement("li");
       li.className = `badge badge-${tipo}`;
-      li.textContent = ROTULOS_OFERTA[tipo] || tipo;
+      li.textContent = obterRotuloOferta(tipo);
       ulModalidades.appendChild(li);
     }
   }
@@ -91,11 +96,11 @@ function renderizarFichaDinamica(item, store, basePrefix) {
   if (dl) {
     dl.replaceChildren();
     const campos = [
-      ["Conservação", ROTULOS_CONSERVACAO[item.condition] || item.condition],
-      ["Categoria", ROTULOS_CATEGORIA[item.category] || item.category],
-      ["Editora", item.details?.publisher],
-      ["Ano", item.details?.year ? String(item.details.year) : ""],
-      ["ISBN", item.details?.isbn],
+      [t("livro.conservacao"), obterRotuloConservacao(item.condition)],
+      [t("livro.categoria"), obterRotuloCategoria(item.category)],
+      [t("livro.editora"), item.details?.publisher],
+      [t("livro.ano"), item.details?.year ? String(item.details.year) : ""],
+      [t("livro.isbn"), item.details?.isbn],
     ];
     for (const [rotulo, valor] of campos) {
       if (!valor) continue;
@@ -113,7 +118,7 @@ function renderizarFichaDinamica(item, store, basePrefix) {
   if (ulTags) {
     ulTags.replaceChildren();
     const vistas = new Set();
-    for (const tag of [ROTULOS_CATEGORIA[item.category] || item.category, ...item.tags]) {
+    for (const tag of [obterRotuloCategoria(item.category), ...item.tags]) {
       const chave = String(tag || "").trim().toLowerCase();
       if (!chave || vistas.has(chave)) continue;
       vistas.add(chave);
@@ -125,16 +130,16 @@ function renderizarFichaDinamica(item, store, basePrefix) {
   }
 }
 
-function renderizarRelacionados(catalogo, itemAtual, basePrefix) {
+function renderizarRelacionados(catalogo, item, basePrefix) {
   const secao = document.getElementById("secao-relacionados");
   const grade = document.getElementById("grade-relacionados");
   if (!secao || !grade) return;
 
   const candidatos = catalogo.items
-    .filter((i) => i.slug !== itemAtual.slug && i.status === "disponivel")
+    .filter((i) => i.slug !== item.slug && i.status === "disponivel")
     .sort((a, b) => {
-      const aMesmaCat = a.category === itemAtual.category ? 1 : 0;
-      const bMesmaCat = b.category === itemAtual.category ? 1 : 0;
+      const aMesmaCat = a.category === item.category ? 1 : 0;
+      const bMesmaCat = b.category === item.category ? 1 : 0;
       return bMesmaCat - aMesmaCat;
     })
     .slice(0, 3);
@@ -170,11 +175,8 @@ function configurarInteracoesFediverso(item, store) {
     const urlPerfil = store.contacts?.fediverse || resolverUrlPerfilFediverso(store.fediverse);
 
     if (modo === "interesse") {
-      if (tituloModal) tituloModal.textContent = "Demonstrar interesse via Fediverso";
-      if (subtituloModal) {
-        subtituloModal.textContent =
-          "Envie uma menção ou mensagem direta a partir da sua conta no Fediverso para combinar a retirada, envio ou troca diretamente com a curadoria.";
-      }
+      if (tituloModal) tituloModal.textContent = t("livro.modalInteresseTitulo");
+      if (subtituloModal) subtituloModal.textContent = t("livro.modalInteresseSub");
       if (textarea) textarea.value = gerarMensagemInteresse(item, store);
       if (linkPerfil) {
         linkPerfil.href = urlPerfil || "#";
@@ -183,7 +185,7 @@ function configurarInteracoesFediverso(item, store) {
       if (linkEmail) {
         if (store.contacts?.email) {
           linkEmail.href = `mailto:${store.contacts.email}?subject=${encodeURIComponent(
-            `Interesse no livro: ${item.title}`
+            `${item.title}`
           )}&body=${encodeURIComponent(gerarMensagemInteresse(item, store))}`;
           linkEmail.hidden = false;
         } else {
@@ -191,11 +193,8 @@ function configurarInteracoesFediverso(item, store) {
         }
       }
     } else {
-      if (tituloModal) tituloModal.textContent = "Compartilhar no Fediverso";
-      if (subtituloModal) {
-        subtituloModal.textContent =
-          "Publique este livro no seu microblog (Mastodon, Pleroma, GoToSocial, Misskey) com preview automático da capa.";
-      }
+      if (tituloModal) tituloModal.textContent = t("livro.modalCompartilharTitulo");
+      if (subtituloModal) subtituloModal.textContent = t("livro.modalCompartilharSub");
       if (textarea) textarea.value = gerarTextoCompartilhamento(item, store);
       if (linkPerfil) linkPerfil.hidden = true;
       if (linkEmail) linkEmail.hidden = true;
@@ -210,7 +209,7 @@ function configurarInteracoesFediverso(item, store) {
   document.getElementById("btn-copiar-link")?.addEventListener("click", async () => {
     const link = resolverLinkPublicoItem(item, store);
     await copiarTexto(link);
-    mostrarToast("Link permanente copiado!", "sucesso");
+    mostrarToast(t("livro.linkCopiado"), "sucesso");
   });
 
   document.getElementById("btn-fechar-modal-fedi")?.addEventListener("click", () => modal?.close());
@@ -218,7 +217,7 @@ function configurarInteracoesFediverso(item, store) {
   document.getElementById("btn-abrir-instancia")?.addEventListener("click", () => {
     const dominio = salvarInstanciaUsuario(inputInstancia?.value || "");
     if (!dominio) {
-      mostrarToast("Informe o domínio da sua instância (ex.: mastodon.social).", "aviso");
+      mostrarToast(t("modalShare.erroInstancia"), "aviso");
       inputInstancia?.focus();
       return;
     }
@@ -229,20 +228,31 @@ function configurarInteracoesFediverso(item, store) {
   document.getElementById("btn-copiar-mensagem")?.addEventListener("click", async () => {
     if (!textarea?.value) return;
     await copiarTexto(textarea.value);
-    mostrarToast("Mensagem copiada para a área de transferência!", "sucesso");
+    mostrarToast(t("livro.msgCopiada"), "sucesso");
   });
 }
 
 async function iniciar() {
   const basePrefix = document.body.dataset.basePrefix || "./";
+  inicializarIdioma("pt-BR");
   inicializarTema("claro");
+
+  window.addEventListener("cordel:idioma-alterado", () => {
+    if (catalogoAtual && itemAtual) {
+      renderizarFichaDinamica(itemAtual, catalogoAtual.store, basePrefix);
+      renderizarRelacionados(catalogoAtual, itemAtual, basePrefix);
+    }
+  });
 
   try {
     const catalogo = await carregarCatalogo(basePrefix);
+    catalogoAtual = catalogo;
+    inicializarIdioma(catalogo.store.language);
     aplicarIdentidadeLoja(catalogo.store);
 
     const slug = obterSlugAtual();
     const item = catalogo.items.find((i) => i.slug === slug || i.id === slug);
+    itemAtual = item || null;
 
     if (!item) {
       const ficha = document.getElementById("ficha-livro");
@@ -251,29 +261,25 @@ async function iniciar() {
         const aviso = document.createElement("div");
         aviso.className = "em-breve-card";
         const h1 = document.createElement("h1");
-        h1.textContent = "Exemplar não encontrado";
+        h1.textContent = t("livro.naoEncontradoTitulo");
         const p = document.createElement("p");
-        p.textContent = "Este livro pode ter sido removido ou teve seu endereço alterado.";
+        p.textContent = t("livro.naoEncontradoTexto");
         const link = document.createElement("a");
         link.className = "btn btn-primario";
         link.href = `${basePrefix}index.html`;
-        link.textContent = "Voltar para a vitrine";
+        link.textContent = t("livro.voltarVitrine");
         aviso.append(h1, p, link);
         ficha.appendChild(aviso);
       }
       return;
     }
 
-    // Se estiver na página genérica livro.html?slug=..., preenche a ficha inteira
-    if (!document.body.dataset.bookSlug) {
-      renderizarFichaDinamica(item, catalogo.store, basePrefix);
-    }
-
+    renderizarFichaDinamica(item, catalogo.store, basePrefix);
     configurarInteracoesFediverso(item, catalogo.store);
     renderizarRelacionados(catalogo, item, basePrefix);
   } catch (erro) {
     console.error(erro);
-    mostrarToast("Não foi possível carregar os dados atualizados do catálogo.", "aviso");
+    mostrarToast(t("vitrine.erroCarregar"), "aviso");
   }
 }
 

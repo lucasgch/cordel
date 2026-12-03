@@ -8,7 +8,6 @@
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
   <link rel="alternate" type="application/atom+xml" title="Cordel — Feed de Livros" href="./feed.xml">
 
-  <!-- OpenGraph da loja -->
   <meta property="og:type" content="website">
   <meta property="og:title" content="Cordel — Estante Comunitária">
   <meta property="og:description" content="Livros cuidados e abertos à venda acessível, troca, doação e empréstimo no Fediverso.">
@@ -31,16 +30,17 @@
 
     <input type="checkbox" id="menu-toggle" class="menu-toggle">
     <label for="menu-toggle" class="botao-menu">
-      <span class="sr-only">Abrir ou fechar menu</span>
+      <span class="sr-only" data-i18n="nav.menuAria">Abrir ou fechar menu</span>
       <span aria-hidden="true">&#9776;</span>
     </label>
 
     <nav class="site-nav" aria-label="Principal">
       <ul>
-        <li><a href="./index.html" aria-current="page">Vitrine</a></li>
-        <li><a href="./comunidade.html">Comunidade</a></li>
-        <li><a href="./studio.html">Estúdio</a></li>
-        <li><a href="./feed.xml">RSS</a></li>
+        <li><a href="./index.html" aria-current="page" data-i18n="nav.vitrine">Vitrine</a></li>
+        <li><a href="./comunidade.html" data-i18n="nav.comunidade">Comunidade</a></li>
+        <li><a href="./studio.html" data-i18n="nav.studio">Estúdio</a></li>
+        <li><a href="./feed.xml" data-i18n="nav.rss">RSS</a></li>
+        <li><button type="button" id="btn-idioma" class="btn-idioma" aria-label="Mudar idioma para inglês (English)">PT</button></li>
         <li><button type="button" id="btn-tema" class="btn-tema" aria-label="Alternar tema">🌙</button></li>
       </ul>
     </nav>
@@ -51,35 +51,36 @@
       <img src="./assets/hero.jpg" alt="Estante acolhedora com livros selecionados" class="hero-media">
       <div class="hero-conteudo">
         <div class="hero-texto">
-          <span class="hero-kicker">Rede livre de livros · Fediverso</span>
+          <span class="hero-kicker" data-i18n="vitrine.kicker">Rede livre de livros · Fediverso</span>
           <h1 id="hero-titulo">Cordel — Estante Comunitária</h1>
           <p id="hero-tagline">Livros lidos, cuidados e abertos à venda acessível, troca e circulação no Fediverso.</p>
           <div class="hero-meta-curador">
-            <span id="chip-total-livros" class="chip-hero">📚 Carregando acervo…</span>
+            <span id="chip-total-livros" class="chip-hero" data-i18n="vitrine.carregandoAcervo">📚 Carregando acervo…</span>
             <span id="chip-localizacao" class="chip-hero" hidden></span>
             <a id="chip-fediverso" class="chip-hero" href="#" target="_blank" rel="noopener noreferrer" hidden></a>
           </div>
         </div>
         <div class="hero-acoes">
-          <a href="#catalogo" class="btn btn-hero-claro">Explorar estante</a>
-          <a href="./feed.xml" class="btn btn-hero-contorno">Assinar Feed RSS</a>
+          <a href="#catalogo" class="btn btn-hero-claro" data-i18n="vitrine.explorar">Explorar estante</a>
+          <a href="./feed.xml" class="btn btn-hero-contorno" data-i18n="vitrine.assinarRss">Assinar Feed RSS</a>
         </div>
       </div>
     </section>
 
     <section id="catalogo" class="secao-catalogo" aria-labelledby="titulo-catalogo">
       <div class="cabecalho-secao">
-        <h2 id="titulo-catalogo">Acervo disponível</h2>
-        <p id="contador-resultados" class="contador-resultados" aria-live="polite">Carregando…</p>
+        <h2 id="titulo-catalogo" data-i18n="vitrine.acervoTitulo">Acervo disponível</h2>
+        <p id="contador-resultados" class="contador-resultados" aria-live="polite" data-i18n="vitrine.carregando">Carregando…</p>
       </div>
 
-      <form class="painel-filtros" onsubmit="return false;" aria-label="Filtrar e ordenar livros">
+      <form class="painel-filtros" onsubmit="return false;">
         <div class="linha-busca">
           <div class="campo-busca">
-            <label for="campo-busca" class="sr-only">Buscar por título, autor, editora ou assunto</label>
+            <label for="campo-busca" class="sr-only" data-i18n="vitrine.buscaPlaceholder">Buscar</label>
             <input
               id="campo-busca"
               type="search"
+              data-i18n-placeholder="vitrine.buscaPlaceholder"
               placeholder="Buscar por título, autor, tag ou nota da curadoria…"
               autocomplete="off"
             >
@@ -88,42 +89,42 @@
 
         <div class="grade-filtros">
           <div class="filtro-item">
-            <label for="filtro-categoria">Categoria</label>
+            <label for="filtro-categoria" data-i18n="vitrine.filtroCategoria">Categoria</label>
             <select id="filtro-categoria">
-              <option value="">Todas as categorias</option>
+              <option value="" data-i18n="vitrine.todasCategorias">Todas as categorias</option>
             </select>
           </div>
 
           <div class="filtro-item">
-            <label for="filtro-modalidade">Modalidade</label>
+            <label for="filtro-modalidade" data-i18n="vitrine.filtroModalidade">Modalidade</label>
             <select id="filtro-modalidade">
-              <option value="">Todas as modalidades</option>
-              <option value="venda">Venda</option>
-              <option value="troca">Troca</option>
-              <option value="doacao">Doação</option>
-              <option value="emprestimo">Empréstimo</option>
+              <option value="" data-i18n="vitrine.todasModalidades">Todas as modalidades</option>
+              <option value="venda" data-i18n="oferta.venda">Venda</option>
+              <option value="troca" data-i18n="oferta.troca">Troca</option>
+              <option value="doacao" data-i18n="oferta.doacao">Doação</option>
+              <option value="emprestimo" data-i18n="oferta.emprestimo">Empréstimo</option>
             </select>
           </div>
 
           <div class="filtro-item">
-            <label for="filtro-conservacao">Conservação</label>
+            <label for="filtro-conservacao" data-i18n="vitrine.filtroConservacao">Conservação</label>
             <select id="filtro-conservacao">
-              <option value="">Qualquer estado</option>
-              <option value="novo">Novo</option>
-              <option value="seminovo">Seminovo</option>
-              <option value="usado">Usado</option>
-              <option value="desgastado">Com marcas de uso</option>
+              <option value="" data-i18n="vitrine.qualquerEstado">Qualquer estado</option>
+              <option value="novo" data-i18n="cond.novo">Novo</option>
+              <option value="seminovo" data-i18n="cond.seminovo">Seminovo</option>
+              <option value="usado" data-i18n="cond.usado">Usado</option>
+              <option value="desgastado" data-i18n="cond.desgastado">Com marcas de uso</option>
             </select>
           </div>
 
           <div class="filtro-item">
-            <label for="filtro-ordenacao">Ordenar por</label>
+            <label for="filtro-ordenacao" data-i18n="vitrine.filtroOrdenacao">Ordenar por</label>
             <select id="filtro-ordenacao">
-              <option value="destaque">Destaques e disponíveis</option>
-              <option value="recentes">Mais recentes</option>
-              <option value="preco-asc">Menor preço</option>
-              <option value="preco-desc">Maior preço</option>
-              <option value="titulo">Ordem alfabética (A–Z)</option>
+              <option value="destaque" data-i18n="vitrine.ordDestaque">Destaques e disponíveis</option>
+              <option value="recentes" data-i18n="vitrine.ordRecentes">Mais recentes</option>
+              <option value="preco-asc" data-i18n="vitrine.ordPrecoAsc">Menor preço</option>
+              <option value="preco-desc" data-i18n="vitrine.ordPrecoDesc">Maior preço</option>
+              <option value="titulo" data-i18n="vitrine.ordTitulo">Ordem alfabética (A–Z)</option>
             </select>
           </div>
         </div>
@@ -131,52 +132,52 @@
         <div class="filtros-rodape">
           <label class="checkbox-inline">
             <input type="checkbox" id="filtro-disponiveis">
-            Mostrar apenas exemplares disponíveis
+            <span data-i18n="vitrine.apenasDisponiveis">Mostrar apenas exemplares disponíveis</span>
           </label>
-          <button type="button" id="btn-limpar-filtros" class="btn btn-sutil">Limpar filtros</button>
+          <button type="button" id="btn-limpar-filtros" class="btn btn-sutil" data-i18n="vitrine.limparFiltros">Limpar filtros</button>
         </div>
       </form>
 
       <ul id="grade-livros" class="grade-livros" aria-live="polite"></ul>
     </section>
 
-    <section class="faixa-sobre" aria-label="Como funciona esta loja autônoma">
+    <section class="faixa-sobre">
       <div class="pilar-item">
-        <h3>100% Autônoma</h3>
-        <p>Sem intermediários nem servidor central. Todos os dados vivem em um arquivo aberto <code>data/catalog.json</code> sob controle de quem publica.</p>
+        <h3 data-i18n="vitrine.pilar1Titulo">100% Autônoma</h3>
+        <p data-i18n="vitrine.pilar1Texto">Sem intermediários nem servidor central. Todos os dados vivem em um arquivo aberto data/catalog.json sob controle de quem publica.</p>
       </div>
       <div class="pilar-item">
-        <h3>Pensada para o Fediverso</h3>
-        <p>Cada livro tem sua própria página estática com preview rico (OpenGraph), Microformats2 e contato direto via Mastodon, Pleroma, GoToSocial ou Misskey.</p>
+        <h3 data-i18n="vitrine.pilar2Titulo">Pensada para o Fediverso</h3>
+        <p data-i18n="vitrine.pilar2Texto">Cada livro tem sua própria página estática com preview rico (OpenGraph), Microformats2 e contato direto via Mastodon, Pleroma, GoToSocial ou Misskey.</p>
       </div>
       <div class="pilar-item">
-        <h3>Economia Solidária</h3>
-        <p>Suporte nativo a venda acessível, troca, doação e empréstimo comunitário, com schema preparado para evoluir além dos livros.</p>
+        <h3 data-i18n="vitrine.pilar3Titulo">Economia Solidária</h3>
+        <p data-i18n="vitrine.pilar3Texto">Suporte nativo a venda acessível, troca, doação e empréstimo comunitário, com schema preparado para evoluir além dos livros.</p>
       </div>
     </section>
   </main>
 
   <dialog id="modal-compartilhar" class="modal-cordel" aria-labelledby="modal-share-titulo">
     <div class="modal-header">
-      <h2 id="modal-share-titulo">Compartilhar no Fediverso</h2>
-      <button type="button" id="btn-fechar-modal-share" class="modal-fechar" aria-label="Fechar janela">&times;</button>
+      <h2 id="modal-share-titulo" data-i18n="modalShare.titulo">Compartilhar no Fediverso</h2>
+      <button type="button" id="btn-fechar-modal-share" class="modal-fechar" aria-label="Close">&times;</button>
     </div>
     <div class="modal-body">
       <div class="campo-grupo">
-        <label for="input-share-instancia">Sua instância no Fediverso</label>
-        <input id="input-share-instancia" type="text" placeholder="ex.: mastodon.social, bolha.us, ursal.zone" autocomplete="off">
-        <span class="campo-ajuda">Salva apenas no seu navegador para agilizar novos compartilhamentos.</span>
+        <label for="input-share-instancia" data-i18n="modalShare.instanciaLabel">Sua instância no Fediverso</label>
+        <input id="input-share-instancia" type="text" data-i18n-placeholder="modalShare.instanciaPlaceholder" placeholder="ex.: mastodon.social, bolha.us, ursal.zone" autocomplete="off">
+        <span class="campo-ajuda" data-i18n="modalShare.instanciaAjuda">Salva apenas no seu navegador para agilizar novos compartilhamentos.</span>
       </div>
 
       <div class="campo-grupo">
-        <label for="textarea-share-fedi">Post pronto para microblog</label>
+        <label for="textarea-share-fedi" data-i18n="modalShare.postLabel">Post pronto para microblog</label>
         <textarea id="textarea-share-fedi" rows="6"></textarea>
       </div>
 
       <div class="modal-acoes">
-        <button type="button" id="btn-share-abrir-instancia" class="btn btn-primario">Abrir na minha instância</button>
-        <button type="button" id="btn-share-copiar" class="btn btn-secundario">Copiar texto</button>
-        <a id="link-share-pagina" class="btn btn-sutil" href="#">Abrir página do livro</a>
+        <button type="button" id="btn-share-abrir-instancia" class="btn btn-primario" data-i18n="modalShare.abrirInstancia">Abrir na minha instância</button>
+        <button type="button" id="btn-share-copiar" class="btn btn-secundario" data-i18n="modalShare.copiarTexto">Copiar texto</button>
+        <a id="link-share-pagina" class="btn btn-sutil" href="#" data-i18n="modalShare.abrirPagina">Abrir página do livro</a>
       </div>
     </div>
   </dialog>
@@ -188,17 +189,17 @@
         <p id="rodape-tagline">Livros cuidados e abertos à venda acessível, troca e circulação no Fediverso.</p>
       </div>
       <ul class="footer-links">
-        <li><a href="./index.html">Vitrine</a></li>
-        <li><a href="./comunidade.html">Comunidade</a></li>
-        <li><a href="./studio.html">Estúdio</a></li>
+        <li><a href="./index.html" data-i18n="nav.vitrine">Vitrine</a></li>
+        <li><a href="./comunidade.html" data-i18n="nav.comunidade">Comunidade</a></li>
+        <li><a href="./studio.html" data-i18n="nav.studio">Estúdio</a></li>
         <li><a href="./data/catalog.json">catalog.json</a></li>
         <li><a href="./feed.xml">Feed Atom</a></li>
         <li><a id="rodape-link-fediverso" href="#" target="_blank" rel="noopener noreferrer" hidden>Fediverso</a></li>
       </ul>
     </div>
     <div class="footer-meta">
-      <span>Publicado com autonomia via <strong>Cordel</strong> (HTML/CSS/ES Modules zero-build).</span>
-      <span>Schema <code>solidarity-catalog-v1</code> · Compatível com RSS e Bridgy Fed.</span>
+      <span data-i18n="footer.autonomia">Publicado com autonomia via Cordel (HTML/CSS/ES Modules zero-build).</span>
+      <span data-i18n="footer.schema">Schema solidarity-catalog-v1 · Compatível com RSS e Bridgy Fed.</span>
     </div>
   </footer>
 
