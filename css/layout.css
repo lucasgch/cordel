@@ -353,7 +353,7 @@ summary:focus-visible {
   color: var(--text-primary);
 }
 
-.campo-grupo input,
+.campo-grupo input:not([type="checkbox"]):not([type="radio"]),
 .campo-grupo textarea,
 .campo-grupo select {
   width: 100%;

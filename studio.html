@@ -67,7 +67,7 @@
         Exportar &amp; Publicar
       </button>
       <button type="button" class="tab-btn" role="tab" id="tab-artes" aria-controls="painel-artes" aria-selected="false" data-tab="artes">
-        Posts &amp; Stories <span class="nav-badge">Fase 3</span>
+        Posts &amp; Stories
       </button>
     </div>
 
@@ -251,16 +251,173 @@
       </section>
     </section>
 
-    <!-- ABA 4: POSTS & STORIES (PRÉVIA FASE 3) -->
+    <!-- ABA 4: POSTS & STORIES (GERADOR CANVAS 2D) -->
     <section id="painel-artes" class="tab-painel" role="tabpanel" aria-labelledby="tab-artes" hidden>
-      <div class="em-breve-card" style="margin-block: 0.5rem;">
-        <span class="badge badge-venda" style="align-self: flex-start;">Próxima etapa · Fase 3</span>
-        <h2>Gerador de Posts (1:1 e 4:5) e Stories (9:16)</h2>
-        <p>
-          Na <strong>Fase 3</strong>, esta aba ativará o motor Canvas 2D nativo para gerar artes prontas para o Fediverso
-          (livro único ou listas paginadas em vários slides), com escolha de tema visual, download em PNG/ZIP e geração
-          automática de <strong>Alt Text acessível</strong> e legenda com hashtags.
-        </p>
+      <div class="gerador-grid">
+        <!-- Coluna esquerda: controles -->
+        <div class="gerador-controles">
+          <section class="card-secao">
+            <h2>1. Conteúdo da Arte</h2>
+
+            <div class="campo-grupo">
+              <label>O que você quer anunciar?</label>
+              <div class="grupo-opcoes-radio">
+                <label class="radio-pill">
+                  <input type="radio" name="arte-modo" value="unico" checked>
+                  Livro específico
+                </label>
+                <label class="radio-pill">
+                  <input type="radio" name="arte-modo" value="lista">
+                  Lista de livros (slides)
+                </label>
+              </div>
+            </div>
+
+            <div id="arte-grupo-unico" class="campo-grupo">
+              <label for="arte-select-livro">Escolha o livro</label>
+              <select id="arte-select-livro"></select>
+            </div>
+
+            <div id="arte-grupo-lista" class="campo-grupo" hidden>
+              <label>Livros incluídos na lista</label>
+              <div class="arte-presets">
+                <button type="button" id="btn-preset-disponiveis" class="btn btn-sutil btn-compacto">Todos disponíveis</button>
+                <button type="button" id="btn-preset-destaques" class="btn btn-sutil btn-compacto">Destaques</button>
+                <button type="button" id="btn-preset-troca" class="btn btn-sutil btn-compacto">Para troca</button>
+                <button type="button" id="btn-preset-limpar" class="btn btn-sutil btn-compacto">Limpar</button>
+              </div>
+              <ul id="arte-checklist-livros" class="arte-checklist"></ul>
+              <span id="arte-info-selecao" class="campo-ajuda"></span>
+            </div>
+          </section>
+
+          <section class="card-secao">
+            <h2>2. Formato e Estilo</h2>
+
+            <div class="campo-grupo">
+              <label>Formato da imagem</label>
+              <div class="grupo-opcoes-radio">
+                <label class="radio-pill">
+                  <input type="radio" name="arte-formato" value="feed-1x1" checked>
+                  Post 1:1 (1080×1080)
+                </label>
+                <label class="radio-pill">
+                  <input type="radio" name="arte-formato" value="feed-4x5">
+                  Post 4:5 (1080×1350)
+                </label>
+                <label class="radio-pill">
+                  <input type="radio" name="arte-formato" value="stories-9x16">
+                  Stories 9:16 (1080×1920)
+                </label>
+              </div>
+            </div>
+
+            <div class="campo-grupo">
+              <label>Tema visual</label>
+              <div class="grupo-opcoes-radio">
+                <label class="radio-pill">
+                  <input type="radio" name="arte-tema" value="claro" checked>
+                  <span class="swatch-tema" style="background: #fafaf9;"></span>
+                  Editorial Claro
+                </label>
+                <label class="radio-pill">
+                  <input type="radio" name="arte-tema" value="escuro">
+                  <span class="swatch-tema" style="background: #141210;"></span>
+                  Noturno
+                </label>
+                <label class="radio-pill">
+                  <input type="radio" name="arte-tema" value="cordel">
+                  <span class="swatch-tema" style="background: #f4ede0;"></span>
+                  Papel Cordel
+                </label>
+                <label class="radio-pill">
+                  <input type="radio" name="arte-tema" value="contraste">
+                  <span class="swatch-tema" style="background: #facc15;"></span>
+                  Alto Contraste
+                </label>
+              </div>
+            </div>
+
+            <div id="arte-grupo-titulo-lista" class="campo-grupo" hidden>
+              <label for="arte-titulo-lista">Título da lista na imagem</label>
+              <input id="arte-titulo-lista" type="text" maxlength="70" placeholder="Livros disponíveis na estante">
+            </div>
+
+            <div class="campo-grupo">
+              <label for="arte-cta">Chamada de rodapé (CTA)</label>
+              <input id="arte-cta" type="text" maxlength="90" placeholder="Chama no Fediverso para reservar, comprar ou trocar!">
+            </div>
+
+            <div class="campo-grupo">
+              <label class="checkbox-inline">
+                <input type="checkbox" id="arte-mostrar-preco" checked>
+                Exibir preços nas ofertas de venda
+              </label>
+              <label id="arte-grupo-toggle-nota" class="checkbox-inline">
+                <input type="checkbox" id="arte-mostrar-nota" checked>
+                Exibir nota da curadoria
+              </label>
+              <label class="checkbox-inline">
+                <input type="checkbox" id="arte-mostrar-local" checked>
+                Exibir cidade/região no cabeçalho
+              </label>
+            </div>
+          </section>
+        </div>
+
+        <!-- Coluna direita: preview ao vivo + exportação + Alt Text & Legenda -->
+        <div class="gerador-preview-col">
+          <section class="card-secao">
+            <div class="canvas-palco-header">
+              <h2>Pré-visualização em alta definição</h2>
+              <span id="arte-dimensoes-badge" class="badge badge-neutro">Post 1:1 · 1080×1080px</span>
+            </div>
+
+            <div class="canvas-palco">
+              <canvas id="canvas-preview-arte" width="1080" height="1080" aria-label="Pré-visualização da imagem gerada para redes sociais"></canvas>
+            </div>
+
+            <div id="arte-controles-slide" class="controles-slide" hidden>
+              <button type="button" id="btn-slide-anterior" class="btn btn-secundario btn-compacto">◀ Anterior</button>
+              <span id="arte-indicador-slide">Slide 1 de 1</span>
+              <button type="button" id="btn-slide-proximo" class="btn btn-secundario btn-compacto">Próximo ▶</button>
+            </div>
+
+            <div class="modal-acoes">
+              <button type="button" id="btn-baixar-arte-png" class="btn btn-primario">Baixar imagem PNG</button>
+              <button type="button" id="btn-baixar-arte-zip" class="btn btn-secundario" hidden>Baixar todos os slides (.zip)</button>
+            </div>
+          </section>
+
+          <section class="card-secao">
+            <h2>Acessibilidade &amp; Publicação no Fediverso</h2>
+
+            <div class="campo-grupo">
+              <div class="copy-header-inline">
+                <label for="arte-alt-text">Alt Text acessível (descrição da imagem)</label>
+                <button type="button" id="btn-copiar-alt-text" class="btn btn-sutil btn-compacto">Copiar Alt Text</button>
+              </div>
+              <textarea id="arte-alt-text" rows="4"></textarea>
+              <span class="campo-ajuda">Cole no campo de descrição da imagem ao publicar no Mastodon, Pixelfed ou Pleroma.</span>
+            </div>
+
+            <div class="campo-grupo">
+              <div class="copy-header-inline">
+                <label for="arte-legenda">Legenda sugerida com hashtags</label>
+                <button type="button" id="btn-copiar-legenda-arte" class="btn btn-sutil btn-compacto">Copiar legenda</button>
+              </div>
+              <textarea id="arte-legenda" rows="5"></textarea>
+            </div>
+
+            <div class="campo-grupo">
+              <label for="arte-instancia-fedi">Abrir compositor direto na sua instância</label>
+              <div class="linha-instancia-arte">
+                <input id="arte-instancia-fedi" type="text" placeholder="ex.: mastodon.social, bolha.us, ursal.zone" autocomplete="off">
+                <button type="button" id="btn-arte-abrir-fediverso" class="btn btn-secundario">Abrir no Fediverso</button>
+              </div>
+            </div>
+          </section>
+        </div>
       </div>
     </section>
   </main>

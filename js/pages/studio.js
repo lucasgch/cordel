@@ -1,3 +1,4 @@
+import { inicializarGeradorArtes } from "../canvas/generator-ui.js";
 import { carregarCatalogo } from "../lib/catalog-loader.js";
 import { analisarHandleFediverso } from "../lib/fediverse.js";
 import {
@@ -33,6 +34,8 @@ import {
   mostrarToast,
 } from "../lib/ui.js";
 import { debounce, formatarResumoOferta, normalizarTexto, resolverCaminho } from "../lib/utils.js";
+
+let geradorArtes = null;
 
 const estado = {
   catalogo: null,
@@ -137,6 +140,7 @@ async function persistirEstado({ dirty = true } = {}) {
   await salvarRascunho(estado.catalogo, { dirty });
   atualizarResumoTopo();
   atualizarMetricasExportacao();
+  geradorArtes?.sincronizarCatalogo();
 }
 
 function atualizarResumoTopo() {
@@ -196,6 +200,9 @@ function ativarAba(nomeAba) {
   });
   if (nomeAba === "exportar") {
     atualizarMetricasExportacao();
+  }
+  if (nomeAba === "artes") {
+    geradorArtes?.renderizar();
   }
 }
 
@@ -284,6 +291,16 @@ function criarLinhaLivroStudio(item) {
     mostrarToast(`Status de "${item.title}" alterado para ${ROTULOS_STATUS[item.status]}.`, "info", 2400);
   });
 
+  const btnArte = document.createElement("button");
+  btnArte.type = "button";
+  btnArte.className = "btn btn-sutil btn-compacto";
+  btnArte.textContent = "Arte";
+  btnArte.title = "Gerar post ou story para este livro";
+  btnArte.addEventListener("click", () => {
+    ativarAba("artes");
+    geradorArtes?.abrirParaLivro(item.id);
+  });
+
   const btnEditar = document.createElement("button");
   btnEditar.type = "button";
   btnEditar.className = "btn btn-secundario btn-compacto";
@@ -302,7 +319,7 @@ function criarLinhaLivroStudio(item) {
   btnExcluir.textContent = "Excluir";
   btnExcluir.addEventListener("click", () => excluirLivro(item));
 
-  controles.append(selectStatus, btnEditar, btnDuplicar, btnExcluir);
+  controles.append(selectStatus, btnArte, btnEditar, btnDuplicar, btnExcluir);
   li.append(img, info, controles);
   return li;
 }
@@ -931,6 +948,12 @@ async function iniciar() {
     atualizarMetricasExportacao();
     preencherFormularioPerfil();
     renderizarListaLivros();
+
+    geradorArtes = inicializarGeradorArtes({
+      obterCatalogo: () => estado.catalogo,
+      obterSrcCapa,
+    });
+    geradorArtes.sincronizarCatalogo();
   } catch (erro) {
     console.error(erro);
     mostrarToast("Não foi possível inicializar o Estúdio. Verifique se está rodando via servidor HTTP.", "erro", 6000);

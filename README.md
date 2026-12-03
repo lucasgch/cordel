@@ -22,7 +22,10 @@ O modelo de dados (`data/catalog.json`, schema `solidarity-catalog-v1`) já nasc
   - CRUD completo de livros (criar, editar, duplicar, excluir e alterar status inline), busca assistida por **ISBN** via Open Library (`js/lib/isbn.js`) e compressão automática de capas para **WebP** no navegador (`js/lib/image-utils.js`).
   - Edição de perfil da loja, handle do Fediverso (`rel="me"`) e lista `following` (*Bookring*).
   - **Exportação Estática Completa** (`js/lib/static-exporter.js` + `js/lib/zip.js` zero-deps): grava direto na pasta local (File System Access API), baixa pacote `.zip` pronto (`data/catalog.json`, `feed.xml`, `livros/*.html` e `capas/*.webp`) ou importa/exporta `catalog.json`.
-- [ ] **Fase 3 — Gerador de Imagens (Posts 1:1, 4:5 e Stories 9:16)**: Canvas 2D nativo para livro único ou lista paginada, com Alt Text acessível e legenda pronta.
+- [x] **Fase 3 — Gerador de Imagens (Posts 1:1, 4:5 e Stories 9:16)**
+  - Motor **Canvas 2D nativo** (`js/canvas/engine.js`, `templates-single.js`, `templates-list.js`) com 4 temas visuais (*Editorial Claro*, *Noturno*, *Papel Cordel*, *Alto Contraste*) e fontes `Inter` auto-hospedadas.
+  - Suporta **livro específico** e **lista de livros com paginação automática em slides**, com download em PNG ou pacote `.zip` completo (incluindo `alt-texts.txt` e `legenda-fediverso.txt`).
+  - Geração automática de **Alt Text acessível** e **legenda com hashtags** (`js/canvas/copywriter.js`) + botão de atalho para abrir o compositor na sua instância do Fediverso.
 - [ ] **Fase 4 — Integração Fediverso avançada e Rede de Estantes (*Bookring*)**: leitura descentralizada dos `catalog.json` de lojas seguidas em `comunidade.html` e publicação direta opcional via API da instância.
 
 ---
