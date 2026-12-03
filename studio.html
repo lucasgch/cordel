@@ -4,10 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Estúdio do Curador | Cordel</title>
+  <meta name="description" content="Painel local-first do Cordel para cadastrar livros, otimizar capas e exportar o pacote estático completo.">
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+
   <link rel="stylesheet" href="./css/reset.css">
   <link rel="stylesheet" href="./css/tokens.css">
   <link rel="stylesheet" href="./css/layout.css">
+  <link rel="stylesheet" href="./css/studio.css">
 </head>
 <body>
   <header class="container site-header">
@@ -15,13 +18,20 @@
       <img src="./assets/favicon.svg" alt="" width="30" height="30">
       <span>
         <span id="logo-nome-loja">Cordel</span>
-        <span id="logo-subtitulo-loja" class="logo-subtitle">Estante Comunitária</span>
+        <span id="logo-subtitulo-loja" class="logo-subtitle">Estúdio do Curador</span>
       </span>
     </a>
+
+    <input type="checkbox" id="menu-toggle" class="menu-toggle">
+    <label for="menu-toggle" class="botao-menu">
+      <span class="sr-only">Abrir ou fechar menu</span>
+      <span aria-hidden="true">&#9776;</span>
+    </label>
+
     <nav class="site-nav" aria-label="Principal">
       <ul>
         <li><a href="./index.html">Vitrine</a></li>
-        <li><a href="./comunidade.html">Comunidade</a></li>
+        <li><a href="./comunidade.html">Comunidade <span class="nav-badge">Fase 4</span></a></li>
         <li><a href="./studio.html" aria-current="page">Estúdio</a></li>
         <li><a href="./feed.xml">RSS</a></li>
         <li><button type="button" id="btn-tema" class="btn-tema" aria-label="Alternar tema">🌙</button></li>
@@ -30,29 +40,410 @@
   </header>
 
   <main class="container">
-    <section class="em-breve-card">
-      <span class="badge badge-venda" style="align-self: flex-start;">Previsto nas Fases 2 e 3</span>
-      <h1>Estúdio do Curador &amp; Gerador de Posts/Stories</h1>
-      <p>
-        Aqui ficará o painel 100% local-first (IndexedDB) para cadastrar/editar livros, buscar metadados por ISBN,
-        comprimir capas em WebP, gerar imagens para Feed (1:1 / 4:5) e Stories (9:16) com Alt Text automático e
-        exportar o pacote estático completo (<code>data/catalog.json</code>, <code>feed.xml</code> e <code>livros/*.html</code>).
-      </p>
-      <p>
-        Enquanto estamos validando a <strong>Fase 1</strong>, você já pode editar <code>data/catalog.json</code> e
-        rodar <code>node scripts/sync-static.mjs</code> para regenerar todas as páginas OpenGraph e o feed Atom.
-      </p>
-      <div>
-        <a href="./index.html" class="btn btn-primario">Voltar para a vitrine</a>
+    <section class="studio-topo" aria-labelledby="titulo-studio">
+      <div class="studio-topo-info">
+        <h1 id="titulo-studio">Estúdio do Curador</h1>
+        <div class="studio-status-linha">
+          <span id="indicador-rascunho" class="indicador-rascunho" data-dirty="false">Carregando rascunho…</span>
+          <span id="resumo-contadores-topo">0 livros</span>
+          <span id="resumo-capas-topo">0 capas locais</span>
+        </div>
+      </div>
+      <div class="studio-topo-acoes">
+        <button type="button" id="btn-atalho-novo-livro" class="btn btn-primario">+ Novo livro</button>
+        <button type="button" id="btn-atalho-exportar" class="btn btn-secundario">Exportar &amp; Publicar</button>
+        <button type="button" id="btn-restaurar-publicado" class="btn btn-sutil">Recarregar do publicado</button>
+      </div>
+    </section>
+
+    <div class="studio-tabs" role="tablist" aria-label="Seções do Estúdio">
+      <button type="button" class="tab-btn" role="tab" id="tab-livros" aria-controls="painel-livros" aria-selected="true" data-tab="livros">
+        Acervo (<span id="badge-tab-livros">0</span>)
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tab-perfil" aria-controls="painel-perfil" aria-selected="false" data-tab="perfil">
+        Perfil &amp; Fediverso
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tab-exportar" aria-controls="painel-exportar" aria-selected="false" data-tab="exportar">
+        Exportar &amp; Publicar
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tab-artes" aria-controls="painel-artes" aria-selected="false" data-tab="artes">
+        Posts &amp; Stories <span class="nav-badge">Fase 3</span>
+      </button>
+    </div>
+
+    <!-- ABA 1: ACERVO -->
+    <section id="painel-livros" class="tab-painel" role="tabpanel" aria-labelledby="tab-livros">
+      <div class="studio-toolbar">
+        <div class="studio-toolbar-filtros">
+          <label for="studio-busca" class="sr-only">Buscar livros no estúdio</label>
+          <input id="studio-busca" type="search" placeholder="Filtrar por título, autor ou slug…" autocomplete="off">
+
+          <label for="studio-filtro-status" class="sr-only">Filtrar por status</label>
+          <select id="studio-filtro-status">
+            <option value="">Todos os status</option>
+            <option value="disponivel">Disponível</option>
+            <option value="reservado">Reservado</option>
+            <option value="indisponivel">Indisponível</option>
+          </select>
+        </div>
+
+        <button type="button" id="btn-novo-livro" class="btn btn-primario">+ Cadastrar livro</button>
+      </div>
+
+      <ul id="lista-studio-livros" class="lista-studio-livros" aria-live="polite"></ul>
+    </section>
+
+    <!-- ABA 2: PERFIL & FEDIVERSO -->
+    <section id="painel-perfil" class="tab-painel" role="tabpanel" aria-labelledby="tab-perfil" hidden>
+      <form id="form-perfil" class="card-secao">
+        <h2>Identidade da Loja e Curadoria</h2>
+        <p class="descricao-secao">Esses dados aparecem na vitrine, no feed Atom (<code>feed.xml</code>) e nos links de contato do Fediverso.</p>
+
+        <div class="grid-form-2">
+          <div class="campo-grupo">
+            <label for="perfil-nome">Nome da estante / loja *</label>
+            <input id="perfil-nome" type="text" required maxlength="90">
+          </div>
+          <div class="campo-grupo">
+            <label for="perfil-curador">Nome da curadoria / responsável *</label>
+            <input id="perfil-curador" type="text" required maxlength="80">
+          </div>
+        </div>
+
+        <div class="campo-grupo">
+          <label for="perfil-tagline">Descrição curta (tagline)</label>
+          <input id="perfil-tagline" type="text" maxlength="180" placeholder="Livros cuidados e abertos à venda acessível, troca e circulação no Fediverso.">
+        </div>
+
+        <div class="grid-form-3">
+          <div class="campo-grupo">
+            <label for="perfil-cidade">Cidade</label>
+            <input id="perfil-cidade" type="text" maxlength="60" placeholder="ex.: São José">
+          </div>
+          <div class="campo-grupo">
+            <label for="perfil-regiao">Estado / Região</label>
+            <input id="perfil-regiao" type="text" maxlength="30" placeholder="ex.: SC">
+          </div>
+          <div class="campo-grupo">
+            <label for="perfil-pais">País (ISO)</label>
+            <input id="perfil-pais" type="text" maxlength="10" placeholder="BR">
+          </div>
+        </div>
+
+        <div class="grid-form-2">
+          <div class="campo-grupo">
+            <label for="perfil-fediverso">Handle no Fediverso</label>
+            <input id="perfil-fediverso" type="text" placeholder="@seuusuario@mastodon.social" autocomplete="off">
+            <span id="preview-handle-fedi" class="campo-ajuda">Formato: @usuario@instancia.tld (ativa verificação rel="me").</span>
+          </div>
+          <div class="campo-grupo">
+            <label for="perfil-url">URL pública da sua loja</label>
+            <input id="perfil-url" type="url" placeholder="https://usuario.github.io/cordel">
+            <span class="campo-ajuda">Usada para gerar links absolutos no OpenGraph (preview das capas) e no feed.xml.</span>
+          </div>
+        </div>
+
+        <div class="grid-form-3">
+          <div class="campo-grupo">
+            <label for="perfil-email">E-mail de contato (opcional)</label>
+            <input id="perfil-email" type="email" placeholder="contato@exemplo.org">
+          </div>
+          <div class="campo-grupo">
+            <label for="perfil-matrix">Matrix (opcional)</label>
+            <input id="perfil-matrix" type="text" placeholder="@usuario:matrix.org">
+          </div>
+          <div class="campo-grupo">
+            <label for="perfil-tema">Tema padrão da loja</label>
+            <select id="perfil-tema">
+              <option value="claro">Claro editorial</option>
+              <option value="escuro">Escuro</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="modal-acoes">
+          <button type="submit" class="btn btn-primario">Salvar configurações no rascunho</button>
+        </div>
+      </form>
+
+      <section class="card-secao" aria-labelledby="titulo-following">
+        <h2 id="titulo-following">Estantes seguidas (Bookring)</h2>
+        <p class="descricao-secao">
+          Adicione a URL do <code>data/catalog.json</code> de outras lojas Cordel para conectar sua rede (exibida na aba Comunidade na Fase 4).
+        </p>
+
+        <div class="linha-adicionar-rede">
+          <label for="input-nova-loja-rede" class="sr-only">URL do catalog.json de outra loja</label>
+          <input id="input-nova-loja-rede" type="url" placeholder="https://outra-pessoa.github.io/cordel/data/catalog.json">
+          <button type="button" id="btn-adicionar-following" class="btn btn-secundario">Adicionar loja</button>
+        </div>
+
+        <ul id="lista-following" class="lista-following" aria-live="polite"></ul>
+      </section>
+    </section>
+
+    <!-- ABA 3: EXPORTAR & PUBLICAR -->
+    <section id="painel-exportar" class="tab-painel" role="tabpanel" aria-labelledby="tab-exportar" hidden>
+      <section class="card-secao">
+        <h2>Pacote Estático Pronto para Publicar</h2>
+        <p class="descricao-secao">
+          Tudo é gerado localmente no seu navegador, sem servidor intermediário. Cada exportação já inclui o catálogo atualizado,
+          o feed Atom (RSS/Bridgy Fed), todas as páginas individuais com OpenGraph e as novas capas em WebP.
+        </p>
+
+        <div class="resumo-export" aria-live="polite">
+          <div class="metrica-export">
+            <strong id="exp-total-livros">0</strong>
+            <span>Páginas em <code>livros/*.html</code></span>
+          </div>
+          <div class="metrica-export">
+            <strong id="exp-total-capas">0</strong>
+            <span>Capas novas em <code>capas/</code></span>
+          </div>
+          <div class="metrica-export">
+            <strong id="exp-total-arquivos">0</strong>
+            <span>Arquivos totais no pacote</span>
+          </div>
+        </div>
+
+        <div class="grade-metodos-export">
+          <article class="card-metodo">
+            <h3>1. Salvar direto na pasta do projeto</h3>
+            <p>
+              Ideal para quem clonou o repositório no computador: escolha a pasta raiz do <code>cordel</code> e o navegador
+              atualiza <code>data/catalog.json</code>, <code>feed.xml</code>, <code>livros/</code> e <code>capas/</code> automaticamente.
+            </p>
+            <button type="button" id="btn-exportar-pasta" class="btn btn-primario">Escolher pasta local e gravar</button>
+            <span id="aviso-fs-access" class="campo-ajuda" hidden></span>
+          </article>
+
+          <article class="card-metodo">
+            <h3>2. Baixar pacote <code>.zip</code> completo</h3>
+            <p>
+              Funciona em qualquer navegador (inclusive Firefox, Safari e celular). Basta descompactar na raiz do seu repositório
+              ou subir os arquivos no GitHub, Codeberg ou Neocities.
+            </p>
+            <button type="button" id="btn-exportar-zip" class="btn btn-primario">Baixar pacote .zip</button>
+          </article>
+
+          <article class="card-metodo">
+            <h3>3. Backup ou restauração JSON</h3>
+            <p>
+              Baixe apenas o <code>catalog.json</code> como cópia de segurança ou importe um arquivo existente para continuar
+              editando de outro dispositivo.
+            </p>
+            <div class="modal-acoes">
+              <button type="button" id="btn-exportar-json" class="btn btn-secundario">Baixar catalog.json</button>
+              <label for="input-importar-json" class="btn btn-sutil">Importar catalog.json</label>
+              <input id="input-importar-json" type="file" accept="application/json,.json" hidden>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="card-secao">
+        <h2>Como publicar em 3 passos (GitHub Pages / Codeberg / Neocities)</h2>
+        <ol class="passos-publicacao">
+          <li>Exporte o pacote acima (gravando direto na pasta local ou extraindo o <code>.zip</code> na raiz do repositório).</li>
+          <li>Envie as alterações para o seu repositório Git: <code>git add . &amp;&amp; git commit -m "Atualiza estante" &amp;&amp; git push</code> (ou suba os arquivos pela interface web).</li>
+          <li>Sua vitrine, os links com preview rico no Fediverso (<code>/livros/slug.html</code>) e o <code>feed.xml</code> estarão no ar automaticamente!</li>
+        </ol>
+      </section>
+    </section>
+
+    <!-- ABA 4: POSTS & STORIES (PRÉVIA FASE 3) -->
+    <section id="painel-artes" class="tab-painel" role="tabpanel" aria-labelledby="tab-artes" hidden>
+      <div class="em-breve-card" style="margin-block: 0.5rem;">
+        <span class="badge badge-venda" style="align-self: flex-start;">Próxima etapa · Fase 3</span>
+        <h2>Gerador de Posts (1:1 e 4:5) e Stories (9:16)</h2>
+        <p>
+          Na <strong>Fase 3</strong>, esta aba ativará o motor Canvas 2D nativo para gerar artes prontas para o Fediverso
+          (livro único ou listas paginadas em vários slides), com escolha de tema visual, download em PNG/ZIP e geração
+          automática de <strong>Alt Text acessível</strong> e legenda com hashtags.
+        </p>
       </div>
     </section>
   </main>
 
-  <script type="module">
-    import { carregarCatalogo } from "./js/lib/catalog-loader.js";
-    import { aplicarIdentidadeLoja, inicializarTema } from "./js/lib/ui.js";
-    inicializarTema("claro");
-    carregarCatalogo("./").then((c) => aplicarIdentidadeLoja(c.store)).catch(() => {});
-  </script>
+  <!-- MODAL: CADASTRO / EDIÇÃO DE LIVRO -->
+  <dialog id="modal-livro" class="modal-cordel modal-livro-editor" aria-labelledby="modal-livro-titulo">
+    <div class="modal-header">
+      <h2 id="modal-livro-titulo">Cadastrar livro</h2>
+      <button type="button" id="btn-fechar-modal-livro" class="modal-fechar" aria-label="Fechar editor">&times;</button>
+    </div>
+
+    <form id="form-livro" class="modal-body">
+      <input type="hidden" id="livro-edit-id">
+
+      <!-- Busca assistida por ISBN -->
+      <div class="barra-isbn">
+        <div class="campo-grupo">
+          <label for="livro-isbn">ISBN (opcional — preenchimento automático via Open Library)</label>
+          <input id="livro-isbn" type="text" placeholder="ex.: 9788576574446" autocomplete="off">
+        </div>
+        <button type="button" id="btn-buscar-isbn" class="btn btn-secundario">Buscar por ISBN</button>
+      </div>
+
+      <!-- Upload de capa com compressão automática WebP -->
+      <div id="zona-upload-capa" class="upload-capa-area">
+        <img id="preview-capa-livro" class="upload-capa-preview" src="./assets/hero.jpg" alt="Pré-visualização da capa">
+        <div class="upload-capa-controles">
+          <strong style="font-size: var(--text-sm);">Capa do exemplar</strong>
+          <p id="status-capa-livro" class="campo-ajuda">
+            Arraste uma imagem aqui ou selecione um arquivo. A capa é redimensionada e otimizada para WebP automaticamente no navegador.
+          </p>
+          <div class="upload-capa-botoes">
+            <label for="input-arquivo-capa" class="btn btn-secundario btn-compacto">Selecionar imagem</label>
+            <input id="input-arquivo-capa" type="file" accept="image/*" hidden>
+            <span id="info-caminho-capa" class="campo-ajuda"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-form-2">
+        <div class="campo-grupo">
+          <label for="livro-titulo-input">Título *</label>
+          <input id="livro-titulo-input" type="text" required maxlength="140">
+        </div>
+        <div class="campo-grupo">
+          <label for="livro-autor-input">Autor(a) *</label>
+          <input id="livro-autor-input" type="text" required maxlength="120">
+        </div>
+      </div>
+
+      <div class="grid-form-2">
+        <div class="campo-grupo">
+          <label for="livro-slug-input">Slug da URL (<code>livros/slug.html</code>) *</label>
+          <input id="livro-slug-input" type="text" required maxlength="80" pattern="[a-z0-9\-]+">
+        </div>
+        <div class="campo-grupo">
+          <label for="livro-categoria-input">Categoria</label>
+          <select id="livro-categoria-input">
+            <option value="ficcao">Ficção Científica</option>
+            <option value="fantasia">Fantasia</option>
+            <option value="terror">Terror</option>
+            <option value="nao-ficcao">Não Ficção</option>
+            <option value="literatura">Literatura</option>
+            <option value="desenvolvimento">Desenvolvimento</option>
+            <option value="quadrinhos">Quadrinhos</option>
+            <option value="poesia">Poesia</option>
+            <option value="tecnologia">Tecnologia</option>
+            <option value="outros">Outros</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="campo-grupo">
+        <label>Modalidades de oferta solidária * (marque pelo menos uma)</label>
+        <div class="grupo-checkboxes">
+          <label class="pill-check"><input type="checkbox" name="offerTypes" value="venda" checked> Venda</label>
+          <label class="pill-check"><input type="checkbox" name="offerTypes" value="troca"> Troca</label>
+          <label class="pill-check"><input type="checkbox" name="offerTypes" value="doacao"> Doação</label>
+          <label class="pill-check"><input type="checkbox" name="offerTypes" value="emprestimo"> Empréstimo</label>
+        </div>
+      </div>
+
+      <div class="grid-form-3">
+        <div class="campo-grupo" id="grupo-preco-livro">
+          <label for="livro-preco-input">Preço (R$)</label>
+          <input id="livro-preco-input" type="number" min="0" step="0.01" placeholder="ex.: 45.00">
+        </div>
+        <div class="campo-grupo">
+          <label for="livro-conservacao-input">Conservação</label>
+          <select id="livro-conservacao-input">
+            <option value="novo">Novo</option>
+            <option value="seminovo" selected>Seminovo</option>
+            <option value="usado">Usado</option>
+            <option value="desgastado">Com marcas de uso</option>
+          </select>
+        </div>
+        <div class="campo-grupo">
+          <label for="livro-status-input">Status</label>
+          <select id="livro-status-input">
+            <option value="disponivel" selected>Disponível</option>
+            <option value="reservado">Reservado</option>
+            <option value="indisponivel">Indisponível</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="campo-grupo" id="grupo-troca-livro">
+        <label for="livro-troca-input">O que você aceita na troca? (opcional)</label>
+        <input id="livro-troca-input" type="text" maxlength="200" placeholder="ex.: Ficção científica, quadrinhos ou livros de pensamento social">
+      </div>
+
+      <div class="grid-form-3">
+        <div class="campo-grupo">
+          <label for="livro-editora-input">Editora</label>
+          <input id="livro-editora-input" type="text" maxlength="80">
+        </div>
+        <div class="campo-grupo">
+          <label for="livro-ano-input">Ano</label>
+          <input id="livro-ano-input" type="number" min="1450" max="2100" placeholder="2024">
+        </div>
+        <div class="campo-grupo">
+          <label for="livro-tags-input">Etiquetas (separadas por vírgula)</label>
+          <input id="livro-tags-input" type="text" placeholder="Cyberpunk, Clássico">
+        </div>
+      </div>
+
+      <div class="campo-grupo">
+        <label for="livro-nota-input">Nota da curadoria (comentário pessoal sobre o exemplar)</label>
+        <input id="livro-nota-input" type="text" maxlength="240" placeholder="ex.: Edição bem conservada, sem grifos.">
+      </div>
+
+      <div class="campo-grupo">
+        <label for="livro-descricao-input">Sinopse / Descrição</label>
+        <textarea id="livro-descricao-input" rows="3" placeholder="Conte um pouco sobre a obra…"></textarea>
+      </div>
+
+      <label class="checkbox-inline">
+        <input type="checkbox" id="livro-destaque-input">
+        Marcar como destaque na vitrine
+      </label>
+
+      <div class="modal-acoes">
+        <button type="submit" class="btn btn-primario">Salvar livro no rascunho</button>
+        <button type="button" id="btn-cancelar-livro" class="btn btn-sutil">Cancelar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL GENÉRICO DE CONFIRMAÇÃO (sem window.confirm) -->
+  <dialog id="modal-confirmacao" class="modal-cordel" aria-labelledby="modal-conf-titulo">
+    <div class="modal-header">
+      <h2 id="modal-conf-titulo">Confirmar ação</h2>
+      <button type="button" id="btn-fechar-conf" class="modal-fechar" aria-label="Fechar confirmação">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p id="modal-conf-texto" style="font-size: var(--text-sm); color: var(--text-muted);"></p>
+      <div class="modal-acoes">
+        <button type="button" id="btn-conf-confirmar" class="btn btn-primario">Confirmar</button>
+        <button type="button" id="btn-conf-cancelar" class="btn btn-sutil">Cancelar</button>
+      </div>
+    </div>
+  </dialog>
+
+  <footer class="container site-footer">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <strong id="rodape-nome-loja">Cordel — Estante Comunitária</strong>
+        <p id="rodape-tagline">Estúdio local-first: seus dados ficam salvos apenas no seu navegador até você exportar.</p>
+      </div>
+      <ul class="footer-links">
+        <li><a href="./index.html">Vitrine</a></li>
+        <li><a href="./comunidade.html">Comunidade</a></li>
+        <li><a href="./data/catalog.json">catalog.json</a></li>
+        <li><a href="./feed.xml">Feed Atom</a></li>
+        <li><a id="rodape-link-fediverso" href="#" target="_blank" rel="noopener noreferrer" hidden>Fediverso</a></li>
+      </ul>
+    </div>
+    <div class="footer-meta">
+      <span>Publicado com autonomia via <strong>Cordel</strong> (IndexedDB + Exportação Estática Zero-Build).</span>
+      <span>Seus rascunhos não são enviados a nenhum servidor externo.</span>
+    </div>
+  </footer>
+
+  <script type="module" src="./js/pages/studio.js"></script>
 </body>
 </html>

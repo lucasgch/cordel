@@ -6,14 +6,16 @@ const cacheCatalogos = new Map();
 /**
  * Carrega e normaliza o catálogo JSON estático da loja.
  * @param {string} [basePrefix="./"] - Prefixo relativo até a raiz da loja.
+ * @param {{ forcarRecarga?: boolean }} [opcoes]
  */
-export async function carregarCatalogo(basePrefix = "./") {
+export async function carregarCatalogo(basePrefix = "./", { forcarRecarga = false } = {}) {
   const url = resolverCaminho("./data/catalog.json", basePrefix);
-  if (cacheCatalogos.has(url)) {
+  if (!forcarRecarga && cacheCatalogos.has(url)) {
     return cacheCatalogos.get(url);
   }
 
-  const resposta = await fetch(url, { cache: "no-cache" });
+  const urlFetch = forcarRecarga ? `${url}?t=${Date.now()}` : url;
+  const resposta = await fetch(urlFetch, { cache: "no-store" });
   if (!resposta.ok) {
     throw new Error(`Não foi possível carregar o catálogo (${resposta.status}).`);
   }
