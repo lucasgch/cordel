@@ -1,5 +1,11 @@
 # Cordel
 
+![GitHub License](https://img.shields.io/github/license/lucasgch/cordel)
+![GitHub repo size](https://img.shields.io/github/repo-size/lucasgch/cordel)
+![GitHub top language](https://img.shields.io/github/languages/top/lucasgch/cordel)
+![Zero dependencies](https://img.shields.io/badge/dependencies-zero-2ea44f)
+![Fediverse](https://img.shields.io/badge/Fediverse-ready-6364FF)
+
 > [Português (Brasil)](./README.md) · **English**
 
 > **An autonomous, decentralized bookshop & bookshelf for the Fediverse** — inspired by Brazilian *literatura de cordel* (independent chapbooks hung on strings to circulate from hand to hand), built so anyone can list, swap, gift, or sell books without relying on central servers or proprietary platforms.

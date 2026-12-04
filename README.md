@@ -1,5 +1,11 @@
 # Cordel
 
+![GitHub License](https://img.shields.io/github/license/lucasgch/cordel)
+![GitHub repo size](https://img.shields.io/github/repo-size/lucasgch/cordel)
+![GitHub top language](https://img.shields.io/github/languages/top/lucasgch/cordel)
+![Zero dependencies](https://img.shields.io/badge/dependencies-zero-2ea44f)
+![Fediverse](https://img.shields.io/badge/Fediverse-ready-6364FF)
+
 > **Português (Brasil)** · [English](./README.en.md)
 
 > **Estante autônoma e descentralizada de livros para o Fediverso** — inspirada na literatura de cordel brasileira, feita para fazer livros e histórias circularem de mão em mão, sem depender de servidores centrais ou plataformas proprietárias.
