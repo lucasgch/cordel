@@ -276,7 +276,24 @@ function configurarBannerRascunho() {
   });
 }
 
+function atualizarBadgeFiltrosAtivos() {
+  const badge = document.getElementById("badge-filtros-ativos");
+  if (!badge) return;
+
+  let ativos = 0;
+  if (estado.categoria) ativos += 1;
+  if (estado.modalidade) ativos += 1;
+  if (estado.conservacao) ativos += 1;
+  if (estado.apenasDisponiveis) ativos += 1;
+  if (estado.ordenacao && estado.ordenacao !== "destaque") ativos += 1;
+
+  badge.textContent = String(ativos);
+  badge.hidden = ativos === 0;
+}
+
 function configurarFiltros() {
+  const painel = document.getElementById("painel-filtros");
+  const btnToggle = document.getElementById("btn-toggle-filtros");
   const inputBusca = document.getElementById("campo-busca");
   const selectCat = document.getElementById("filtro-categoria");
   const selectMod = document.getElementById("filtro-modalidade");
@@ -284,6 +301,12 @@ function configurarFiltros() {
   const selectOrd = document.getElementById("filtro-ordenacao");
   const checkDisp = document.getElementById("filtro-disponiveis");
   const btnLimpar = document.getElementById("btn-limpar-filtros");
+
+  btnToggle?.addEventListener("click", () => {
+    if (!painel) return;
+    const aberto = painel.classList.toggle("filtros-abertos");
+    btnToggle.setAttribute("aria-expanded", String(aberto));
+  });
 
   if (inputBusca) {
     inputBusca.addEventListener(
@@ -297,26 +320,31 @@ function configurarFiltros() {
 
   selectCat?.addEventListener("change", (e) => {
     estado.categoria = e.target.value;
+    atualizarBadgeFiltrosAtivos();
     renderizarVitrine();
   });
 
   selectMod?.addEventListener("change", (e) => {
     estado.modalidade = e.target.value;
+    atualizarBadgeFiltrosAtivos();
     renderizarVitrine();
   });
 
   selectCond?.addEventListener("change", (e) => {
     estado.conservacao = e.target.value;
+    atualizarBadgeFiltrosAtivos();
     renderizarVitrine();
   });
 
   selectOrd?.addEventListener("change", (e) => {
     estado.ordenacao = e.target.value;
+    atualizarBadgeFiltrosAtivos();
     renderizarVitrine();
   });
 
   checkDisp?.addEventListener("change", (e) => {
     estado.apenasDisponiveis = e.target.checked;
+    atualizarBadgeFiltrosAtivos();
     renderizarVitrine();
   });
 
@@ -335,8 +363,11 @@ function configurarFiltros() {
     if (selectOrd) selectOrd.value = "destaque";
     if (checkDisp) checkDisp.checked = false;
 
+    atualizarBadgeFiltrosAtivos();
     renderizarVitrine();
   });
+
+  atualizarBadgeFiltrosAtivos();
 }
 
 function configurarModalCompartilhar() {
