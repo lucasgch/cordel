@@ -85,7 +85,7 @@
         <p id="contador-resultados" class="contador-resultados" aria-live="polite" data-i18n="vitrine.carregando">Carregando…</p>
       </div>
 
-      <form class="painel-filtros" onsubmit="return false;">
+      <form id="painel-filtros" class="painel-filtros" onsubmit="return false;">
         <div class="linha-busca">
           <div class="campo-busca">
             <label for="campo-busca" class="sr-only" data-i18n="vitrine.buscaPlaceholder">Buscar</label>
@@ -97,56 +97,68 @@
               autocomplete="off"
             >
           </div>
+          <button
+            type="button"
+            id="btn-toggle-filtros"
+            class="btn btn-secundario btn-toggle-filtros"
+            aria-expanded="false"
+            aria-controls="filtros-avancados"
+          >
+            <span data-i18n="vitrine.btnFiltros">Filtros</span>
+            <span id="badge-filtros-ativos" class="badge-filtros-ativos" hidden>0</span>
+          </button>
         </div>
 
-        <div class="grade-filtros">
-          <div class="filtro-item">
-            <label for="filtro-categoria" data-i18n="vitrine.filtroCategoria">Categoria</label>
-            <select id="filtro-categoria">
-              <option value="" data-i18n="vitrine.todasCategorias">Todas as categorias</option>
-            </select>
+        <div id="filtros-avancados" class="filtros-avancados">
+          <div class="grade-filtros">
+            <div class="filtro-item">
+              <label for="filtro-categoria" data-i18n="vitrine.filtroCategoria">Categoria</label>
+              <select id="filtro-categoria">
+                <option value="" data-i18n="vitrine.todasCategorias">Todas as categorias</option>
+              </select>
+            </div>
+
+            <div class="filtro-item">
+              <label for="filtro-modalidade" data-i18n="vitrine.filtroModalidade">Modalidade</label>
+              <select id="filtro-modalidade">
+                <option value="" data-i18n="vitrine.todasModalidades">Todas as modalidades</option>
+                <option value="venda" data-i18n="oferta.venda">Venda</option>
+                <option value="troca" data-i18n="oferta.troca">Troca</option>
+                <option value="doacao" data-i18n="oferta.doacao">Doação</option>
+                <option value="emprestimo" data-i18n="oferta.emprestimo">Empréstimo</option>
+              </select>
+            </div>
+
+            <div class="filtro-item">
+              <label for="filtro-conservacao" data-i18n="vitrine.filtroConservacao">Conservação</label>
+              <select id="filtro-conservacao">
+                <option value="" data-i18n="vitrine.qualquerEstado">Qualquer estado</option>
+                <option value="novo" data-i18n="cond.novo">Novo</option>
+                <option value="seminovo" data-i18n="cond.seminovo">Seminovo</option>
+                <option value="usado" data-i18n="cond.usado">Usado</option>
+                <option value="desgastado" data-i18n="cond.desgastado">Com marcas de uso</option>
+              </select>
+            </div>
+
+            <div class="filtro-item">
+              <label for="filtro-ordenacao" data-i18n="vitrine.filtroOrdenacao">Ordenar por</label>
+              <select id="filtro-ordenacao">
+                <option value="destaque" data-i18n="vitrine.ordDestaque">Destaques e disponíveis</option>
+                <option value="recentes" data-i18n="vitrine.ordRecentes">Mais recentes</option>
+                <option value="preco-asc" data-i18n="vitrine.ordPrecoAsc">Menor preço</option>
+                <option value="preco-desc" data-i18n="vitrine.ordPrecoDesc">Maior preço</option>
+                <option value="titulo" data-i18n="vitrine.ordTitulo">Ordem alfabética (A–Z)</option>
+              </select>
+            </div>
           </div>
 
-          <div class="filtro-item">
-            <label for="filtro-modalidade" data-i18n="vitrine.filtroModalidade">Modalidade</label>
-            <select id="filtro-modalidade">
-              <option value="" data-i18n="vitrine.todasModalidades">Todas as modalidades</option>
-              <option value="venda" data-i18n="oferta.venda">Venda</option>
-              <option value="troca" data-i18n="oferta.troca">Troca</option>
-              <option value="doacao" data-i18n="oferta.doacao">Doação</option>
-              <option value="emprestimo" data-i18n="oferta.emprestimo">Empréstimo</option>
-            </select>
+          <div class="filtros-rodape">
+            <label class="checkbox-inline">
+              <input type="checkbox" id="filtro-disponiveis">
+              <span data-i18n="vitrine.apenasDisponiveis">Mostrar apenas exemplares disponíveis</span>
+            </label>
+            <button type="button" id="btn-limpar-filtros" class="btn btn-sutil" data-i18n="vitrine.limparFiltros">Limpar filtros</button>
           </div>
-
-          <div class="filtro-item">
-            <label for="filtro-conservacao" data-i18n="vitrine.filtroConservacao">Conservação</label>
-            <select id="filtro-conservacao">
-              <option value="" data-i18n="vitrine.qualquerEstado">Qualquer estado</option>
-              <option value="novo" data-i18n="cond.novo">Novo</option>
-              <option value="seminovo" data-i18n="cond.seminovo">Seminovo</option>
-              <option value="usado" data-i18n="cond.usado">Usado</option>
-              <option value="desgastado" data-i18n="cond.desgastado">Com marcas de uso</option>
-            </select>
-          </div>
-
-          <div class="filtro-item">
-            <label for="filtro-ordenacao" data-i18n="vitrine.filtroOrdenacao">Ordenar por</label>
-            <select id="filtro-ordenacao">
-              <option value="destaque" data-i18n="vitrine.ordDestaque">Destaques e disponíveis</option>
-              <option value="recentes" data-i18n="vitrine.ordRecentes">Mais recentes</option>
-              <option value="preco-asc" data-i18n="vitrine.ordPrecoAsc">Menor preço</option>
-              <option value="preco-desc" data-i18n="vitrine.ordPrecoDesc">Maior preço</option>
-              <option value="titulo" data-i18n="vitrine.ordTitulo">Ordem alfabética (A–Z)</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="filtros-rodape">
-          <label class="checkbox-inline">
-            <input type="checkbox" id="filtro-disponiveis">
-            <span data-i18n="vitrine.apenasDisponiveis">Mostrar apenas exemplares disponíveis</span>
-          </label>
-          <button type="button" id="btn-limpar-filtros" class="btn btn-sutil" data-i18n="vitrine.limparFiltros">Limpar filtros</button>
         </div>
       </form>
 
