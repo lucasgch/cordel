@@ -179,6 +179,9 @@ export function gerarHtmlPaginaLivro(item, store) {
             <button type="button" id="btn-compartilhar-fedi" class="btn btn-secundario" data-i18n="livro.compartilharBtn">
               ${escaparHtml(t("livro.compartilharBtn", {}, lang))}
             </button>
+            <button type="button" id="btn-gerar-arte-livro" class="btn btn-secundario" data-i18n="artePublica.btnGerar">
+              ${escaparHtml(t("artePublica.btnGerar", {}, lang))}
+            </button>
             <button type="button" id="btn-copiar-link" class="btn btn-sutil" data-i18n="livro.copiarLinkBtn">
               ${escaparHtml(t("livro.copiarLinkBtn", {}, lang))}
             </button>

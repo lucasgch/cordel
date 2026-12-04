@@ -1,3 +1,4 @@
+import { abrirModalArtePublica } from "../canvas/public-share-art.js";
 import { criarCardLivro } from "../lib/cards.js";
 import { carregarCatalogo } from "../lib/catalog-loader.js";
 import {
@@ -205,6 +206,10 @@ function configurarInteracoesFediverso(item, store) {
 
   document.getElementById("btn-interesse-fedi")?.addEventListener("click", () => abrirModal("interesse"));
   document.getElementById("btn-compartilhar-fedi")?.addEventListener("click", () => abrirModal("compartilhar"));
+  document.getElementById("btn-gerar-arte-livro")?.addEventListener("click", () => {
+    const basePrefix = document.body.dataset.basePrefix || "./";
+    abrirModalArtePublica(item, store, { basePrefix });
+  });
 
   document.getElementById("btn-copiar-link")?.addEventListener("click", async () => {
     const link = resolverLinkPublicoItem(item, store);

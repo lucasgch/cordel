@@ -539,6 +539,78 @@ summary:focus-visible {
   font-size: var(--text-sm);
 }
 
+/* === Modal público somente leitura de geração de Story / Post === */
+.modal-arte-publica {
+  max-width: 36rem;
+}
+
+.modal-arte-pub-body {
+  gap: 0.9rem;
+}
+
+.rotulo-grupo-arte-pub {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.grupo-opcoes-publica {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.radio-pill-publica {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.72rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-page);
+  color: var(--text-primary);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.radio-pill-publica:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.radio-pill-publica input {
+  accent-color: var(--accent);
+}
+
+.swatch-tema-publica {
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+}
+
+.canvas-palco-publica {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 0.85rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-page);
+}
+
+.canvas-palco-publica canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 50vh;
+  width: auto;
+  height: auto;
+  border-radius: 6px;
+  box-shadow: var(--shadow-md);
+}
+
 /* === Responsividade do cabeçalho === */
 @media (max-width: 720px) {
   .botao-menu {

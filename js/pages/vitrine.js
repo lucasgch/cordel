@@ -1,3 +1,4 @@
+import { abrirModalArtePublica } from "../canvas/public-share-art.js";
 import { criarCardLivro } from "../lib/cards.js";
 import { carregarCatalogo } from "../lib/catalog-loader.js";
 import {
@@ -25,6 +26,7 @@ const estado = {
   modoPreviewRascunho: false,
   bannerDispensado: false,
   capasPreviewUrls: new Map(),
+  itemCompartilhando: null,
   busca: "",
   categoria: "",
   modalidade: "",
@@ -149,6 +151,8 @@ function filtrarEOrdenar(items) {
 function abrirModalCompartilhar(item) {
   const modal = document.getElementById("modal-compartilhar");
   if (!modal) return;
+
+  estado.itemCompartilhando = item;
 
   const titulo = document.getElementById("modal-share-titulo");
   const textarea = document.getElementById("textarea-share-fedi");
@@ -360,6 +364,18 @@ function configurarModalCompartilhar() {
     if (!textarea?.value) return;
     await copiarTexto(textarea.value);
     mostrarToast(t("modalShare.textoCopiado"), "sucesso");
+  });
+
+  document.getElementById("btn-share-gerar-arte")?.addEventListener("click", () => {
+    if (!estado.itemCompartilhando || !estado.catalogo) return;
+    modal.close();
+    const resolverImagem = estado.modoPreviewRascunho
+      ? (caminho) => estado.capasPreviewUrls.get(caminho) || resolverCaminho(caminho, "./")
+      : null;
+    abrirModalArtePublica(estado.itemCompartilhando, estado.catalogo.store, {
+      basePrefix: "./",
+      resolverImagem,
+    });
   });
 }
 
