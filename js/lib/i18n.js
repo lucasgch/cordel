@@ -739,7 +739,8 @@ export const DICIONARIOS = Object.freeze({
     "arte.apiLembrar": "Remember token on this device (unchecked clears when closing tab)",
     "arte.apiPublicarBtn": "Publish current slide to Fediverse",
     "arte.apiTestarBtn": "Test connection",
-    "arte.apiLimparBtn": "Clear token",
+    "arte.apiLimparBtn": "Clear token studio.perfilMostrarStudioNav
+studio.perfilMostrarStudioNavAjuda",
     "arte.canvasNotaHeader": "CURATOR'S NOTE",
     "arte.canvasTrocaPor": "Open to swap for: {texto}",
     "arte.canvasSelecione": "Select at least one book to generate artwork",
@@ -825,22 +826,30 @@ export function aplicarTraducoesDom(root = document, idioma = idiomaAtual) {
 
   root.querySelectorAll("[data-i18n]").forEach((el) => {
     const chave = el.dataset.i18n;
-    if (chave) el.textContent = t(chave, {}, idioma);
+    if (!chave) return;
+    const traduzido = t(chave, {}, idioma);
+    if (traduzido !== chave) el.textContent = traduzido;
   });
 
   root.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
     const chave = el.dataset.i18nPlaceholder;
-    if (chave) el.placeholder = t(chave, {}, idioma);
+    if (!chave) return;
+    const traduzido = t(chave, {}, idioma);
+    if (traduzido !== chave) el.placeholder = traduzido;
   });
 
   root.querySelectorAll("[data-i18n-aria]").forEach((el) => {
     const chave = el.dataset.i18nAria;
-    if (chave) el.setAttribute("aria-label", t(chave, {}, idioma));
+    if (!chave) return;
+    const traduzido = t(chave, {}, idioma);
+    if (traduzido !== chave) el.setAttribute("aria-label", traduzido);
   });
 
   root.querySelectorAll("[data-i18n-title]").forEach((el) => {
     const chave = el.dataset.i18nTitle;
-    if (chave) el.title = t(chave, {}, idioma);
+    if (!chave) return;
+    const traduzido = t(chave, {}, idioma);
+    if (traduzido !== chave) el.title = traduzido;
   });
 }
 
