@@ -739,8 +739,7 @@ export const DICIONARIOS = Object.freeze({
     "arte.apiLembrar": "Remember token on this device (unchecked clears when closing tab)",
     "arte.apiPublicarBtn": "Publish current slide to Fediverse",
     "arte.apiTestarBtn": "Test connection",
-    "arte.apiLimparBtn": "Clear token studio.perfilMostrarStudioNav
-studio.perfilMostrarStudioNavAjuda",
+    "arte.apiLimparBtn": "Clear token",
     "arte.canvasNotaHeader": "CURATOR'S NOTE",
     "arte.canvasTrocaPor": "Open to swap for: {texto}",
     "arte.canvasSelecione": "Select at least one book to generate artwork",
