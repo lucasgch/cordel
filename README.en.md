@@ -20,13 +20,16 @@
 - **Atom 1.0** feed (`feed.xml`) ready for RSS readers and **Bridgy Fed**.
 
 ### 2. Local-First Curator Studio (`studio.html`)
-- Powered by **IndexedDB** (`js/lib/idb.js`) — drafts and cover images stay strictly in your browser until you export.
+- Powered by **IndexedDB** (`js/lib/idb.js`) — drafts and cover images stay strictly in your browser until you publish, with **live draft preview on the Showcase** (`index.html?preview=rascunho`) and a smart banner alerting you to unpublished changes.
 - Full book CRUD, **ISBN metadata lookup** via Open Library (`js/lib/isbn.js`), automatic client-side **WebP cover compression** (`js/lib/image-utils.js`), and store-level **default language (`pt-BR` / `en`) & currency (`BRL`, `USD`, `EUR`, `GBP`)**.
-- **Complete Static Export** (`js/lib/static-exporter.js` + zero-deps ZIP builder `js/lib/zip.js`): exports `data/catalog.json`, `feed.xml`, all `livros/<slug>.html` pages, and new WebP covers directly into your local folder (File System Access API) or as a ready-to-unzip `.zip` archive.
+- **Complete Static Export & Publishing** (`js/lib/static-exporter.js`, `js/lib/github-publisher.js`, and zero-deps ZIP builder `js/lib/zip.js`): generates `data/catalog.json`, `feed.xml`, all `livros/<slug>.html` pages, and new WebP covers in one click:
+  - **Linked local folder** (File System Access API): remembers your project root folder handle in IndexedDB, validates that it is the Cordel root, and automatically clears temporary drafts after writing.
+  - **Direct GitHub publishing (remote repo):** pushes all updated files in a **single atomic commit** via the GitHub Git Data API straight from your browser using a Fine-grained PAT — triggering GitHub Pages automatically.
+  - **Full `.zip` bundle** for every browser and mobile device.
 
 ### 3. Canvas 2D Post & Stories Artwork Generator (`studio.html` → *Posts & Stories*)
 - **3 high-resolution formats:** Square Post **1:1 (`1080×1080`)**, Portrait Post **4:5 (`1080×1350`)**, and **Stories 9:16 (`1080×1920`)** with safe margins.
-- **4 editorial themes:** *Editorial Light*, *Night*, *Cordel Paper*, and *High Contrast*.
+- **4 editorial themes:** *Editorial Light*, *Night*, *Cordel Paper*, and *High Contrast* — automatically matching the site's active theme (*Editorial Light* in light mode, *Night* in dark mode).
 - **Single book** or **multi-slide paginated book lists** (download individual PNGs or all slides in a single `.zip` including `alt-texts.txt` and `legenda-fediverso.txt`).
 - Automatic **accessible Alt Text** and **Fediverse caption** generation in **English** or **Portuguese**, plus **optional direct publishing** via the Mastodon / Pleroma / GoToSocial REST API straight from the browser (no intermediary server).
 
@@ -52,12 +55,28 @@ python3 -m http.server 8000
 
 ---
 
-## Solidarity Economy Horizon (`solidarity-catalog-v1`)
+## Open Data (JSON) & Solidarity Economy Horizon (`solidarity-catalog-v1`)
 
-`data/catalog.json` separates generic solidarity-offer fields (`kind`, `offerTypes`, `condition`, `price`, `currency`, `exchangeFor`, `status`) from book-specific metadata (`details`), inspired conceptually by **Valueflows** and **FEP-0837 (Federated Marketplace)** so Cordel can gradually evolve from community bookshelves to broader solidarity-economy catalogs.
+Every page footer includes an **Open data (JSON)** link pointing to `data/catalog.json`. In Cordel, this file is both your **single source of truth** and your shelf's static public API:
+
+- **Data sovereignty & portability:** your entire catalog and profile live in a human- and machine-readable JSON file you can version in Git, back up, or move to any static host with zero vendor lock-in.
+- **Serverless federation (Bookring):** friends and collectives paste your `data/catalog.json` URL into the **Community** tab to connect and search across shelves with no central server.
+- **Extensible schema:** `data/catalog.json` separates generic solidarity-offer fields (`kind`, `offerTypes`, `condition`, `price`, `currency`, `exchangeFor`, `status`) from book-specific metadata (`details`), inspired conceptually by **Valueflows** and **FEP-0837 (Federated Marketplace)** so Cordel can gradually evolve from community bookshelves to broader solidarity-economy catalogs.
+
+---
+
+## Contributing
+
+Contributions of code, translations, accessibility improvements, documentation, and bug reports are warmly welcome!
+
+- Read our **[Contributing Guide](./CONTRIBUTING.md)** for technical guardrails (*zero-build*, i18n, accessibility) and the GNU AGPLv3 Pull Request workflow.
+- By participating in this community, you agree to abide by our **[Code of Conduct](./CODE_OF_CONDUCT.md)**.
 
 ---
 
 ## License
 
-Licensed under the [MIT License](./LICENSE).
+The **Cordel** source code (HTML, CSS, JavaScript, and scripts) is free software licensed under the **[GNU Affero General Public License v3.0 (AGPLv3)](./LICENSE)** — Copyright (c) 2026 Lucas de Godoy Chicarelli and Cordel contributors.
+
+- **Third-party assets:** the **Inter** typeface (`assets/fonts/`) is distributed separately under the **SIL Open Font License 1.1 (OFL-1.1)**.
+- **Ownership and responsibility for published content:** the AGPLv3 license applies solely to Cordel's source code. Catalog data (`data/catalog.json`), curator notes, cover images, and any other content published on an individual shelf remain the property of the person or collective operating it, who bears sole responsibility for the content and usage rights of all materials published on their instance.

@@ -38,10 +38,13 @@ function dispararDownload(blob, nomeArquivo) {
  * Inicializa a aba "Posts & Stories" no Estúdio do Curador.
  */
 export function inicializarGeradorArtes({ obterCatalogo, obterSrcCapa }) {
+  const temaInicial = document.documentElement.dataset.tema === "escuro" ? "escuro" : "claro";
+
   const estadoArte = {
     modo: "unico",
     formatoId: "feed-1x1",
-    temaId: "claro",
+    temaId: temaInicial,
+    temaEscolhidoManualmente: false,
     itemUnicoId: "",
     idsSelecionados: new Set(),
     slideIndex: 0,
@@ -451,11 +454,29 @@ export function inicializarGeradorArtes({ obterCatalogo, obterSrcCapa }) {
     });
   });
 
+  function sincronizarRadioTemaArte(temaId) {
+    document.querySelectorAll('input[name="arte-tema"]').forEach((radio) => {
+      radio.checked = radio.value === temaId;
+    });
+  }
+
+  sincronizarRadioTemaArte(estadoArte.temaId);
+
   document.querySelectorAll('input[name="arte-tema"]').forEach((radio) => {
     radio.addEventListener("change", (e) => {
       estadoArte.temaId = e.target.value;
+      estadoArte.temaEscolhidoManualmente = true;
       renderizarPreview();
     });
+  });
+
+  window.addEventListener("cordel:tema-alterado", (evento) => {
+    if (estadoArte.temaEscolhidoManualmente) return;
+    const temaSite = evento.detail?.tema === "escuro" ? "escuro" : "claro";
+    if (estadoArte.temaId === temaSite) return;
+    estadoArte.temaId = temaSite;
+    sincronizarRadioTemaArte(temaSite);
+    renderizarPreview();
   });
 
   elSelectUnico?.addEventListener("change", (e) => {

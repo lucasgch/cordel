@@ -4,20 +4,20 @@
   "store": {
     "name": "Cordel — Estante Comunitária",
     "tagline": "Livros cuidadosamente selecionados por pessoas reais, disponíveis à venda, troca e livre  circulação no Fediverso.",
-    "curator": "Lucas de Godoy",
+    "curator": "Aú Desviante - Lucas de Godoy",
     "location": {
       "city": "São José",
       "region": "SC",
       "country": "BR"
     },
-    "fediverse": "@seuusuario@mastodon.social",
+    "fediverse": "@au@mastodon.com.br",
     "url": "https://lucasgch.github.io/cordel",
     "contacts": {
-      "fediverse": "https://mastodon.social/@seuusuario",
-      "email": "",
+      "fediverse": "https://mastodon.com.br/@au",
+      "email": "lucasgodoyjor@gmail.com",
       "matrix": ""
     },
-    "theme": "claro",
+    "theme": "escuro",
     "language": "pt-BR",
     "currency": "BRL"
   },
@@ -29,9 +29,15 @@
       "slug": "androides-sonham-com-ovelhas-eletricas",
       "title": "Androides sonham com ovelhas elétricas?",
       "category": "ficcao",
-      "tags": ["Ficção Científica", "Cyberpunk"],
+      "tags": [
+        "Ficção Científica",
+        "Cyberpunk"
+      ],
       "condition": "seminovo",
-      "offerTypes": ["venda", "troca"],
+      "offerTypes": [
+        "venda",
+        "troca"
+      ],
       "price": 69.9,
       "currency": "BRL",
       "exchangeFor": "Ficção científica, distopias ou obras de Ursula K. Le Guin.",
@@ -56,9 +62,15 @@
       "slug": "a-guerra-dos-tronos-cronicas-de-gelo-e-fogo",
       "title": "A Guerra dos Tronos: As Crônicas de Gelo e Fogo",
       "category": "fantasia",
-      "tags": ["Fantasia", "Épico"],
+      "tags": [
+        "Fantasia",
+        "Épico"
+      ],
       "condition": "seminovo",
-      "offerTypes": ["venda", "troca"],
+      "offerTypes": [
+        "venda",
+        "troca"
+      ],
       "price": 89.9,
       "currency": "BRL",
       "exchangeFor": "Romances de fantasia ou ficção histórica.",
@@ -83,9 +95,16 @@
       "slug": "dracula-bram-stoker",
       "title": "Drácula",
       "category": "terror",
-      "tags": ["Horror", "Clássico", "Gótico"],
+      "tags": [
+        "Horror",
+        "Clássico",
+        "Gótico"
+      ],
       "condition": "seminovo",
-      "offerTypes": ["venda", "troca"],
+      "offerTypes": [
+        "venda",
+        "troca"
+      ],
       "price": 59.9,
       "currency": "BRL",
       "exchangeFor": "Clássicos de terror gótico ou literatura do século XIX.",
@@ -110,10 +129,15 @@
       "slug": "o-desvio-gerbrand-bakker",
       "title": "O desvio",
       "category": "ficcao",
-      "tags": ["Drama", "Literatura Estrangeira"],
+      "tags": [
+        "Drama",
+        "Literatura Estrangeira"
+      ],
       "condition": "novo",
-      "offerTypes": ["venda"],
-      "price": 115.0,
+      "offerTypes": [
+        "venda"
+      ],
+      "price": 115,
       "currency": "BRL",
       "exchangeFor": "",
       "status": "disponivel",
@@ -137,9 +161,16 @@
       "slug": "mate-me-por-favor-vol-1-e-2",
       "title": "Mate-Me Por Favor — Vol. 1 e 2",
       "category": "nao-ficcao",
-      "tags": ["História", "Punk", "Música"],
+      "tags": [
+        "História",
+        "Punk",
+        "Música"
+      ],
       "condition": "usado",
-      "offerTypes": ["venda", "troca"],
+      "offerTypes": [
+        "venda",
+        "troca"
+      ],
       "price": 49.9,
       "currency": "BRL",
       "exchangeFor": "Biografias musicais, livros sobre contracultura ou cinema.",
@@ -164,9 +195,14 @@
       "slug": "powerskills-dafna-blaschkauer",
       "title": "Powerskills",
       "category": "desenvolvimento",
-      "tags": ["Desenvolvimento Pessoal", "Carreira"],
+      "tags": [
+        "Desenvolvimento Pessoal",
+        "Carreira"
+      ],
       "condition": "seminovo",
-      "offerTypes": ["doacao"],
+      "offerTypes": [
+        "doacao"
+      ],
       "price": null,
       "currency": "BRL",
       "exchangeFor": "",
@@ -191,9 +227,15 @@
       "slug": "arrume-a-sua-cama",
       "title": "Arrume a sua cama",
       "category": "desenvolvimento",
-      "tags": ["Desenvolvimento Pessoal", "Hábitos"],
+      "tags": [
+        "Desenvolvimento Pessoal",
+        "Hábitos"
+      ],
       "condition": "usado",
-      "offerTypes": ["doacao", "troca"],
+      "offerTypes": [
+        "doacao",
+        "troca"
+      ],
       "price": null,
       "currency": "BRL",
       "exchangeFor": "Aberto a doação direta ou troca por qualquer livro de bolso.",
@@ -218,9 +260,15 @@
       "slug": "a-cidade-das-ilusoes",
       "title": "A cidade das ilusões",
       "category": "ficcao",
-      "tags": ["Ficção Científica", "Ciclo Hainish"],
+      "tags": [
+        "Ficção Científica",
+        "Ciclo Hainish"
+      ],
       "condition": "seminovo",
-      "offerTypes": ["emprestimo", "troca"],
+      "offerTypes": [
+        "emprestimo",
+        "troca"
+      ],
       "price": null,
       "currency": "BRL",
       "exchangeFor": "Outros volumes do Ciclo Hainish ou empréstimo na região da Grande Florianópolis.",
@@ -245,10 +293,16 @@
       "slug": "as-cidades-invisiveis",
       "title": "As cidades invisíveis",
       "category": "ficcao",
-      "tags": ["Literatura Italiana", "Poético"],
+      "tags": [
+        "Literatura Italiana",
+        "Poético"
+      ],
       "condition": "seminovo",
-      "offerTypes": ["venda", "troca"],
-      "price": 39.0,
+      "offerTypes": [
+        "venda",
+        "troca"
+      ],
+      "price": 39,
       "currency": "BRL",
       "exchangeFor": "Contos, ensaios urbanos ou literatura latino-americana.",
       "status": "disponivel",
@@ -272,10 +326,16 @@
       "slug": "o-cavaleiro-dos-sete-reinos",
       "title": "O Cavaleiro dos Sete Reinos",
       "category": "fantasia",
-      "tags": ["Fantasia", "Novelas"],
+      "tags": [
+        "Fantasia",
+        "Novelas"
+      ],
       "condition": "seminovo",
-      "offerTypes": ["venda", "troca"],
-      "price": 85.0,
+      "offerTypes": [
+        "venda",
+        "troca"
+      ],
+      "price": 85,
       "currency": "BRL",
       "exchangeFor": "Fantasia ou ficção científica.",
       "status": "reservado",
@@ -299,10 +359,16 @@
       "slug": "os-maiores-sucessos-de-harlan-ellison",
       "title": "Os maiores sucessos de Harlan Ellison",
       "category": "ficcao",
-      "tags": ["Ficção Científica", "Horror", "Contos"],
+      "tags": [
+        "Ficção Científica",
+        "Horror",
+        "Contos"
+      ],
       "condition": "novo",
-      "offerTypes": ["venda"],
-      "price": 129.0,
+      "offerTypes": [
+        "venda"
+      ],
+      "price": 129,
       "currency": "BRL",
       "exchangeFor": "",
       "status": "disponivel",
@@ -326,10 +392,18 @@
       "slug": "os-futuros-de-darcy-ribeiro",
       "title": "Os futuros de Darcy Ribeiro",
       "category": "nao-ficcao",
-      "tags": ["História", "Brasil", "Pensamento Social"],
+      "tags": [
+        "História",
+        "Brasil",
+        "Pensamento Social"
+      ],
       "condition": "seminovo",
-      "offerTypes": ["venda", "troca", "emprestimo"],
-      "price": 65.0,
+      "offerTypes": [
+        "venda",
+        "troca",
+        "emprestimo"
+      ],
+      "price": 65,
       "currency": "BRL",
       "exchangeFor": "Obras de pensamento brasileiro, antropologia ou economia solidária.",
       "status": "disponivel",
@@ -353,10 +427,17 @@
       "slug": "sangue-suor-e-pixels",
       "title": "Sangue, suor e pixels",
       "category": "nao-ficcao",
-      "tags": ["Tecnologia", "Games", "Bastidores"],
+      "tags": [
+        "Tecnologia",
+        "Games",
+        "Bastidores"
+      ],
       "condition": "usado",
-      "offerTypes": ["venda", "troca"],
-      "price": 45.0,
+      "offerTypes": [
+        "venda",
+        "troca"
+      ],
+      "price": 45,
       "currency": "BRL",
       "exchangeFor": "Livros sobre tecnologia livre, design ou cultura digital.",
       "status": "disponivel",

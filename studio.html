@@ -53,9 +53,31 @@
       <div class="studio-topo-acoes">
         <button type="button" id="btn-atalho-novo-livro" class="btn btn-primario" data-i18n="studio.novoLivro">+ Novo livro</button>
         <button type="button" id="btn-atalho-exportar" class="btn btn-secundario" data-i18n="studio.exportarPublicar">Exportar &amp; Publicar</button>
-        <button type="button" id="btn-restaurar-publicado" class="btn btn-sutil" data-i18n="studio.recarregarPublicado">Recarregar do publicado</button>
+        <button
+          type="button"
+          id="btn-restaurar-publicado"
+          class="btn btn-sutil"
+          data-i18n="studio.recarregarPublicado"
+          data-i18n-title="studio.recarregarPublicadoTitle"
+          data-i18n-aria="studio.recarregarPublicadoTitle"
+          title="Descarta as alterações feitas no rascunho e recarrega o arquivo data/catalog.json publicado"
+          hidden
+        >Descartar rascunho</button>
       </div>
     </section>
+
+    <aside id="barra-sincronizacao" class="barra-sincronizacao" aria-live="polite" hidden>
+      <div class="barra-sincronizacao-texto">
+        <strong data-i18n="studio.syncBarTitulo">Alterações salvas apenas no rascunho do navegador</strong>
+        <span data-i18n="studio.syncBarDesc">Sobrescreva o data/catalog.json do repositório (local ou remoto) para refletir na Vitrine.</span>
+      </div>
+      <div class="barra-sincronizacao-acoes">
+        <button type="button" id="btn-sync-pasta" class="btn btn-primario btn-compacto" hidden></button>
+        <button type="button" id="btn-sync-github" class="btn btn-primario btn-compacto" hidden></button>
+        <a href="./index.html?preview=rascunho" class="btn btn-secundario btn-compacto" data-i18n="studio.syncBarPreview">Ver prévia na Vitrine</a>
+        <button type="button" id="btn-sync-opcoes" class="btn btn-sutil btn-compacto" data-i18n="studio.syncBarOpcoes">Mais opções</button>
+      </div>
+    </aside>
 
     <div class="studio-tabs" role="tablist" aria-label="Seções do Estúdio">
       <button type="button" class="tab-btn" role="tab" id="tab-livros" aria-controls="painel-livros" aria-selected="true" data-tab="livros">
@@ -228,12 +250,17 @@
 
         <div class="grade-metodos-export">
           <article class="card-metodo">
-            <h3 data-i18n="studio.expMetodo1Titulo">1. Salvar direto na pasta do projeto</h3>
+            <h3 data-i18n="studio.expMetodo1Titulo">1. Salvar direto na pasta local</h3>
             <p data-i18n="studio.expMetodo1Desc">
-              Ideal para quem clonou o repositório no computador: escolha a pasta raiz do cordel e o navegador
-              atualiza data/catalog.json, feed.xml, livros/ e capas/ automaticamente.
+              Ideal para quem clonou o repositório no computador: vincule a pasta raiz do cordel uma vez e sobrescreva
+              data/catalog.json, feed.xml, livros/ e capas/ em 1 clique.
             </p>
-            <button type="button" id="btn-exportar-pasta" class="btn btn-primario" data-i18n="studio.expMetodo1Btn">Escolher pasta local e gravar</button>
+            <p id="status-pasta-vinculada" class="badge-pasta-vinculada" hidden></p>
+            <div class="modal-acoes">
+              <button type="button" id="btn-exportar-pasta" class="btn btn-primario" data-i18n="studio.expMetodo1Btn">Escolher pasta local e gravar</button>
+              <button type="button" id="btn-trocar-pasta" class="btn btn-secundario btn-compacto" data-i18n="studio.expTrocarPasta" hidden>Trocar pasta</button>
+              <button type="button" id="btn-desvincular-pasta" class="btn btn-sutil btn-compacto" data-i18n="studio.expDesvincularPasta" hidden>Desvincular</button>
+            </div>
             <span id="aviso-fs-access" class="campo-ajuda" hidden></span>
           </article>
 
@@ -259,6 +286,49 @@
             </div>
           </article>
         </div>
+      </section>
+
+      <section id="card-publicar-github" class="card-secao" aria-labelledby="titulo-github-publish">
+        <h2 id="titulo-github-publish" data-i18n="studio.ghTitulo">Publicação Direta no GitHub (Repositório Remoto)</h2>
+        <p class="descricao-secao" data-i18n="studio.ghDesc">
+          Opcional e 100% no navegador (sem servidor intermediário). Envia data/catalog.json, feed.xml, livros/*.html e capas novas em um único commit direto para o seu repositório — atualizando o GitHub Pages automaticamente.
+        </p>
+
+        <div class="grid-form-2">
+          <div class="campo-grupo">
+            <label for="gh-repo" data-i18n="studio.ghRepoLabel">Repositório (usuario/repositorio)</label>
+            <input id="gh-repo" type="text" placeholder="ex.: lucasgch/cordel" autocomplete="off">
+          </div>
+          <div class="campo-grupo">
+            <label for="gh-branch" data-i18n="studio.ghBranchLabel">Branch</label>
+            <input id="gh-branch" type="text" value="main" placeholder="main" autocomplete="off">
+          </div>
+        </div>
+
+        <div class="grid-form-2">
+          <div class="campo-grupo">
+            <label for="gh-token" data-i18n="studio.ghTokenLabel">Personal Access Token (Fine-grained PAT)</label>
+            <input id="gh-token" type="password" placeholder="github_pat_…" autocomplete="off">
+            <span class="campo-ajuda" data-i18n="studio.ghTokenAjuda">Crie um Fine-grained PAT restrito apenas a este repositório com permissão "Contents: Read and write".</span>
+          </div>
+          <div class="campo-grupo">
+            <label for="gh-mensagem" data-i18n="studio.ghMsgLabel">Mensagem do commit (opcional)</label>
+            <input id="gh-mensagem" type="text" maxlength="120" data-i18n-placeholder="studio.ghMsgPlaceholder" placeholder="Atualiza estante via Cordel Estúdio">
+          </div>
+        </div>
+
+        <label class="checkbox-inline">
+          <input type="checkbox" id="gh-lembrar-token">
+          <span data-i18n="studio.ghLembrar">Lembrar token neste dispositivo (se desmarcado, apaga ao fechar a aba)</span>
+        </label>
+
+        <div class="modal-acoes">
+          <button type="button" id="btn-gh-publicar" class="btn btn-primario" data-i18n="studio.ghPublicarBtn">Publicar commit no GitHub</button>
+          <button type="button" id="btn-gh-testar" class="btn btn-secundario" data-i18n="studio.ghTestarBtn">Testar conexão</button>
+          <button type="button" id="btn-gh-limpar-token" class="btn btn-sutil" data-i18n="studio.ghLimparBtn">Limpar token</button>
+        </div>
+
+        <p id="status-api-github" class="status-api-fedi" aria-live="polite"></p>
       </section>
 
       <section class="card-secao">
@@ -650,6 +720,28 @@
     </div>
   </dialog>
 
+  <!-- MODAL: PERGUNTA APÓS SALVAR PERFIL ("SOBRESCREVER REPOSITÓRIO AGORA?") -->
+  <dialog id="modal-publicar-agora" class="modal-cordel" aria-labelledby="modal-pub-titulo">
+    <div class="modal-header">
+      <h2 id="modal-pub-titulo" data-i18n="studio.modalPubTitulo">Aplicar alterações na Vitrine agora?</h2>
+      <button type="button" id="btn-fechar-modal-pub" class="modal-fechar" aria-label="Fechar">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p id="modal-pub-texto" class="descricao-modal-pub" data-i18n="studio.modalPubDesc">
+        Seu perfil foi salvo no rascunho do navegador. Para que o index.html e o feed.xml reflitam a mudança, deseja sobrescrever o data/catalog.json do seu repositório agora e recarregar a vitrine?
+      </p>
+      <div class="acoes-modal-pub">
+        <button type="button" id="btn-modal-pub-pasta" class="btn btn-primario"></button>
+        <button type="button" id="btn-modal-pub-github" class="btn btn-primario"></button>
+        <button type="button" id="btn-modal-pub-zip" class="btn btn-secundario" data-i18n="studio.expMetodo2Btn">Baixar pacote .zip</button>
+      </div>
+      <div class="modal-acoes">
+        <a href="./index.html?preview=rascunho" class="btn btn-sutil btn-compacto" data-i18n="studio.syncBarPreview">Ver prévia na Vitrine</a>
+        <button type="button" id="btn-modal-pub-depois" class="btn btn-sutil btn-compacto" data-i18n="studio.modalPubDepois">Manter só no rascunho</button>
+      </div>
+    </div>
+  </dialog>
+
   <footer class="container site-footer">
     <div class="footer-grid">
       <div class="footer-brand">
@@ -659,7 +751,7 @@
       <ul class="footer-links">
         <li><a href="./index.html" data-i18n="nav.vitrine">Vitrine</a></li>
         <li><a href="./comunidade.html" data-i18n="nav.comunidade">Comunidade</a></li>
-        <li><a href="./data/catalog.json">catalog.json</a></li>
+        <li><a href="./data/catalog.json" data-i18n="footer.dadosAbertos" data-i18n-title="footer.dadosAbertosTitle" title="Arquivo aberto data/catalog.json usado para conectar esta estante na rede Bookring">Dados abertos (JSON)</a></li>
         <li><a href="./feed.xml">Feed Atom</a></li>
         <li><a id="rodape-link-fediverso" href="#" target="_blank" rel="noopener noreferrer" hidden>Fediverso</a></li>
       </ul>
