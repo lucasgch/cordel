@@ -381,6 +381,14 @@ export const DICIONARIOS = Object.freeze({
     "arte.legendaListaCab": "📚 {titulo} ({qtd} {palavra}):",
     "arte.legendaMais": "… e mais {n} exemplar(es) na estante!",
     "arte.legendaVitrine": "Vitrine completa: {url}",
+    "artePublica.btnGerar": "Gerar imagem (Story / Post)",
+    "artePublica.titulo": "Gerar imagem para compartilhar",
+    "artePublica.tituloLivro": "Arte de \"{titulo}\"",
+    "artePublica.desc": "Escolha o formato e o tema visual para baixar uma imagem em alta definição pronta para Stories, Mastodon, Pixelfed ou WhatsApp.",
+    "artePublica.compartilharNativo": "Compartilhar imagem",
+    "artePublica.toastBaixada": "Imagem PNG baixada!",
+    "artePublica.toastAltCopiado": "Alt Text acessível copiado!",
+    "artePublica.toastErro": "Não foi possível gerar a imagem PNG neste navegador.",
   },
 
   en: {
@@ -757,6 +765,14 @@ export const DICIONARIOS = Object.freeze({
     "arte.legendaListaCab": "📚 {titulo} ({qtd} {palavra}):",
     "arte.legendaMais": "… and {n} more item(s) on the shelf!",
     "arte.legendaVitrine": "Full showcase: {url}",
+    "artePublica.btnGerar": "Generate image (Story / Post)",
+    "artePublica.titulo": "Generate shareable image",
+    "artePublica.tituloLivro": "Artwork for \"{titulo}\"",
+    "artePublica.desc": "Pick a format and visual theme to download a high-res image ready for Stories, Mastodon, Pixelfed, or messaging apps.",
+    "artePublica.compartilharNativo": "Share image",
+    "artePublica.toastBaixada": "PNG image downloaded!",
+    "artePublica.toastAltCopiado": "Accessible Alt Text copied!",
+    "artePublica.toastErro": "Could not generate the PNG image in this browser.",
   },
 });
 
