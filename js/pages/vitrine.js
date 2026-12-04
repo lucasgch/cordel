@@ -8,17 +8,23 @@ import {
   salvarInstanciaUsuario,
 } from "../lib/fediverse.js";
 import { inicializarIdioma, obterIdiomaAtual, obterRotuloCategoria, t } from "../lib/i18n.js";
-import { formatarLocalizacao } from "../lib/schema.js";
+import { carregarRascunho, limparCapasLocais, limparRascunho, listarCapasLocais } from "../lib/idb.js";
+import { formatarLocalizacao, normalizarCatalogo } from "../lib/schema.js";
 import {
   aplicarIdentidadeLoja,
   configurarFecharDialogBackdrop,
   inicializarTema,
   mostrarToast,
 } from "../lib/ui.js";
-import { copiarTexto, debounce, normalizarTexto } from "../lib/utils.js";
+import { copiarTexto, debounce, normalizarTexto, resolverCaminho } from "../lib/utils.js";
 
 const estado = {
   catalogo: null,
+  catalogoPublicado: null,
+  rascunhoLocal: null,
+  modoPreviewRascunho: false,
+  bannerDispensado: false,
+  capasPreviewUrls: new Map(),
   busca: "",
   categoria: "",
   modalidade: "",
@@ -49,10 +55,14 @@ function preencherHero(catalogo) {
   }
 
   const urlFedi = store.contacts?.fediverse || resolverUrlPerfilFediverso(store.fediverse);
-  if (chipFedi && urlFedi) {
-    chipFedi.href = urlFedi;
-    chipFedi.textContent = `🐘 ${store.fediverse || t("card.fediverso")}`;
-    chipFedi.hidden = false;
+  if (chipFedi) {
+    if (urlFedi) {
+      chipFedi.href = urlFedi;
+      chipFedi.textContent = `🐘 ${store.fediverse || t("card.fediverso")}`;
+      chipFedi.hidden = false;
+    } else {
+      chipFedi.hidden = true;
+    }
   }
 
   if (chipTotal) {
@@ -182,15 +192,84 @@ function renderizarVitrine() {
   }
 
   const fragmento = document.createDocumentFragment();
+  const resolverImagem = estado.modoPreviewRascunho
+    ? (caminho) => estado.capasPreviewUrls.get(caminho) || resolverCaminho(caminho, "./")
+    : null;
   for (const item of lista) {
     fragmento.appendChild(
       criarCardLivro(item, {
         basePrefix: "./",
         aoCompartilhar: abrirModalCompartilhar,
+        resolverImagem,
       })
     );
   }
   grade.appendChild(fragmento);
+}
+
+function atualizarBannerRascunho() {
+  const banner = document.getElementById("banner-rascunho");
+  if (!banner) return;
+
+  const temRascunho = Boolean(estado.rascunhoLocal?.catalog);
+  const mostrar = temRascunho && (estado.modoPreviewRascunho || (estado.rascunhoLocal.dirty && !estado.bannerDispensado));
+
+  banner.hidden = !mostrar;
+  if (!mostrar) return;
+
+  banner.dataset.modo = estado.modoPreviewRascunho ? "preview" : "aviso";
+
+  const tituloEl = document.getElementById("banner-rascunho-titulo");
+  const descEl = document.getElementById("banner-rascunho-desc");
+  const btnAlternar = document.getElementById("btn-alternar-preview");
+  const btnFechar = document.getElementById("btn-fechar-banner-rascunho");
+
+  if (estado.modoPreviewRascunho) {
+    if (tituloEl) tituloEl.textContent = t("vitrine.bannerPreviewTitulo");
+    if (descEl) descEl.textContent = t("vitrine.bannerPreviewDesc");
+    if (btnAlternar) btnAlternar.textContent = t("vitrine.bannerVerPublicado");
+    if (btnFechar) btnFechar.hidden = true;
+  } else {
+    if (tituloEl) tituloEl.textContent = t("vitrine.bannerAvisoTitulo");
+    if (descEl) descEl.textContent = t("vitrine.bannerAvisoDesc");
+    if (btnAlternar) btnAlternar.textContent = t("vitrine.bannerVerPreview");
+    if (btnFechar) btnFechar.hidden = false;
+  }
+}
+
+function aplicarCatalogoAtivo() {
+  const alvo =
+    estado.modoPreviewRascunho && estado.rascunhoLocal?.catalog
+      ? estado.rascunhoLocal.catalog
+      : estado.catalogoPublicado;
+  if (!alvo) return;
+
+  estado.catalogo = alvo;
+  aplicarIdentidadeLoja(alvo.store);
+  document.title = estado.modoPreviewRascunho ? `[Preview] ${alvo.store.name}` : alvo.store.name;
+  preencherHero(alvo);
+  popularSelectCategorias(alvo.items);
+  renderizarVitrine();
+  atualizarBannerRascunho();
+}
+
+function configurarBannerRascunho() {
+  document.getElementById("btn-alternar-preview")?.addEventListener("click", () => {
+    estado.modoPreviewRascunho = !estado.modoPreviewRascunho;
+    const url = new URL(window.location.href);
+    if (estado.modoPreviewRascunho) {
+      url.searchParams.set("preview", "rascunho");
+    } else {
+      url.searchParams.delete("preview");
+    }
+    window.history.replaceState({}, "", url.toString());
+    aplicarCatalogoAtivo();
+  });
+
+  document.getElementById("btn-fechar-banner-rascunho")?.addEventListener("click", () => {
+    estado.bannerDispensado = true;
+    atualizarBannerRascunho();
+  });
 }
 
 function configurarFiltros() {
@@ -284,28 +363,101 @@ function configurarModalCompartilhar() {
   });
 }
 
+async function sincronizarEstadoRascunho() {
+  try {
+    const [rascunho, capasLocais] = await Promise.all([
+      carregarRascunho(),
+      listarCapasLocais(),
+    ]);
+
+    for (const url of estado.capasPreviewUrls.values()) URL.revokeObjectURL(url);
+    estado.capasPreviewUrls.clear();
+
+    if (rascunho?.catalog) {
+      const rascunhoNormalizado = normalizarCatalogo(rascunho.catalog);
+      const publicadoNormalizado = estado.catalogoPublicado
+        ? normalizarCatalogo(estado.catalogoPublicado)
+        : null;
+      const semCapasPendentes = !capasLocais || capasLocais.length === 0;
+      const jaSincronizadoComPublicado =
+        Boolean(publicadoNormalizado) &&
+        semCapasPendentes &&
+        JSON.stringify(rascunhoNormalizado) === JSON.stringify(publicadoNormalizado);
+
+      if (jaSincronizadoComPublicado) {
+        // O data/catalog.json publicado já reflete exatamente o rascunho — limpa o estado stale automaticamente
+        await limparRascunho().catch(() => {});
+        await limparCapasLocais().catch(() => {});
+        estado.rascunhoLocal = null;
+      } else {
+        estado.rascunhoLocal = {
+          catalog: rascunhoNormalizado,
+          dirty: Boolean(rascunho.dirty),
+        };
+      }
+    } else {
+      estado.rascunhoLocal = null;
+    }
+
+    for (const reg of capasLocais || []) {
+      if (reg?.path && reg?.blob) {
+        estado.capasPreviewUrls.set(reg.path, URL.createObjectURL(reg.blob));
+      }
+    }
+  } catch {
+    // IndexedDB indisponível ou bloqueado — segue exibindo o catálogo publicado normalmente
+    estado.rascunhoLocal = null;
+  }
+}
+
+async function carregarERenderizarVitrine({ forcarRecarga = false } = {}) {
+  const catalogoPublicado = await carregarCatalogo("./", { forcarRecarga });
+  estado.catalogoPublicado = catalogoPublicado;
+
+  const querPreview = new URLSearchParams(window.location.search).get("preview") === "rascunho";
+
+  // Renderiza o publicado primeiro (sem bloquear em IndexedDB), salvo se já pediu ?preview=rascunho
+  if (!querPreview) {
+    estado.modoPreviewRascunho = false;
+    inicializarIdioma(catalogoPublicado.store.language);
+    aplicarCatalogoAtivo();
+  }
+
+  await sincronizarEstadoRascunho();
+
+  estado.modoPreviewRascunho = Boolean(querPreview && estado.rascunhoLocal?.catalog);
+  const catalogoInicial = estado.modoPreviewRascunho
+    ? estado.rascunhoLocal.catalog
+    : estado.catalogoPublicado;
+
+  inicializarIdioma(catalogoInicial.store.language);
+  aplicarCatalogoAtivo();
+}
+
 async function iniciar() {
   inicializarIdioma("pt-BR");
   inicializarTema("claro");
   configurarFiltros();
   configurarModalCompartilhar();
+  configurarBannerRascunho();
 
   window.addEventListener("cordel:idioma-alterado", () => {
     if (!estado.catalogo) return;
     preencherHero(estado.catalogo);
     popularSelectCategorias(estado.catalogo.items);
     renderizarVitrine();
+    atualizarBannerRascunho();
+  });
+
+  // Garante atualização ao voltar para a Vitrine pelo botão "Voltar" do navegador (bfcache)
+  window.addEventListener("pageshow", (evento) => {
+    if (evento.persisted) {
+      carregarERenderizarVitrine({ forcarRecarga: true }).catch(console.error);
+    }
   });
 
   try {
-    const catalogo = await carregarCatalogo("./");
-    estado.catalogo = catalogo;
-    inicializarIdioma(catalogo.store.language);
-    aplicarIdentidadeLoja(catalogo.store);
-    document.title = catalogo.store.name;
-    preencherHero(catalogo);
-    popularSelectCategorias(catalogo.items);
-    renderizarVitrine();
+    await carregarERenderizarVitrine({ forcarRecarga: true });
   } catch (erro) {
     console.error(erro);
     const grade = document.getElementById("grade-livros");

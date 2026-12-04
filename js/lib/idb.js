@@ -1,14 +1,25 @@
 const DB_NAME = "cordel-studio-db";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE_DRAFT = "draft";
 const STORE_COVERS = "covers";
+const STORE_HANDLES = "handles";
 
 let dbPromise = null;
 
 function abrirBanco() {
   if (dbPromise) return dbPromise;
   dbPromise = new Promise((resolve, reject) => {
+    let finalizado = false;
     const req = indexedDB.open(DB_NAME, DB_VERSION);
+
+    const timerBloqueio = setTimeout(() => {
+      if (!finalizado) {
+        finalizado = true;
+        dbPromise = null;
+        reject(new Error("IndexedDB bloqueado por outra aba aberta."));
+      }
+    }, 2500);
+
     req.onupgradeneeded = () => {
       const db = req.result;
       if (!db.objectStoreNames.contains(STORE_DRAFT)) {
@@ -17,9 +28,36 @@ function abrirBanco() {
       if (!db.objectStoreNames.contains(STORE_COVERS)) {
         db.createObjectStore(STORE_COVERS, { keyPath: "path" });
       }
+      if (!db.objectStoreNames.contains(STORE_HANDLES)) {
+        db.createObjectStore(STORE_HANDLES, { keyPath: "key" });
+      }
     };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error || new Error("Erro ao abrir IndexedDB."));
+
+    req.onsuccess = () => {
+      clearTimeout(timerBloqueio);
+      const db = req.result;
+      db.onversionchange = () => {
+        db.close();
+        dbPromise = null;
+      };
+      if (!finalizado) {
+        finalizado = true;
+        resolve(db);
+      }
+    };
+
+    req.onerror = () => {
+      clearTimeout(timerBloqueio);
+      dbPromise = null;
+      if (!finalizado) {
+        finalizado = true;
+        reject(req.error || new Error("Erro ao abrir IndexedDB."));
+      }
+    };
+
+    req.onblocked = () => {
+      // Aguarda brevemente o fechamento de outra aba; se não liberar, o timerBloqueio rejeita sem travar a página.
+    };
   });
   return dbPromise;
 }
@@ -96,4 +134,33 @@ export async function removerCapaLocal(path) {
 
 export async function limparCapasLocais() {
   await executarTransacao(STORE_COVERS, "readwrite", (s) => s.clear());
+}
+
+export async function salvarDiretorioLocal(handle) {
+  if (!handle) return null;
+  const registro = {
+    key: "project-root",
+    handle,
+    name: handle.name || "cordel",
+    updatedAt: new Date().toISOString(),
+  };
+  await executarTransacao(STORE_HANDLES, "readwrite", (s) => s.put(registro));
+  return registro;
+}
+
+export async function carregarDiretorioLocal() {
+  try {
+    const registro = await executarTransacao(STORE_HANDLES, "readonly", (s) => s.get("project-root"));
+    return registro?.handle ? registro : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function removerDiretorioLocal() {
+  try {
+    await executarTransacao(STORE_HANDLES, "readwrite", (s) => s.delete("project-root"));
+  } catch {
+    // Ignora caso a store ainda não exista
+  }
 }

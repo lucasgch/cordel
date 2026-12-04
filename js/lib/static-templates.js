@@ -262,7 +262,7 @@ export function gerarHtmlPaginaLivro(item, store) {
         <li><a href="../index.html" data-i18n="nav.vitrine">${escaparHtml(t("nav.vitrine", {}, lang))}</a></li>
         <li><a href="../comunidade.html" data-i18n="nav.comunidade">${escaparHtml(t("nav.comunidade", {}, lang))}</a></li>
         <li><a href="../studio.html" data-i18n="nav.studio">${escaparHtml(t("nav.studio", {}, lang))}</a></li>
-        <li><a href="../data/catalog.json">catalog.json</a></li>
+        <li><a href="../data/catalog.json" data-i18n="footer.dadosAbertos" data-i18n-title="footer.dadosAbertosTitle" title="${escaparHtml(t("footer.dadosAbertosTitle", {}, lang))}">${escaparHtml(t("footer.dadosAbertos", {}, lang))}</a></li>
         <li><a href="../feed.xml">Feed Atom</a></li>
         <li><a id="rodape-link-fediverso" href="${escaparHtml(urlFedi || "#")}" target="_blank" rel="noopener noreferrer"${urlFedi ? "" : " hidden"}>${escaparHtml(store.fediverse || "Fediverse")}</a></li>
       </ul>

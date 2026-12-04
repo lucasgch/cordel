@@ -9,7 +9,7 @@ import { formatarResumoOferta, resolverCaminho } from "./utils.js";
 /**
  * Cria um <li> semântico e seguro (sem innerHTML) representando um livro na grade.
  */
-export function criarCardLivro(item, { basePrefix = "./", aoCompartilhar = null } = {}) {
+export function criarCardLivro(item, { basePrefix = "./", aoCompartilhar = null, resolverImagem = null } = {}) {
   const li = document.createElement("li");
   li.className = "item-livro";
 
@@ -25,7 +25,7 @@ export function criarCardLivro(item, { basePrefix = "./", aoCompartilhar = null 
   linkCapa.setAttribute("aria-label", `${t("card.verExemplar")}: ${item.title}`);
 
   const img = document.createElement("img");
-  img.src = resolverCaminho(item.image, basePrefix);
+  img.src = resolverImagem ? resolverImagem(item.image) : resolverCaminho(item.image, basePrefix);
   img.alt = item.alt || item.title;
   img.loading = "lazy";
   linkCapa.appendChild(img);

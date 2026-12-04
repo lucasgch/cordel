@@ -426,6 +426,55 @@ a.chip-hero:hover {
   color: var(--text-muted);
 }
 
+/* === Banner de aviso / pré-visualização de rascunho do Estúdio === */
+.banner-rascunho {
+  margin-top: 1.15rem;
+  padding: 0.85rem 1.15rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem 1.15rem;
+}
+
+.banner-rascunho[data-modo="preview"] {
+  border-color: var(--badge-troca-fg);
+  background: var(--badge-troca-bg);
+}
+
+.banner-rascunho-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.banner-rascunho-texto strong {
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+}
+
+.banner-rascunho[data-modo="preview"] .banner-rascunho-texto,
+.banner-rascunho[data-modo="preview"] .banner-rascunho-texto strong {
+  color: var(--badge-troca-fg);
+}
+
+.banner-rascunho-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.banner-rascunho .btn-compacto {
+  padding: 0.38rem 0.7rem;
+  font-size: var(--text-xs);
+}
+
 @media (max-width: 640px) {
   .hero-conteudo {
     padding: 1.35rem;

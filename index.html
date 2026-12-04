@@ -47,6 +47,18 @@
   </header>
 
   <main class="container">
+    <aside id="banner-rascunho" class="banner-rascunho" aria-live="polite" hidden>
+      <div class="banner-rascunho-texto">
+        <strong id="banner-rascunho-titulo"></strong>
+        <span id="banner-rascunho-desc"></span>
+      </div>
+      <div class="banner-rascunho-acoes">
+        <button type="button" id="btn-alternar-preview" class="btn btn-primario btn-compacto"></button>
+        <a href="./studio.html#exportar" class="btn btn-secundario btn-compacto" data-i18n="vitrine.bannerPublicar">Publicar no Estúdio</a>
+        <button type="button" id="btn-fechar-banner-rascunho" class="btn btn-sutil btn-compacto" aria-label="Fechar aviso">&times;</button>
+      </div>
+    </aside>
+
     <section class="hero-cordel" aria-labelledby="hero-titulo">
       <img src="./assets/hero.jpg" alt="Estante acolhedora com livros selecionados" class="hero-media">
       <div class="hero-conteudo">
@@ -192,7 +204,7 @@
         <li><a href="./index.html" data-i18n="nav.vitrine">Vitrine</a></li>
         <li><a href="./comunidade.html" data-i18n="nav.comunidade">Comunidade</a></li>
         <li><a href="./studio.html" data-i18n="nav.studio">Estúdio</a></li>
-        <li><a href="./data/catalog.json">catalog.json</a></li>
+        <li><a href="./data/catalog.json" data-i18n="footer.dadosAbertos" data-i18n-title="footer.dadosAbertosTitle" title="Arquivo aberto data/catalog.json usado para conectar esta estante na rede Bookring">Dados abertos (JSON)</a></li>
         <li><a href="./feed.xml">Feed Atom</a></li>
         <li><a id="rodape-link-fediverso" href="#" target="_blank" rel="noopener noreferrer" hidden>Fediverso</a></li>
       </ul>

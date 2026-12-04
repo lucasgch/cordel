@@ -712,3 +712,77 @@
   color: var(--accent);
   font-weight: 600;
 }
+
+.status-api-fedi[data-tipo="sucesso"] {
+  color: var(--badge-doacao-fg);
+  font-weight: 600;
+}
+
+.status-api-fedi[data-tipo="erro"] {
+  color: var(--status-indisponivel);
+  font-weight: 600;
+}
+
+/* === Barra de sincronização pendente no topo do Estúdio === */
+.barra-sincronizacao {
+  margin-top: 0.9rem;
+  padding: 0.9rem 1.2rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.85rem 1.25rem;
+}
+
+.barra-sincronizacao-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.barra-sincronizacao-texto strong {
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+}
+
+.barra-sincronizacao-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.badge-pasta-vinculada {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 0.22rem 0.65rem;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  background: var(--badge-doacao-bg);
+  color: var(--badge-doacao-fg);
+}
+
+/* === Modal pós-salvamento de perfil === */
+.descricao-modal-pub {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.acoes-modal-pub {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.acoes-modal-pub .btn {
+  width: 100%;
+  justify-content: center;
+}

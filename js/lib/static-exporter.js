@@ -98,6 +98,24 @@ export function suportaFileSystemAccess() {
   return typeof window !== "undefined" && typeof window.showDirectoryPicker === "function";
 }
 
+export async function garantirPermissaoDiretorio(dirHandle, { interativo = true } = {}) {
+  if (!dirHandle) return false;
+  const opcoes = { mode: "readwrite" };
+  try {
+    if (typeof dirHandle.queryPermission === "function") {
+      const atual = await dirHandle.queryPermission(opcoes);
+      if (atual === "granted") return true;
+    }
+    if (interativo && typeof dirHandle.requestPermission === "function") {
+      const solicitado = await dirHandle.requestPermission(opcoes);
+      return solicitado === "granted";
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+
 async function gravarArquivoEmDiretorio(rootHandle, caminhoRelativo, conteudo) {
   const partes = caminhoRelativo.replace(/^\/+/, "").split("/");
   const nomeArquivo = partes.pop();
@@ -113,26 +131,94 @@ async function gravarArquivoEmDiretorio(rootHandle, caminhoRelativo, conteudo) {
   await writable.close();
 }
 
+export async function verificarPastaRaizCordel(dirHandle) {
+  const checarArquivo = async (nome) => {
+    try {
+      await dirHandle.getFileHandle(nome, { create: false });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  const checarDir = async (nome) => {
+    try {
+      await dirHandle.getDirectoryHandle(nome, { create: false });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const [temIndex, temStudio, temData, temCatalogoNaRaiz] = await Promise.all([
+    checarArquivo("index.html"),
+    checarArquivo("studio.html"),
+    checarDir("data"),
+    checarArquivo("catalog.json"),
+  ]);
+
+  return {
+    ehRaizCordel: temIndex && (temStudio || temData),
+    temIndex,
+    temStudio,
+    temData,
+    pareceSubpastaData: !temIndex && temCatalogoNaRaiz,
+  };
+}
+
 /**
  * Grava data/catalog.json, feed.xml, livros/*.html e capas novas diretamente
  * na pasta local do repositório clonado usando a File System Access API.
+ * Aceita um handle já vinculado (salvo no IndexedDB) para gravação em 1 clique
+ * e valida se a pasta escolhida parece ser a raiz do projeto Cordel.
  */
-export async function salvarNaPastaLocal(catalogo, capasMap = new Map()) {
+export async function salvarNaPastaLocal(
+  catalogo,
+  capasMap = new Map(),
+  { rootHandle = null, forcarSeletor = false, aoConfirmarPastaNaoRaiz = null } = {}
+) {
   if (!suportaFileSystemAccess()) {
     throw new Error("Seu navegador não suporta gravação direta em pasta local. Use a exportação em .zip.");
   }
 
-  const rootHandle = await window.showDirectoryPicker({ mode: "readwrite" });
+  let dirHandle = !forcarSeletor ? rootHandle : null;
+
+  if (dirHandle) {
+    const permitido = await garantirPermissaoDiretorio(dirHandle, { interativo: true });
+    if (!permitido) {
+      throw new Error("Permissão de escrita na pasta local negada pelo navegador.");
+    }
+  } else {
+    const opcoesSeletor = {
+      id: "cordel-project-root",
+      mode: "readwrite",
+      startIn: rootHandle || "documents",
+    };
+    dirHandle = await window.showDirectoryPicker(opcoesSeletor);
+  }
+
+  const verificacao = await verificarPastaRaizCordel(dirHandle);
+  if (!verificacao.ehRaizCordel && typeof aoConfirmarPastaNaoRaiz === "function") {
+    const prosseguir = await aoConfirmarPastaNaoRaiz({
+      pasta: dirHandle.name || "pasta",
+      verificacao,
+    });
+    if (!prosseguir) {
+      const cancelado = new Error("Gravação cancelada pelo usuário.");
+      cancelado.name = "AbortError";
+      throw cancelado;
+    }
+  }
+
   const { entradas, slugsAtivos, resumo } = montarArquivosPublicacao(catalogo, capasMap);
 
   for (const entrada of entradas) {
-    await gravarArquivoEmDiretorio(rootHandle, entrada.path, entrada.data);
+    await gravarArquivoEmDiretorio(dirHandle, entrada.path, entrada.data);
   }
 
   // Remove páginas HTML antigas em livros/ que foram removidas do catálogo
   let paginasRemovidas = 0;
   try {
-    const livrosDir = await rootHandle.getDirectoryHandle("livros", { create: false });
+    const livrosDir = await dirHandle.getDirectoryHandle("livros", { create: false });
     for await (const [nome, handle] of livrosDir.entries()) {
       if (handle.kind === "file" && nome.endsWith(".html") && !slugsAtivos.has(nome)) {
         await livrosDir.removeEntry(nome);
@@ -146,7 +232,8 @@ export async function salvarNaPastaLocal(catalogo, capasMap = new Map()) {
   return {
     ...resumo,
     paginasRemovidas,
-    pasta: rootHandle.name,
+    pasta: dirHandle.name,
+    handle: dirHandle,
   };
 }
 

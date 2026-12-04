@@ -31,6 +31,7 @@ export function aplicarTema(tema) {
     botao.setAttribute("aria-label", label);
     botao.title = label;
   }
+  window.dispatchEvent(new CustomEvent("cordel:tema-alterado", { detail: { tema: normalizado } }));
 }
 
 export function inicializarTema(temaPadraoLoja = "claro") {

@@ -20,14 +20,16 @@
 - Feed **Atom 1.0** (`feed.xml`) pronto para leitores RSS e **Bridgy Fed**.
 
 ### 2. Estúdio do Curador Local-First (`studio.html`)
-- Persistência integral em **IndexedDB** (`js/lib/idb.js`) — seus rascunhos e capas ficam apenas no seu navegador até você decidir exportar.
+- Persistência integral em **IndexedDB** (`js/lib/idb.js`) — seus rascunhos e capas ficam apenas no seu navegador até você decidir publicar, com **pré-visualização de rascunho direto na Vitrine** (`index.html?preview=rascunho`) e banner inteligente avisando quando há alterações pendentes.
 - CRUD completo de livros (criar, editar, duplicar, excluir e alterar status *inline*), **busca assistida por ISBN** via Open Library API (`js/lib/isbn.js`) e **otimização automática de capas para WebP** no navegador (`js/lib/image-utils.js`).
-- **Exportação Estática Completa** (`js/lib/static-exporter.js` + empacotador `.zip` zero-deps `js/lib/zip.js`): gera em 1 clique `data/catalog.json`, `feed.xml`, todas as páginas `livros/<slug>.html` e novas capas em `capas/`.
-  - **Gravar direto na pasta local** (File System Access API — Chrome/Edge/Brave) ou **baixar pacote `.zip`** (todos os navegadores e celular).
+- **Exportação & Publicação Estática Completa** (`js/lib/static-exporter.js`, `js/lib/github-publisher.js` e empacotador `.zip` zero-deps `js/lib/zip.js`): gera em 1 clique `data/catalog.json`, `feed.xml`, todas as páginas `livros/<slug>.html` e novas capas em `capas/`:
+  - **Gravar direto na pasta local vinculada** (File System Access API — Chrome/Edge/Brave): memoriza a pasta raiz do projeto no IndexedDB, valida se é a raiz do Cordel e limpa o rascunho temporário automaticamente após gravar.
+  - **Publicação direta no GitHub (repositório remoto):** envia todas as alterações em um **único commit atômico** via Git Data API direto do navegador usando um *Fine-grained Personal Access Token (PAT)*, disparando o deploy do GitHub Pages sem precisar rodar Git no terminal.
+  - **Baixar pacote `.zip` completo** (todos os navegadores e celular).
 
 ### 3. Gerador de Posts e Stories em Canvas 2D (`studio.html` → *Posts & Stories*)
 - **3 formatos em alta definição:** Post Quadrado **1:1 (`1080×1080`)**, Post Retrato **4:5 (`1080×1350`)** e **Stories 9:16 (`1080×1920`)** com zonas seguras.
-- **4 temas visuais:** *Editorial Claro*, *Noturno*, *Papel Cordel* e *Alto Contraste*.
+- **4 temas visuais:** *Editorial Claro*, *Noturno*, *Papel Cordel* e *Alto Contraste* — acompanhando automaticamente o tema ativo do site (*Editorial Claro* no tema claro e *Noturno* no tema escuro).
 - **Modo Livro Específico** ou **Lista de Livros com paginação automática em slides** (exportando PNG individual ou `.zip` com todos os slides + `alt-texts.txt` + `legenda-fediverso.txt`).
 - Geração automática de **Alt Text descritivo** e **legenda com hashtags** (`js/canvas/copywriter.js`).
 - Publicação no Fediverso via **Share Intent** (compatível com qualquer instância) ou **publicação direta opcional via API Mastodon / Pleroma / GoToSocial** enviando a imagem PNG + Alt Text direto do navegador (sem servidor intermediário).
@@ -68,8 +70,11 @@ Acesse `http://localhost:8000/studio.html` no navegador.
 3. Na aba **Posts & Stories**, gere imagens e stories prontos com Alt Text para anunciar no Fediverso.
 
 ### 4. Exporte e publique onde quiser
-1. Na aba **Exportar & Publicar**, escolha **Salvar direto na pasta do projeto** (ou baixe o **`.zip`** e extraia na raiz).
-2. Envie para o seu repositório:
+1. Ao salvar o perfil ou pela barra/aba **Exportar & Publicar**, escolha como publicar:
+   - **Pasta local vinculada:** selecione a pasta raiz do projeto uma única vez (o navegador valida a pasta e memoriza o vínculo para atualizações em 1 clique).
+   - **Publicação direta no GitHub:** informe `usuario/repositorio`, a branch e um *Fine-grained PAT* (permissão `Contents: Read and write`) para enviar um commit único direto do navegador.
+   - **Pacote `.zip`:** baixe e extraia na raiz do projeto.
+2. Caso tenha gravado localmente ou extraído o `.zip`, envie para o seu repositório:
    ```bash
    git add .
    git commit -m "Publica minha estante Cordel"
@@ -90,12 +95,15 @@ Sem precisar manter um servidor backend, você pode conectar sua loja estática 
 
 ---
 
-## Protocolo Aberto & Horizonte de Economia Solidária
+## Dados Abertos (JSON), Protocolo Aberto & Economia Solidária
 
-O arquivo `data/catalog.json` segue o schema aberto `solidarity-catalog-v1` (versão `1.0`), desenhado para evoluir gradualmente dos livros para redes mais amplas de **economia solidária** (com inspiração conceitual em **Valueflows** e **FEP-0837**):
+No rodapé de todas as páginas da vitrine existe o link **Dados abertos (JSON)** apontando para `data/catalog.json`. No Cordel, esse arquivo é a **fonte única de verdade** e funciona como a API pública estática da sua estante — sem banco de dados proprietário nem *lock-in*:
 
-- Cada item separa campos genéricos de oferta solidária (`kind`, `offerTypes`: `venda`/`troca`/`doacao`/`emprestimo`, `condition`, `price`, `exchangeFor`, `status`) dos metadados específicos do tipo (`details: { author, isbn, publisher, year, language }`).
-- A lista `following` permite formar redes locais e regionais (*Bookrings*) de forma orgânica e autônoma, sem intermediários financeiros nem servidores centrais.
+- **Soberania e portabilidade:** todo o seu acervo e perfil ficam em um arquivo texto aberto, legível por humanos e máquinas, que você pode versionar no Git, fazer backup ou migrar de hospedagem a qualquer momento.
+- **Federação sem servidor (Bookring):** outras pessoas e coletivos colam a URL desse `data/catalog.json` na aba **Comunidade** para conectar e pesquisar os livros da sua estante em rede, sem depender de um servidor central.
+- **Schema `solidarity-catalog-v1` (versão `1.0`):** desenhado com inspiração conceitual em **Valueflows** e **FEP-0837** para evoluir gradualmente dos livros para redes mais amplas de **economia solidária**:
+  - Cada item separa campos genéricos de oferta solidária (`kind`, `offerTypes`: `venda`/`troca`/`doacao`/`emprestimo`, `condition`, `price`, `exchangeFor`, `status`) dos metadados específicos do tipo (`details: { author, isbn, publisher, year, language }`).
+  - A lista `following` permite formar redes locais e regionais (*Bookrings*) de forma orgânica e autônoma, sem intermediários financeiros.
 
 ---
 
@@ -116,7 +124,7 @@ cordel/
 ├── assets/                     # Favicon SVG, imagem hero e fontes Inter locais
 ├── css/                        # Design system modular (reset, tokens, layout, vitrine, livro, studio, comunidade)
 ├── js/
-│   ├── lib/                    # schema, utils, ui, idb, isbn, image-utils, zip, static-templates, static-exporter, fediverse, bookring
+│   ├── lib/                    # schema, utils, ui, idb, isbn, image-utils, zip, static-templates, static-exporter, github-publisher, fediverse, bookring
 │   ├── canvas/                 # Motor Canvas 2D (engine, templates-single, templates-list, copywriter, generator-ui)
 │   └── pages/                  # Controladores (vitrine, livro, studio, comunidade)
 ├── scripts/sync-static.mjs     # Utilitário CLI zero-deps para regenerar livros/*.html e feed.xml
@@ -125,6 +133,18 @@ cordel/
 
 ---
 
+## Como Contribuir
+
+Contribuições de código, tradução, acessibilidade, documentação e relatos de bugs são muito bem-vindas!
+
+- Leia o **[Guia para Contribuidores](./CONTRIBUTING.md)** para conhecer os princípios técnicos (*zero-build*, i18n, acessibilidade) e o fluxo de Pull Requests sob GNU AGPLv3.
+- Ao participar da comunidade, siga nosso **[Código de Conduta](./CODE_OF_CONDUCT.md)**.
+
+---
+
 ## Licença
 
-Distribuído sob a licença [MIT](./LICENSE).
+O código-fonte do **Cordel** (HTML, CSS, JavaScript e scripts) é software livre distribuído sob a licença **[GNU Affero General Public License v3.0 (AGPLv3)](./LICENSE)** — Copyright (c) 2026 Lucas de Godoy Chicarelli e contribuidores do Cordel.
+
+- **Ativos de terceiros:** a família tipográfica **Inter** (`assets/fonts/`) é distribuída separadamente sob a licença **SIL Open Font License 1.1 (OFL-1.1)**.
+- **Propriedade e responsabilidade sobre o conteúdo publicado:** a licença AGPLv3 aplica-se exclusivamente ao código-fonte do Cordel. Os dados do acervo (`data/catalog.json`), notas de curadoria, imagens de capas e demais conteúdos publicados em cada estante pertencem à pessoa ou coletivo que a mantém, que assume integral responsabilidade pelo conteúdo e pelos direitos de uso das informações e imagens divulgadas em sua instância.

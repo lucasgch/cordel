@@ -2,6 +2,16 @@ import { inicializarGeradorArtes } from "../canvas/generator-ui.js";
 import { carregarCatalogo } from "../lib/catalog-loader.js";
 import { analisarHandleFediverso } from "../lib/fediverse.js";
 import {
+  analisarRepositorioGitHub,
+  carregarConfigGitHub,
+  limparTokenGitHub,
+  possuiConfigGitHubCompleta,
+  publicarNoGitHub,
+  salvarConfigGitHub,
+  sugerirRepositorioDeUrl,
+  testarConexaoGitHub,
+} from "../lib/github-publisher.js";
+import {
   inicializarIdioma,
   obterRotuloConservacao,
   obterRotuloOferta,
@@ -9,11 +19,14 @@ import {
   t,
 } from "../lib/i18n.js";
 import {
+  carregarDiretorioLocal,
   carregarRascunho,
   limparCapasLocais,
   limparRascunho,
   listarCapasLocais,
+  removerDiretorioLocal,
   salvarCapaLocal,
+  salvarDiretorioLocal,
   salvarRascunho,
 } from "../lib/idb.js";
 import { comprimirCapaParaWebP, formatarTamanhoArquivo } from "../lib/image-utils.js";
@@ -52,6 +65,9 @@ const estado = {
   slugEditadoManualmente: false,
   capaPendente: null,         // { blob, ext, width, height, size, originalSize, previewUrl }
   caminhoCapaAtual: "",
+  pastaLocal: null,           // { handle, name, updatedAt }
+  githubConfig: null,         // { repo, branch, token, rememberToken }
+  publicando: false,
 };
 
 /* === Utilitários de capas locais (Object URLs sem vazamento de memória) === */
@@ -77,7 +93,7 @@ function limparCapaPendente() {
 }
 
 /* === Confirmação acessível via <dialog> (sem window.confirm) === */
-function pedirConfirmacao({ titulo, texto, rotuloConfirmar = "Confirmar" }) {
+function pedirConfirmacao({ titulo, texto, rotuloConfirmar = "Confirmar", rotuloCancelar = "Cancelar" }) {
   return new Promise((resolve) => {
     const dialog = document.getElementById("modal-confirmacao");
     const tituloEl = document.getElementById("modal-conf-titulo");
@@ -91,6 +107,7 @@ function pedirConfirmacao({ titulo, texto, rotuloConfirmar = "Confirmar" }) {
     tituloEl.textContent = titulo;
     textoEl.textContent = texto;
     btnOk.textContent = rotuloConfirmar;
+    btnCancel.textContent = rotuloCancelar;
 
     let resolvido = false;
     const finalizar = (resultado) => {
@@ -144,6 +161,7 @@ async function persistirEstado({ dirty = true } = {}) {
   estado.dirty = dirty;
   await salvarRascunho(estado.catalogo, { dirty });
   atualizarResumoTopo();
+  atualizarBarraSincronizacao();
   atualizarMetricasExportacao();
   geradorArtes?.sincronizarCatalogo();
 }
@@ -157,6 +175,11 @@ function atualizarResumoTopo() {
   if (indicador) {
     indicador.dataset.dirty = String(estado.dirty);
     indicador.textContent = estado.dirty ? t("studio.statusDirty") : t("studio.statusClean");
+  }
+
+  const btnRestaurar = document.getElementById("btn-restaurar-publicado");
+  if (btnRestaurar) {
+    btnRestaurar.hidden = !estado.dirty;
   }
 
   const contTopo = document.getElementById("resumo-contadores-topo");
@@ -715,39 +738,385 @@ async function salvarPerfil(evento) {
 
   aplicarIdentidadeLoja(estado.catalogo.store);
   await persistirEstado({ dirty: true });
-  mostrarToast("Configurações da loja salvas no rascunho!", "sucesso");
+  preencherSugestaoRepoGitHub();
+  mostrarToast(t("studio.perfilSalvoToast"), "sucesso");
+  abrirModalPublicarAgora();
 }
 
-/* === Aba 3: Exportar, Gravar na Pasta e Importar === */
-function configurarExportacao() {
+/* === Sincronização Local & Remota (Barra fixa + Modal pós-salvamento) === */
+function atualizarUiPastaLocal() {
   const btnPasta = document.getElementById("btn-exportar-pasta");
+  const btnTrocar = document.getElementById("btn-trocar-pasta");
+  const btnDesvincular = document.getElementById("btn-desvincular-pasta");
+  const statusPasta = document.getElementById("status-pasta-vinculada");
   const avisoFs = document.getElementById("aviso-fs-access");
 
-  if (!suportaFileSystemAccess() && btnPasta) {
-    btnPasta.disabled = true;
+  if (!suportaFileSystemAccess()) {
+    if (btnPasta) btnPasta.disabled = true;
+    if (btnTrocar) btnTrocar.hidden = true;
+    if (btnDesvincular) btnDesvincular.hidden = true;
+    if (statusPasta) statusPasta.hidden = true;
     if (avisoFs) {
-      avisoFs.textContent =
-        "Indisponível neste navegador (suportado em Chrome, Edge e Brave). Use o download do pacote .zip ao lado.";
+      avisoFs.textContent = t("studio.avisoFsIndisponivel");
       avisoFs.hidden = false;
+    }
+    return;
+  }
+
+  if (avisoFs) avisoFs.hidden = true;
+
+  if (estado.pastaLocal?.handle) {
+    const nome = estado.pastaLocal.name || estado.pastaLocal.handle.name || "cordel";
+    if (statusPasta) {
+      statusPasta.textContent = t("studio.pastaVinculada", { nome });
+      statusPasta.hidden = false;
+    }
+    if (btnPasta) btnPasta.textContent = t("studio.expAtualizarPasta", { nome });
+    if (btnTrocar) btnTrocar.hidden = false;
+    if (btnDesvincular) btnDesvincular.hidden = false;
+  } else {
+    if (statusPasta) statusPasta.hidden = true;
+    if (btnPasta) btnPasta.textContent = t("studio.expMetodo1Btn");
+    if (btnTrocar) btnTrocar.hidden = true;
+    if (btnDesvincular) btnDesvincular.hidden = true;
+  }
+}
+
+function atualizarBarraSincronizacao() {
+  const barra = document.getElementById("barra-sincronizacao");
+  if (!barra) return;
+
+  barra.hidden = !estado.dirty;
+  if (!estado.dirty) return;
+
+  const btnSyncPasta = document.getElementById("btn-sync-pasta");
+  const btnSyncGh = document.getElementById("btn-sync-github");
+
+  if (btnSyncPasta) {
+    if (suportaFileSystemAccess()) {
+      const nome = estado.pastaLocal?.name || estado.pastaLocal?.handle?.name;
+      btnSyncPasta.textContent = nome
+        ? t("studio.syncBtnPastaVinculada", { nome })
+        : t("studio.syncBtnPastaEscolher");
+      btnSyncPasta.hidden = false;
+      btnSyncPasta.disabled = estado.publicando;
+    } else {
+      btnSyncPasta.hidden = true;
     }
   }
 
-  btnPasta?.addEventListener("click", async () => {
+  if (btnSyncGh) {
+    if (possuiConfigGitHubCompleta(estado.githubConfig)) {
+      const analisado = analisarRepositorioGitHub(estado.githubConfig.repo);
+      btnSyncGh.textContent = t("studio.syncBtnGithub", {
+        repo: analisado ? analisado.fullName : estado.githubConfig.repo,
+      });
+      btnSyncGh.hidden = false;
+      btnSyncGh.disabled = estado.publicando;
+    } else {
+      btnSyncGh.hidden = true;
+    }
+  }
+}
+
+function preencherSugestaoRepoGitHub() {
+  const inputRepo = document.getElementById("gh-repo");
+  if (!inputRepo || inputRepo.value.trim()) return;
+  const sugerido = sugerirRepositorioDeUrl(estado.catalogo?.store?.url);
+  if (sugerido) {
+    inputRepo.value = sugerido;
+    estado.githubConfig = salvarConfigGitHub({
+      ...(estado.githubConfig || carregarConfigGitHub()),
+      repo: sugerido,
+    });
+  }
+}
+
+function preencherFormularioGitHub() {
+  estado.githubConfig = carregarConfigGitHub();
+  const inputRepo = document.getElementById("gh-repo");
+  const inputBranch = document.getElementById("gh-branch");
+  const inputToken = document.getElementById("gh-token");
+  const checkLembrar = document.getElementById("gh-lembrar-token");
+
+  if (inputRepo) inputRepo.value = estado.githubConfig.repo || "";
+  if (inputBranch) inputBranch.value = estado.githubConfig.branch || "main";
+  if (inputToken) inputToken.value = estado.githubConfig.token || "";
+  if (checkLembrar) checkLembrar.checked = Boolean(estado.githubConfig.rememberToken);
+
+  preencherSugestaoRepoGitHub();
+}
+
+function lerESalvarFormularioGitHub() {
+  const repo = document.getElementById("gh-repo")?.value.trim() || "";
+  const branch = document.getElementById("gh-branch")?.value.trim() || "main";
+  const token = document.getElementById("gh-token")?.value.trim() || "";
+  const rememberToken = Boolean(document.getElementById("gh-lembrar-token")?.checked);
+  estado.githubConfig = salvarConfigGitHub({ repo, branch, token, rememberToken });
+  atualizarBarraSincronizacao();
+  return estado.githubConfig;
+}
+
+function definirStatusGitHub(mensagem, tipo = "info") {
+  const el = document.getElementById("status-api-github");
+  if (!el) return;
+  el.textContent = mensagem;
+  el.dataset.tipo = tipo;
+}
+
+async function limparEstadoTemporarioPosPublicacao() {
+  await limparRascunho();
+  await limparCapasLocais();
+  for (const url of estado.objectUrls.values()) URL.revokeObjectURL(url);
+  estado.objectUrls.clear();
+  estado.capasLocais.clear();
+  estado.dirty = false;
+  atualizarResumoTopo();
+  atualizarBarraSincronizacao();
+  atualizarMetricasExportacao();
+  renderizarListaLivros();
+  geradorArtes?.sincronizarCatalogo();
+}
+
+async function oferecerAbrirVitrinePosGravacao(pasta) {
+  const modalPub = document.getElementById("modal-publicar-agora");
+  if (modalPub?.open) modalPub.close();
+
+  const abrirVitrine = await pedirConfirmacao({
+    titulo: t("studio.posGravacaoTitulo", { pasta }),
+    texto: t("studio.posGravacaoTexto"),
+    rotuloConfirmar: t("studio.posGravacaoConfirmar"),
+    rotuloCancelar: t("studio.posGravacaoContinuar"),
+  });
+  if (abrirVitrine) {
+    window.location.href = "./index.html";
+  }
+}
+
+async function executarGravacaoPastaLocal({ forcarSeletor = false } = {}) {
+  if (estado.publicando) return false;
+  estado.publicando = true;
+  atualizarBarraSincronizacao();
+  let pastaGravada = "";
+  try {
+    const resultado = await salvarNaPastaLocal(estado.catalogo, estado.capasLocais, {
+      rootHandle: estado.pastaLocal?.handle || null,
+      forcarSeletor,
+      aoConfirmarPastaNaoRaiz: ({ pasta, verificacao }) =>
+        pedirConfirmacao({
+          titulo: t("studio.confirmarPastaTitulo"),
+          texto: verificacao.pareceSubpastaData
+            ? t("studio.confirmarPastaSubData", { pasta })
+            : t("studio.confirmarPastaNaoRaiz", { pasta }),
+          rotuloConfirmar: t("studio.confirmarPastaBtn"),
+        }),
+    });
+    if (resultado.handle) {
+      estado.pastaLocal = await salvarDiretorioLocal(resultado.handle);
+      atualizarUiPastaLocal();
+    }
+    await limparEstadoTemporarioPosPublicacao();
+    pastaGravada = resultado.pasta || "cordel";
+    const msgRemovidas = resultado.paginasRemovidas
+      ? ` (${resultado.paginasRemovidas} página(s) antiga(s) removida(s))`
+      : "";
+    mostrarToast(
+      t("studio.toastPastaGravada", {
+        pasta: pastaGravada,
+        total: resultado.totalArquivos,
+        removidas: msgRemovidas,
+      }),
+      "sucesso",
+      5000
+    );
+  } catch (erro) {
+    if (erro?.name === "AbortError") return false;
+    mostrarToast(erro.message || "Erro ao gravar na pasta local.", "erro", 5500);
+    return false;
+  } finally {
+    estado.publicando = false;
+    atualizarBarraSincronizacao();
+  }
+
+  await oferecerAbrirVitrinePosGravacao(pastaGravada);
+  return true;
+}
+
+async function executarPublicacaoGitHub({ mensagemPersonalizada = "" } = {}) {
+  if (estado.publicando) return false;
+  const config = lerESalvarFormularioGitHub();
+  if (!possuiConfigGitHubCompleta(config)) {
+    ativarAba("exportar");
+    document.getElementById("card-publicar-github")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    document.getElementById("gh-token")?.focus();
+    mostrarToast(t("studio.ghErroConfigIncompleta"), "aviso", 5000);
+    return false;
+  }
+
+  estado.publicando = true;
+  atualizarBarraSincronizacao();
+  const btnPub = document.getElementById("btn-gh-publicar");
+  if (btnPub) btnPub.disabled = true;
+  definirStatusGitHub(t("studio.ghStatusPublicando"), "info");
+
+  try {
+    const commitMessage =
+      mensagemPersonalizada || document.getElementById("gh-mensagem")?.value.trim() || "";
+    const resultado = await publicarNoGitHub(estado.catalogo, estado.capasLocais, {
+      ...config,
+      commitMessage,
+    });
+    await limparEstadoTemporarioPosPublicacao();
+    const msgSucesso = t("studio.ghStatusSucesso", {
+      sha: resultado.commitShortSha,
+      repo: resultado.repoFullName,
+      branch: resultado.branch,
+      total: resultado.totalArquivos,
+    });
+    definirStatusGitHub(msgSucesso, "sucesso");
+    mostrarToast(msgSucesso, "sucesso", 6000);
+    return true;
+  } catch (erro) {
+    const msgErro = erro?.message || "Erro ao publicar no GitHub.";
+    definirStatusGitHub(msgErro, "erro");
+    mostrarToast(msgErro, "erro", 6000);
+    return false;
+  } finally {
+    estado.publicando = false;
+    if (btnPub) btnPub.disabled = false;
+    atualizarBarraSincronizacao();
+  }
+}
+
+function abrirModalPublicarAgora() {
+  const modal = document.getElementById("modal-publicar-agora");
+  if (!modal) return;
+
+  const btnPasta = document.getElementById("btn-modal-pub-pasta");
+  const btnGh = document.getElementById("btn-modal-pub-github");
+
+  if (btnPasta) {
+    if (suportaFileSystemAccess()) {
+      const nome = estado.pastaLocal?.name || estado.pastaLocal?.handle?.name;
+      btnPasta.textContent = nome
+        ? t("studio.modalPubPastaVinculada", { nome })
+        : t("studio.modalPubPastaEscolher");
+      btnPasta.hidden = false;
+    } else {
+      btnPasta.hidden = true;
+    }
+  }
+
+  if (btnGh) {
+    if (possuiConfigGitHubCompleta(estado.githubConfig)) {
+      const analisado = analisarRepositorioGitHub(estado.githubConfig.repo);
+      btnGh.textContent = t("studio.modalPubGithubConectado", {
+        repo: analisado ? analisado.fullName : estado.githubConfig.repo,
+      });
+      btnGh.classList.remove("btn-secundario");
+      btnGh.classList.add("btn-primario");
+    } else {
+      btnGh.textContent = t("studio.modalPubGithubConfigurar");
+      btnGh.classList.remove("btn-primario");
+      btnGh.classList.add("btn-secundario");
+    }
+  }
+
+  modal.showModal();
+}
+
+/* === Aba 3: Exportar, Gravar na Pasta, GitHub e Importar === */
+function configurarExportacao() {
+  const btnPasta = document.getElementById("btn-exportar-pasta");
+  const btnTrocarPasta = document.getElementById("btn-trocar-pasta");
+  const btnDesvincularPasta = document.getElementById("btn-desvincular-pasta");
+
+  atualizarUiPastaLocal();
+
+  btnPasta?.addEventListener("click", () => executarGravacaoPastaLocal({ forcarSeletor: false }));
+  btnTrocarPasta?.addEventListener("click", () => executarGravacaoPastaLocal({ forcarSeletor: true }));
+  btnDesvincularPasta?.addEventListener("click", async () => {
+    await removerDiretorioLocal();
+    estado.pastaLocal = null;
+    atualizarUiPastaLocal();
+    atualizarBarraSincronizacao();
+    mostrarToast(t("studio.toastPastaDesvinculada"), "info");
+  });
+
+  // Barra fixa de sincronização
+  document.getElementById("btn-sync-pasta")?.addEventListener("click", () =>
+    executarGravacaoPastaLocal({ forcarSeletor: false })
+  );
+  document.getElementById("btn-sync-github")?.addEventListener("click", () => executarPublicacaoGitHub());
+  document.getElementById("btn-sync-opcoes")?.addEventListener("click", () => ativarAba("exportar"));
+
+  // Modal pós-salvamento de perfil
+  const modalPub = document.getElementById("modal-publicar-agora");
+  configurarFecharDialogBackdrop(modalPub);
+  document.getElementById("btn-fechar-modal-pub")?.addEventListener("click", () => modalPub?.close());
+  document.getElementById("btn-modal-pub-depois")?.addEventListener("click", () => modalPub?.close());
+  document.getElementById("btn-modal-pub-pasta")?.addEventListener("click", async () => {
+    const ok = await executarGravacaoPastaLocal({ forcarSeletor: false });
+    if (ok) modalPub?.close();
+  });
+  document.getElementById("btn-modal-pub-github")?.addEventListener("click", async () => {
+    if (!possuiConfigGitHubCompleta(estado.githubConfig)) {
+      modalPub?.close();
+      ativarAba("exportar");
+      document.getElementById("card-publicar-github")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      document.getElementById("gh-token")?.focus();
+      return;
+    }
+    const ok = await executarPublicacaoGitHub();
+    if (ok) modalPub?.close();
+  });
+  document.getElementById("btn-modal-pub-zip")?.addEventListener("click", async () => {
     try {
-      const resultado = await salvarNaPastaLocal(estado.catalogo, estado.capasLocais);
+      const resultado = await exportarPacoteZip(estado.catalogo, estado.capasLocais);
       await persistirEstado({ dirty: false });
-      const msgRemovidas = resultado.paginasRemovidas
-        ? ` (${resultado.paginasRemovidas} página(s) antiga(s) removida(s))`
-        : "";
+      modalPub?.close();
       mostrarToast(
-        `Gravado na pasta "${resultado.pasta}": ${resultado.totalArquivos} arquivos atualizados${msgRemovidas}.`,
+        `Pacote ${resultado.nomeArquivo} baixado (${resultado.paginasLivros} páginas + feed.xml + ${resultado.capasNovas} capa(s) nova(s)).`,
         "sucesso",
         5000
       );
     } catch (erro) {
-      if (erro?.name === "AbortError") return;
-      mostrarToast(erro.message || "Erro ao gravar na pasta local.", "erro");
+      mostrarToast(erro.message || "Erro ao gerar o pacote .zip.", "erro");
     }
+  });
+
+  // Publicação direta no GitHub
+  for (const id of ["gh-repo", "gh-branch", "gh-token", "gh-lembrar-token"]) {
+    document.getElementById(id)?.addEventListener("change", lerESalvarFormularioGitHub);
+  }
+
+  document.getElementById("btn-gh-testar")?.addEventListener("click", async () => {
+    const config = lerESalvarFormularioGitHub();
+    definirStatusGitHub(t("studio.ghStatusTestando"), "info");
+    try {
+      const res = await testarConexaoGitHub(config);
+      const msg = t("studio.ghStatusConectado", { repo: res.repoFullName, branch: res.branch });
+      definirStatusGitHub(msg, "sucesso");
+      mostrarToast(msg, "sucesso");
+    } catch (erro) {
+      const msg = erro?.message || "Não foi possível conectar ao GitHub.";
+      definirStatusGitHub(msg, "erro");
+      mostrarToast(msg, "erro", 5500);
+    }
+  });
+
+  document.getElementById("btn-gh-publicar")?.addEventListener("click", () => executarPublicacaoGitHub());
+
+  document.getElementById("btn-gh-limpar-token")?.addEventListener("click", () => {
+    limparTokenGitHub();
+    const inputToken = document.getElementById("gh-token");
+    const checkLembrar = document.getElementById("gh-lembrar-token");
+    if (inputToken) inputToken.value = "";
+    if (checkLembrar) checkLembrar.checked = false;
+    estado.githubConfig = carregarConfigGitHub();
+    atualizarBarraSincronizacao();
+    definirStatusGitHub(t("studio.ghStatusTokenLimpo"), "info");
+    mostrarToast(t("studio.ghStatusTokenLimpo"), "info");
   });
 
   document.getElementById("btn-exportar-zip")?.addEventListener("click", async () => {
@@ -941,37 +1310,69 @@ async function iniciar() {
     atualizarTitulo();
     if (!estado.catalogo) return;
     atualizarResumoTopo();
+    atualizarUiPastaLocal();
+    atualizarBarraSincronizacao();
     renderizarListaLivros();
     renderizarListaFollowing();
   });
 
   try {
-    // 1. Carrega capas locais salvas em IndexedDB
-    const capasSalvas = await listarCapasLocais();
+    // 1. Carrega capas locais e diretório local vinculado do IndexedDB
+    const [capasSalvas, dirSalvo] = await Promise.all([
+      listarCapasLocais(),
+      carregarDiretorioLocal(),
+    ]);
     for (const reg of capasSalvas) {
       estado.capasLocais.set(reg.path, reg);
       if (reg.blob) registrarObjectUrl(reg.path, reg.blob);
     }
+    estado.pastaLocal = dirSalvo;
 
-    // 2. Carrega rascunho do IndexedDB ou inicializa a partir de data/catalog.json
-    const rascunho = await carregarRascunho();
-    if (rascunho?.catalog) {
-      estado.catalogo = normalizarCatalogo(rascunho.catalog);
-      estado.dirty = Boolean(rascunho.dirty);
+    // 2. Carrega sempre o data/catalog.json publicado e só restaura o rascunho do IndexedDB
+    // se houver alterações pendentes que realmente diferem do publicado.
+    const [publicado, rascunho] = await Promise.all([
+      carregarCatalogo("./", { forcarRecarga: true }),
+      carregarRascunho(),
+    ]);
+    const publicadoNormalizado = normalizarCatalogo(publicado);
+
+    if (rascunho?.catalog && rascunho.dirty) {
+      const rascunhoNormalizado = normalizarCatalogo(rascunho.catalog);
+      const igualAoPublicado =
+        estado.capasLocais.size === 0 &&
+        JSON.stringify(rascunhoNormalizado) === JSON.stringify(publicadoNormalizado);
+
+      if (igualAoPublicado) {
+        estado.catalogo = publicadoNormalizado;
+        estado.dirty = false;
+        await limparRascunho();
+      } else {
+        estado.catalogo = rascunhoNormalizado;
+        estado.dirty = true;
+      }
     } else {
-      const publicado = await carregarCatalogo("./");
-      estado.catalogo = normalizarCatalogo(publicado);
-      await salvarRascunho(estado.catalogo, { dirty: false });
+      estado.catalogo = publicadoNormalizado;
       estado.dirty = false;
+      if (rascunho) await limparRascunho();
     }
 
     inicializarIdioma(estado.catalogo.store.language);
     atualizarTitulo();
     aplicarIdentidadeLoja(estado.catalogo.store);
+    preencherFormularioGitHub();
+    atualizarUiPastaLocal();
     atualizarResumoTopo();
+    atualizarBarraSincronizacao();
     atualizarMetricasExportacao();
     preencherFormularioPerfil();
     renderizarListaLivros();
+
+    if (window.location.hash === "#exportar" || window.location.hash === "#github") {
+      ativarAba("exportar");
+      if (window.location.hash === "#github") {
+        document.getElementById("card-publicar-github")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
 
     geradorArtes = inicializarGeradorArtes({
       obterCatalogo: () => estado.catalogo,
