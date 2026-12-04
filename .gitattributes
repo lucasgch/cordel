@@ -1,0 +1,6 @@
+# Protege os dados pessoais da estante contra sobrescrita acidental em merges com o repositório upstream
+data/catalog.json merge=ours
+capas/** merge=ours
+livros/** merge=ours
+feed.xml merge=ours
+assets/hero.jpg merge=ours

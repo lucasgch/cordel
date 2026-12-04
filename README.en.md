@@ -57,7 +57,8 @@ python3 -m http.server 8000
 1. Open `http://localhost:8000/studio.html` and click **`PT`** in the top navigation bar to switch to **`EN`** (or set **Default store language → English** and **Default currency → USD/EUR/GBP** under **Profile & Fediverse**).
 2. Add your books (using ISBN lookup + drag-and-drop cover photos), customize your Fediverse handle (`@you@instance.tld`), and generate Posts/Stories artwork.
 3. Under **Export & Publish**, save directly to your local folder (or unzip the `.zip` into the repo root) and push to **GitHub Pages** (`.github/workflows/pages.yml` included), **Codeberg Pages**, **Cloudflare Pages**, or **Neocities**.
-4. *(Optional CLI sync)* If you prefer editing `data/catalog.json` in a text editor, run `node scripts/sync-static.mjs` (zero dependencies) to regenerate `livros/*.html` and `feed.xml`.
+4. *(Optional CLI sync)* If you prefer editing `data/catalog.json` in a text editor, run `node scripts/sync-static.mjs` (Node 22+, zero dependencies) to regenerate `livros/*.html` and `feed.xml`.
+5. *(Safe updates)* Whenever a new Cordel version is released, update the engine without touching your `data/catalog.json`, `capas/`, or custom `assets/hero.jpg` either in **1 click on GitHub** (**Actions → Atualizar motor do Cordel → Run workflow**) or locally via **`node scripts/update-cordel.mjs`** (supports `--ref` and `--dry-run`).
 
 ---
 
