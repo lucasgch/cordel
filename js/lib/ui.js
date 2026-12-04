@@ -118,7 +118,7 @@ export function aplicarIdentidadeLoja(store) {
   }
 
   const mostrarStudioNav = store.showStudioNav !== false;
-  document.querySelectorAll('.site-nav a[href$="studio.html"]').forEach((link) => {
+  document.querySelectorAll('.site-nav a[href$="studio.html"], .footer-links a[href$="studio.html"]').forEach((link) => {
     if (link.getAttribute("aria-current") === "page") return;
     const item = link.closest("li") || link;
     item.hidden = !mostrarStudioNav;
