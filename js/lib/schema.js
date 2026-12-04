@@ -120,6 +120,7 @@ export function normalizarCatalogo(dados) {
       currency: ["BRL", "USD", "EUR", "GBP"].includes(String(storeRaw.currency || "").toUpperCase())
         ? String(storeRaw.currency).toUpperCase()
         : "BRL",
+      showStudioNav: storeRaw.showStudioNav !== false,
     },
     following: Array.isArray(dados?.following) ? dados.following.map(String).filter(Boolean) : [],
     items: itensBrutos.map((item, idx) => normalizarItem(item, idx)),

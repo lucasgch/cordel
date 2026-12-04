@@ -668,6 +668,8 @@ function preencherFormularioPerfil() {
   if (selIdioma) selIdioma.value = store.language || "pt-BR";
   const selMoeda = document.getElementById("perfil-moeda");
   if (selMoeda) selMoeda.value = store.currency || "BRL";
+  const checkStudioNav = document.getElementById("perfil-mostrar-studio-nav");
+  if (checkStudioNav) checkStudioNav.checked = store.showStudioNav !== false;
   atualizarPreviewHandle();
   renderizarListaFollowing();
 }
@@ -734,6 +736,7 @@ async function salvarPerfil(evento) {
     theme: document.getElementById("perfil-tema").value === "escuro" ? "escuro" : "claro",
     language: document.getElementById("perfil-idioma")?.value === "en" ? "en" : "pt-BR",
     currency: document.getElementById("perfil-moeda")?.value || "BRL",
+    showStudioNav: document.getElementById("perfil-mostrar-studio-nav")?.checked !== false,
   };
 
   aplicarIdentidadeLoja(estado.catalogo.store);

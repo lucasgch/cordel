@@ -132,7 +132,7 @@ export function gerarHtmlPaginaLivro(item, store) {
       <ul>
         <li><a href="../index.html" data-i18n="nav.vitrine">${escaparHtml(t("nav.vitrine", {}, lang))}</a></li>
         <li><a href="../comunidade.html" data-i18n="nav.comunidade">${escaparHtml(t("nav.comunidade", {}, lang))}</a></li>
-        <li><a href="../studio.html" data-i18n="nav.studio">${escaparHtml(t("nav.studio", {}, lang))}</a></li>
+        <li${store.showStudioNav === false ? " hidden" : ""}><a href="../studio.html" data-i18n="nav.studio">${escaparHtml(t("nav.studio", {}, lang))}</a></li>
         <li><a href="../feed.xml" data-i18n="nav.rss">RSS</a></li>
         <li><button type="button" id="btn-idioma" class="btn-idioma" aria-label="${escaparHtml(t("nav.idiomaAria", {}, lang))}">${escaparHtml(t("nav.idiomaLabel", {}, lang))}</button></li>
         <li><button type="button" id="btn-tema" class="btn-tema" aria-label="${escaparHtml(t("nav.temaEscuro", {}, lang))}">🌙</button></li>

@@ -116,6 +116,13 @@ export function aplicarIdentidadeLoja(store) {
     linkRelMe.href = urlFedi;
     document.head.appendChild(linkRelMe);
   }
+
+  const mostrarStudioNav = store.showStudioNav !== false;
+  document.querySelectorAll('.site-nav a[href$="studio.html"]').forEach((link) => {
+    if (link.getAttribute("aria-current") === "page") return;
+    const item = link.closest("li") || link;
+    item.hidden = !mostrarStudioNav;
+  });
 }
 
 export function configurarFecharDialogBackdrop(dialog) {
