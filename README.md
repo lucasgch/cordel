@@ -6,6 +6,9 @@
 
 **Cordel** é um projeto open source **zero-build** (HTML5 semântico, CSS3 modular e JavaScript ES Modules puro — zero `node_modules` e zero etapa obrigatória de compilação). Qualquer pessoa pode clonar o repositório, cadastrar seus livros no navegador, gerar artes prontas para posts e stories com **Alt Text acessível**, exportar o pacote estático completo e conectar sua estante a outras pessoas e coletivos no **Fediverso** (Mastodon, Pleroma, Akkoma, GoToSocial, Misskey, Pixelfed).
 
+> [!NOTE]
+> **Origem do projeto:** Este projeto nasceu a partir das atividades práticas da disciplina de **Front-End 1** do curso de **Análise e Desenvolvimento de Sistemas (ADS)** do **IFSC (Instituto Federal de Santa Catarina)**, evoluindo a partir do repositório original [`lucasgch/lucas_frontend1_26.2`](https://github.com/lucasgch/lucas_frontend1_26.2) (concebido inicialmente como um *fork*).
+
 ---
 
 ## Principais Recursos

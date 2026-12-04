@@ -6,6 +6,9 @@
 
 **Cordel** is a **zero-build** open-source project (semantic HTML5, modular CSS3, and native ES Modules — zero `node_modules` and no mandatory build step). Clone the repository, manage your books locally in the browser, generate high-res social posts & stories with **accessible Alt Text**, export a complete static bundle, and connect your shelf to friends and collectives across the **Fediverse** (Mastodon, Pleroma, Akkoma, GoToSocial, Misskey, Pixelfed).
 
+> [!NOTE]
+> **Project origin:** This project grew out of hands-on coursework for the **Front-End 1** class in the **Systems Analysis and Development (ADS)** program at **IFSC (Federal Institute of Santa Catarina, Brazil)**, evolving from the original repository [`lucasgch/lucas_frontend1_26.2`](https://github.com/lucasgch/lucas_frontend1_26.2) (originally conceived as a fork).
+
 ---
 
 ## Key Features
