@@ -212,7 +212,7 @@ summary:focus-visible {
 
 .btn-primario {
   background-color: var(--accent);
-  color: #ffffff;
+  color: var(--accent-fg);
 }
 
 .btn-primario:hover:not(:disabled) {
