@@ -51,14 +51,16 @@ export function obterUrlsExtrasVisitante() {
   try {
     const bruto = localStorage.getItem(CHAVE_SEGUIDAS_LOCAL);
     const lista = bruto ? JSON.parse(bruto) : [];
-    return Array.isArray(lista) ? lista.map(String).filter(Boolean) : [];
+    return Array.isArray(lista)
+      ? [...new Set(lista.map((u) => normalizarUrlCatalogo(u)).filter(Boolean))]
+      : [];
   } catch {
     return [];
   }
 }
 
 export function salvarUrlsExtrasVisitante(urls) {
-  const unicas = [...new Set(urls.map((u) => String(u).trim()).filter(Boolean))];
+  const unicas = [...new Set(urls.map((u) => normalizarUrlCatalogo(u)).filter(Boolean))];
   try {
     localStorage.setItem(CHAVE_SEGUIDAS_LOCAL, JSON.stringify(unicas));
   } catch {
@@ -100,11 +102,25 @@ export function normalizarUrlCatalogo(entrada = "") {
  * Busca e normaliza uma estante remota (ou local de demonstração) com timeout seguro.
  */
 export async function carregarEstanteRemota(catalogUrl, { origem = "seguida", timeoutMs = 8000 } = {}) {
+  const urlSegura = normalizarUrlCatalogo(catalogUrl);
+  if (!urlSegura) {
+    return {
+      ok: false,
+      catalogUrl: String(catalogUrl || ""),
+      baseUrl: "",
+      origem,
+      store: null,
+      following: [],
+      items: [],
+      erro: "URL de estante inválida.",
+    };
+  }
+
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
-    const resposta = await fetch(catalogUrl, {
+    const resposta = await fetch(urlSegura, {
       cache: "no-cache",
       signal: controller.signal,
       headers: { Accept: "application/json" },
@@ -114,7 +130,7 @@ export async function carregarEstanteRemota(catalogUrl, { origem = "seguida", ti
     }
     const bruto = await resposta.json();
     const catalogo = normalizarCatalogo(bruto);
-    const baseUrl = deduzirBaseUrlDeCatalogo(catalogUrl, catalogo.store.url);
+    const baseUrl = deduzirBaseUrlDeCatalogo(urlSegura, catalogo.store.url);
 
     // Enriquecemos cada item com URLs absolutas resolvidas contra a estante de origem
     const items = catalogo.items.map((item) => ({
@@ -122,14 +138,14 @@ export async function carregarEstanteRemota(catalogUrl, { origem = "seguida", ti
       resolvedImage: resolverRecursoRemoto(item.image, baseUrl),
       remoteUrl: resolverRecursoRemoto(`./livros/${item.slug}.html`, baseUrl),
       sourceStore: catalogo.store,
-      sourceCatalogUrl: catalogUrl,
+      sourceCatalogUrl: urlSegura,
       sourceBaseUrl: baseUrl,
       sourceOrigin: origem,
     }));
 
     return {
       ok: true,
-      catalogUrl,
+      catalogUrl: urlSegura,
       baseUrl,
       origem,
       store: catalogo.store,
@@ -144,7 +160,7 @@ export async function carregarEstanteRemota(catalogUrl, { origem = "seguida", ti
         : erro?.message || "Estante indisponível ou bloqueada por CORS.";
     return {
       ok: false,
-      catalogUrl,
+      catalogUrl: urlSegura,
       baseUrl: "",
       origem,
       store: null,
@@ -170,7 +186,7 @@ export async function carregarRedeBookring({
   const vistas = new Set();
 
   const registrar = (url, origem) => {
-    const chave = String(url || "").trim();
+    const chave = normalizarUrlCatalogo(url);
     if (!chave || vistas.has(chave)) return;
     vistas.add(chave);
     entradas.push({ url: chave, origem });
@@ -214,7 +230,7 @@ export async function carregarRedeBookring({
 
   estantes.push(...resultadosRemotos);
 
-  // Descoberta transitiva (webring): coleta URLs indicadas nas listas `following` das estantes seguidas
+  // Descoberta transitiva (webring): coleta apenas URLs externas indicadas nas listas `following` das estantes seguidas
   const descobertas = [];
   const urlsJaConhecidas = new Set(vistas);
   if (catalogoLocal?.store?.url) {
@@ -224,10 +240,11 @@ export async function carregarRedeBookring({
   for (const estante of resultadosRemotos) {
     if (!estante.ok) continue;
     for (const urlIndicada of estante.following) {
-      if (!urlIndicada || urlsJaConhecidas.has(urlIndicada)) continue;
-      urlsJaConhecidas.add(urlIndicada);
+      const urlExternaSegura = sanitizarUrlExterna(urlIndicada, { permitirHttpLocal: true });
+      if (!urlExternaSegura || urlsJaConhecidas.has(urlExternaSegura)) continue;
+      urlsJaConhecidas.add(urlExternaSegura);
       descobertas.push({
-        url: urlIndicada,
+        url: urlExternaSegura,
         recomendadaPor: estante.store?.name || estante.catalogUrl,
       });
     }

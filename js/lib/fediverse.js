@@ -16,7 +16,7 @@ export function analisarHandleFediverso(handle = "") {
   }
   const [usuario, instancia] = partes;
   const instanciaValida = normalizarDominioInstancia(instancia);
-  if (!/^[a-zA-Z0-9._-]+$/.test(usuario) || !instanciaValida) {
+  if (!/^(?!\.+$)[a-zA-Z0-9._-]+$/.test(usuario) || !instanciaValida) {
     return null;
   }
   return {

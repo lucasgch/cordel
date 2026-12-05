@@ -6,7 +6,12 @@ import {
   obterRotuloStatus,
   t,
 } from "./i18n.js";
-import { formatarLocalizacao, sanitizarUrlExterna } from "./schema.js";
+import {
+  formatarLocalizacao,
+  gerarSlug,
+  sanitizarCaminhoRelativoSeguro,
+  sanitizarUrlExterna,
+} from "./schema.js";
 import { escaparHtml, formatarResumoOferta, resolverUrlAbsoluta } from "./utils.js";
 
 /**
@@ -17,10 +22,17 @@ import { escaparHtml, formatarResumoOferta, resolverUrlAbsoluta } from "./utils.
 
 export function gerarHtmlPaginaLivro(item, store) {
   const lang = store.language === "en" ? "en" : "pt-BR";
-  const baseUrl = store.url || "";
-  const urlPagina = resolverUrlAbsoluta(`./livros/${item.slug}.html`, baseUrl);
-  const urlImagemAbs = resolverUrlAbsoluta(item.image, baseUrl);
-  const urlImagemRel = `../${item.image.replace(/^\.\//, "")}`;
+  const slugSeguro = gerarSlug(item.slug || item.title);
+  const baseUrl = sanitizarUrlExterna(store.url, { permitirHttpLocal: true }).replace(/\/+$/, "");
+  const imagemSegura =
+    sanitizarCaminhoRelativoSeguro(item.image, ["capas/", "assets/"]) ||
+    sanitizarUrlExterna(item.image, { permitirHttpLocal: true }) ||
+    "./assets/hero.jpg";
+  const urlPagina = resolverUrlAbsoluta(`./livros/${slugSeguro}.html`, baseUrl);
+  const urlImagemAbs = resolverUrlAbsoluta(imagemSegura, baseUrl);
+  const urlImagemRel = /^https?:\/\//i.test(imagemSegura)
+    ? imagemSegura
+    : `../${imagemSegura.replace(/^\.\//, "")}`;
   const autor = item.details?.author || "";
   const resumoOferta = formatarResumoOferta(item, lang);
   const tituloCompleto = `${item.title}${autor ? ` — ${autor}` : ""} | ${store.name}`;
@@ -119,7 +131,7 @@ export function gerarHtmlPaginaLivro(item, store) {
   <link rel="stylesheet" href="../css/vitrine.css">
   <link rel="stylesheet" href="../css/livro.css">
 </head>
-<body data-base-prefix="../" data-book-slug="${escaparHtml(item.slug)}">
+<body data-base-prefix="../" data-book-slug="${escaparHtml(slugSeguro)}">
   <header class="container site-header">
     <a href="../index.html" class="site-logo">
       <img src="../assets/favicon.svg" alt="" width="30" height="30">
@@ -292,15 +304,26 @@ export function gerarHtmlPaginaLivro(item, store) {
 export function gerarFeedAtom(catalogo) {
   const { store, items } = catalogo;
   const lang = store.language === "en" ? "en" : "pt-BR";
-  const baseUrl = store.url || "https://example.org";
+  const baseUrl =
+    sanitizarUrlExterna(store.url, { permitirHttpLocal: true }).replace(/\/+$/, "") ||
+    "https://example.org";
+  const authorUri =
+    sanitizarUrlExterna(
+      store.contacts?.fediverse || resolverUrlPerfilFediverso(store.fediverse)
+    ) || baseUrl;
   const atualizadoEm =
     items.reduce((maior, item) => (item.createdAt > maior ? item.createdAt : maior), "") ||
     new Date().toISOString();
 
   const entries = items
     .map((item) => {
-      const urlItem = resolverUrlAbsoluta(`./livros/${item.slug}.html`, baseUrl);
-      const urlImg = resolverUrlAbsoluta(item.image, baseUrl);
+      const slugSeguro = gerarSlug(item.slug || item.title);
+      const imagemSegura =
+        sanitizarCaminhoRelativoSeguro(item.image, ["capas/", "assets/"]) ||
+        sanitizarUrlExterna(item.image, { permitirHttpLocal: true }) ||
+        "./assets/hero.jpg";
+      const urlItem = resolverUrlAbsoluta(`./livros/${slugSeguro}.html`, baseUrl);
+      const urlImg = resolverUrlAbsoluta(imagemSegura, baseUrl);
       const oferta = formatarResumoOferta(item, lang);
       const autor = item.details?.author ? ` — ${item.details.author}` : "";
       const resumo = `${oferta} (${obterRotuloConservacao(item.condition, lang)}). ${item.curatorNote || item.description}`;
@@ -341,7 +364,7 @@ ${categoriasXml}
   <updated>${escaparHtml(atualizadoEm)}</updated>
   <author>
     <name>${escaparHtml(store.curator)}</name>
-    <uri>${escaparHtml(store.contacts?.fediverse || resolverUrlPerfilFediverso(store.fediverse) || baseUrl)}</uri>
+    <uri>${escaparHtml(authorUri)}</uri>
   </author>
   <generator>Cordel Static Generator v1.0</generator>
 ${entries}

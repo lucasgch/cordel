@@ -87,7 +87,11 @@ export function sanitizarCaminhoRelativoSeguro(
 
   const prefixos = Array.isArray(prefixosPermitidos)
     ? prefixosPermitidos
-        .map((p) => String(p || "").replace(/^\.\//, "").replace(/^\/+/, ""))
+        .map((p) => {
+          const limpo = String(p || "").replace(/^\.\//, "").replace(/^\/+/, "");
+          if (!limpo) return "";
+          return limpo.endsWith("/") ? limpo : `${limpo}/`;
+        })
         .filter(Boolean)
     : [];
   const prefixoValido = prefixos.find((prefixo) =>
@@ -108,6 +112,7 @@ export function sanitizarCaminhoRelativoSeguro(
       !decodificado ||
       decodificado === "." ||
       decodificado === ".." ||
+      decodificado.includes("%") ||
       /[/\\]/.test(decodificado) ||
       /[\u0000-\u001f\u007f]/.test(decodificado)
     ) {

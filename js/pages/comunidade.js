@@ -339,7 +339,9 @@ function criarCardFederado(item) {
   }
 
   const img = document.createElement("img");
-  img.src = item.resolvedImage;
+  img.src =
+    sanitizarUrlExterna(item.resolvedImage, { permitirHttpLocal: true }) ||
+    "./assets/hero.jpg";
   img.alt = item.alt || item.title;
   img.loading = "lazy";
   linkCapa.appendChild(img);

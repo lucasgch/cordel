@@ -106,17 +106,29 @@ export function aplicarIdentidadeLoja(store) {
     store.contacts?.fediverse || resolverUrlPerfilFediverso(store.fediverse)
   );
   const linkFediRodape = document.getElementById("rodape-link-fediverso");
-  if (linkFediRodape && urlFedi) {
-    linkFediRodape.href = urlFedi;
-    linkFediRodape.textContent = store.fediverse || "Perfil no Fediverso";
-    linkFediRodape.hidden = false;
+  if (linkFediRodape) {
+    if (urlFedi) {
+      linkFediRodape.href = urlFedi;
+      linkFediRodape.textContent = store.fediverse || "Perfil no Fediverso";
+      linkFediRodape.hidden = false;
+    } else {
+      linkFediRodape.removeAttribute("href");
+      linkFediRodape.hidden = true;
+    }
   }
 
-  if (urlFedi && !document.querySelector('link[rel="me"]')) {
-    const linkRelMe = document.createElement("link");
-    linkRelMe.rel = "me";
-    linkRelMe.href = urlFedi;
-    document.head.appendChild(linkRelMe);
+  const linkRelMeExistente = document.querySelector('link[rel="me"]');
+  if (urlFedi) {
+    if (linkRelMeExistente) {
+      linkRelMeExistente.href = urlFedi;
+    } else {
+      const linkRelMe = document.createElement("link");
+      linkRelMe.rel = "me";
+      linkRelMe.href = urlFedi;
+      document.head.appendChild(linkRelMe);
+    }
+  } else if (linkRelMeExistente) {
+    linkRelMeExistente.remove();
   }
 
   const mostrarStudioNav = store.showStudioNav !== false;

@@ -36,6 +36,8 @@ import {
   gerarSlug,
   normalizarCatalogo,
   normalizarItem,
+  sanitizarEmail,
+  sanitizarUrlExterna,
 } from "../lib/schema.js";
 import {
   exportarCatalogoJson,
@@ -714,6 +716,27 @@ async function salvarPerfil(evento) {
   const analisado = handleBruto ? analisarHandleFediverso(handleBruto) : null;
   if (handleBruto && !analisado) {
     mostrarToast("Verifique o formato do handle do Fediverso (@usuario@instancia.tld).", "aviso");
+    document.getElementById("perfil-fediverso")?.focus();
+    return;
+  }
+
+  const inputUrl = document.getElementById("perfil-url");
+  const urlBruta = inputUrl.value.trim();
+  const urlSegura = urlBruta
+    ? sanitizarUrlExterna(urlBruta, { permitirHttpLocal: true }).replace(/\/+$/, "")
+    : "";
+  if (urlBruta && !urlSegura) {
+    mostrarToast("Informe uma URL pública válida começando com https:// (sem credenciais embutidas).", "aviso");
+    inputUrl?.focus();
+    return;
+  }
+
+  const inputEmail = document.getElementById("perfil-email");
+  const emailBruto = inputEmail.value.trim();
+  const emailSeguro = emailBruto ? sanitizarEmail(emailBruto) : "";
+  if (emailBruto && !emailSeguro) {
+    mostrarToast("Informe um endereço de e-mail válido.", "aviso");
+    inputEmail?.focus();
     return;
   }
 
@@ -727,10 +750,10 @@ async function salvarPerfil(evento) {
       country: document.getElementById("perfil-pais").value.trim() || "BR",
     },
     fediverse: analisado ? analisado.handle : "",
-    url: document.getElementById("perfil-url").value.trim().replace(/\/+$/, ""),
+    url: urlSegura,
     contacts: {
       fediverse: analisado ? analisado.url : "",
-      email: document.getElementById("perfil-email").value.trim(),
+      email: emailSeguro,
       matrix: document.getElementById("perfil-matrix").value.trim(),
     },
     theme: document.getElementById("perfil-tema").value === "escuro" ? "escuro" : "claro",
@@ -1249,9 +1272,10 @@ function configurarEventos() {
 
   document.getElementById("btn-adicionar-following")?.addEventListener("click", async () => {
     const input = document.getElementById("input-nova-loja-rede");
-    const valor = input?.value.trim() || "";
-    if (!valor || !/^https?:\/\/.+/i.test(valor)) {
-      mostrarToast("Informe uma URL completa começando com https:// (ex.: .../data/catalog.json).", "aviso");
+    const valorBruto = input?.value.trim() || "";
+    const valor = sanitizarUrlExterna(valorBruto, { permitirHttpLocal: true });
+    if (!valor) {
+      mostrarToast("Informe uma URL completa e segura começando com https:// (ex.: .../data/catalog.json).", "aviso");
       input?.focus();
       return;
     }
