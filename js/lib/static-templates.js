@@ -169,7 +169,7 @@ export function gerarHtmlPaginaLivro(item, store) {
     <!-- Microformats2 (h-entry) for Bridgy Fed / IndieWeb -->
     <article id="ficha-livro" class="ficha-livro h-entry">
       <div class="ficha-capa-box">
-        <img id="livro-capa" class="u-photo" src="${escaparHtml(urlImagemRel)}" alt="${escaparHtml(item.alt || item.title)}">
+        <img id="livro-capa" class="u-photo" src="${escaparHtml(urlImagemRel)}" alt="${escaparHtml(item.alt || item.title)}" decoding="async">
       </div>
 
       <div class="ficha-conteudo">
