@@ -511,9 +511,33 @@ async function recarregarRede() {
   renderizarLivrosRede();
 }
 
+function atualizarBadgeFiltrosRede() {
+  const badge = document.getElementById("badge-rede-filtros-ativos");
+  if (!badge) return;
+
+  let ativos = 0;
+  if (estado.filtroEstante) ativos += 1;
+  if (estado.filtroCidade) ativos += 1;
+  if (estado.filtroModalidade) ativos += 1;
+  if (estado.filtroCategoria) ativos += 1;
+  if (!estado.apenasDisponiveis) ativos += 1;
+  if (!estado.incluirPropria) ativos += 1;
+
+  badge.textContent = String(ativos);
+  badge.hidden = ativos === 0;
+}
+
 function configurarEventos() {
   const modal = document.getElementById("modal-rede-fedi");
   configurarFecharDialogBackdrop(modal);
+
+  const painelFiltros = document.getElementById("rede-painel-filtros");
+  const btnToggleFiltros = document.getElementById("btn-rede-toggle-filtros");
+  btnToggleFiltros?.addEventListener("click", () => {
+    if (!painelFiltros) return;
+    const aberto = painelFiltros.classList.toggle("filtros-abertos");
+    btnToggleFiltros.setAttribute("aria-expanded", String(aberto));
+  });
 
   document.getElementById("btn-fechar-modal-rede")?.addEventListener("click", () => modal?.close());
 
@@ -586,36 +610,44 @@ function configurarEventos() {
   );
   document.getElementById("rede-filtro-estante")?.addEventListener("change", (e) => {
     estado.filtroEstante = e.target.value;
+    atualizarBadgeFiltrosRede();
     renderizarLivrosRede();
   });
   document.getElementById("rede-filtro-cidade")?.addEventListener("change", (e) => {
     estado.filtroCidade = e.target.value;
+    atualizarBadgeFiltrosRede();
     renderizarLivrosRede();
   });
   document.getElementById("rede-filtro-modalidade")?.addEventListener("change", (e) => {
     estado.filtroModalidade = e.target.value;
+    atualizarBadgeFiltrosRede();
     renderizarLivrosRede();
   });
   document.getElementById("rede-filtro-categoria")?.addEventListener("change", (e) => {
     estado.filtroCategoria = e.target.value;
+    atualizarBadgeFiltrosRede();
     renderizarLivrosRede();
   });
   document.getElementById("rede-apenas-disponiveis")?.addEventListener("change", (e) => {
     estado.apenasDisponiveis = e.target.checked;
+    atualizarBadgeFiltrosRede();
     renderizarLivrosRede();
   });
   document.getElementById("rede-incluir-propria")?.addEventListener("change", async (e) => {
     estado.incluirPropria = e.target.checked;
+    atualizarBadgeFiltrosRede();
     await recarregarRede();
   });
 
-  document.getElementById("btn-rede-limpar")?.addEventListener("click", () => {
+  document.getElementById("btn-rede-limpar")?.addEventListener("click", async () => {
+    const precisavaRecarregar = !estado.incluirPropria;
     estado.busca = "";
     estado.filtroEstante = "";
     estado.filtroCidade = "";
     estado.filtroModalidade = "";
     estado.filtroCategoria = "";
     estado.apenasDisponiveis = true;
+    estado.incluirPropria = true;
 
     const setVal = (id, v) => {
       const el = document.getElementById(id);
@@ -626,10 +658,20 @@ function configurarEventos() {
     setVal("rede-filtro-cidade", "");
     setVal("rede-filtro-modalidade", "");
     setVal("rede-filtro-categoria", "");
-    const chk = document.getElementById("rede-apenas-disponiveis");
-    if (chk) chk.checked = true;
-    renderizarLivrosRede();
+    const chkDisp = document.getElementById("rede-apenas-disponiveis");
+    if (chkDisp) chkDisp.checked = true;
+    const chkPropria = document.getElementById("rede-incluir-propria");
+    if (chkPropria) chkPropria.checked = true;
+
+    atualizarBadgeFiltrosRede();
+    if (precisavaRecarregar) {
+      await recarregarRede();
+    } else {
+      renderizarLivrosRede();
+    }
   });
+
+  atualizarBadgeFiltrosRede();
 }
 
 async function iniciar() {
