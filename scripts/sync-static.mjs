@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { readFile, writeFile, mkdir, readdir, unlink } from "node:fs/promises";
-import { resolve, dirname } from "node:path";
+import { resolve, dirname, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { normalizarCatalogo } from "../js/lib/schema.js";
@@ -22,7 +22,11 @@ async function main() {
     const nomeArquivo = `${item.slug}.html`;
     slugsAtivos.add(nomeArquivo);
     const html = gerarHtmlPaginaLivro(item, catalogo.store);
-    await writeFile(resolve(dirLivros, nomeArquivo), html, "utf8");
+    const destino = resolve(dirLivros, nomeArquivo);
+    if (!destino.startsWith(`${dirLivros}${sep}`)) {
+      throw new Error(`Caminho de saída bloqueado por segurança: ${nomeArquivo}`);
+    }
+    await writeFile(destino, html, "utf8");
   }
 
   // Remove páginas antigas de livros removidos do catálogo

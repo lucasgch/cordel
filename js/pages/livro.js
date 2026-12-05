@@ -18,6 +18,7 @@ import {
   obterRotuloStatus,
   t,
 } from "../lib/i18n.js";
+import { sanitizarEmail, sanitizarUrlExterna } from "../lib/schema.js";
 import {
   aplicarIdentidadeLoja,
   configurarFecharDialogBackdrop,
@@ -173,7 +174,9 @@ function configurarInteracoesFediverso(item, store) {
       inputInstancia.value = obterInstanciaSalva();
     }
 
-    const urlPerfil = store.contacts?.fediverse || resolverUrlPerfilFediverso(store.fediverse);
+    const urlPerfil = sanitizarUrlExterna(
+      store.contacts?.fediverse || resolverUrlPerfilFediverso(store.fediverse)
+    );
 
     if (modo === "interesse") {
       if (tituloModal) tituloModal.textContent = t("livro.modalInteresseTitulo");
@@ -184,8 +187,9 @@ function configurarInteracoesFediverso(item, store) {
         linkPerfil.hidden = !urlPerfil;
       }
       if (linkEmail) {
-        if (store.contacts?.email) {
-          linkEmail.href = `mailto:${store.contacts.email}?subject=${encodeURIComponent(
+        const emailSeguro = sanitizarEmail(store.contacts?.email);
+        if (emailSeguro) {
+          linkEmail.href = `mailto:${emailSeguro}?subject=${encodeURIComponent(
             `${item.title}`
           )}&body=${encodeURIComponent(gerarMensagemInteresse(item, store))}`;
           linkEmail.hidden = false;

@@ -6,7 +6,7 @@ import {
   obterRotuloStatus,
   t,
 } from "./i18n.js";
-import { formatarLocalizacao } from "./schema.js";
+import { formatarLocalizacao, sanitizarUrlExterna } from "./schema.js";
 import { escaparHtml, formatarResumoOferta, resolverUrlAbsoluta } from "./utils.js";
 
 /**
@@ -32,7 +32,9 @@ export function gerarHtmlPaginaLivro(item, store) {
     .join(" ")
     .slice(0, 220);
 
-  const urlFedi = store.contacts?.fediverse || resolverUrlPerfilFediverso(store.fediverse);
+  const urlFedi = sanitizarUrlExterna(
+    store.contacts?.fediverse || resolverUrlPerfilFediverso(store.fediverse)
+  );
   const local = formatarLocalizacao(store.location);
 
   const jsonLd = {
@@ -104,7 +106,12 @@ export function gerarHtmlPaginaLivro(item, store) {
   <meta name="twitter:description" content="${escaparHtml(descricaoCurta)}">
   <meta name="twitter:image" content="${escaparHtml(urlImagemAbs)}">
 
-  <script type="application/ld+json">${JSON.stringify(jsonLd).replaceAll("<", "\\u003c")}</script>
+  <script type="application/ld+json">${JSON.stringify(jsonLd)
+    .replaceAll("<", "\\u003c")
+    .replaceAll(">", "\\u003e")
+    .replaceAll("&", "\\u0026")
+    .replaceAll("\u2028", "\\u2028")
+    .replaceAll("\u2029", "\\u2029")}</script>
 
   <link rel="stylesheet" href="../css/reset.css">
   <link rel="stylesheet" href="../css/tokens.css">

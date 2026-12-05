@@ -10,7 +10,11 @@ import {
 } from "../lib/fediverse.js";
 import { inicializarIdioma, obterIdiomaAtual, obterRotuloCategoria, t } from "../lib/i18n.js";
 import { carregarRascunho, limparCapasLocais, limparRascunho, listarCapasLocais } from "../lib/idb.js";
-import { formatarLocalizacao, normalizarCatalogo } from "../lib/schema.js";
+import {
+  formatarLocalizacao,
+  normalizarCatalogo,
+  sanitizarUrlExterna,
+} from "../lib/schema.js";
 import {
   aplicarIdentidadeLoja,
   configurarFecharDialogBackdrop,
@@ -56,7 +60,9 @@ function preencherHero(catalogo) {
     }
   }
 
-  const urlFedi = store.contacts?.fediverse || resolverUrlPerfilFediverso(store.fediverse);
+  const urlFedi = sanitizarUrlExterna(
+    store.contacts?.fediverse || resolverUrlPerfilFediverso(store.fediverse)
+  );
   if (chipFedi) {
     if (urlFedi) {
       chipFedi.href = urlFedi;

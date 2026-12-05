@@ -1,4 +1,8 @@
-import { normalizarCatalogo } from "./schema.js";
+import {
+  normalizarCatalogo,
+  sanitizarCaminhoRelativoSeguro,
+  sanitizarUrlExterna,
+} from "./schema.js";
 
 const CHAVE_SEGUIDAS_LOCAL = "cordel:bookringExtra";
 
@@ -7,8 +11,11 @@ const CHAVE_SEGUIDAS_LOCAL = "cordel:bookringExtra";
  * Ex.: "https://ana.github.io/cordel/data/catalog.json" -> "https://ana.github.io/cordel/"
  */
 export function deduzirBaseUrlDeCatalogo(catalogUrl, storeUrl = "") {
-  if (storeUrl && /^https?:\/\//i.test(storeUrl)) {
-    return `${storeUrl.replace(/\/+$/, "")}/`;
+  const storeUrlSegura = sanitizarUrlExterna(storeUrl, {
+    permitirHttpLocal: true,
+  });
+  if (storeUrlSegura) {
+    return `${storeUrlSegura.replace(/\/+$/, "")}/`;
   }
   try {
     const abs = new URL(catalogUrl, window.location.href);
@@ -28,11 +35,15 @@ export function deduzirBaseUrlDeCatalogo(catalogUrl, storeUrl = "") {
 
 function resolverRecursoRemoto(caminho, baseUrl) {
   if (!caminho) return "";
-  if (/^(https?:|data:|blob:)/i.test(caminho)) return caminho;
+  const limpo = String(caminho).trim();
+  if (!limpo) return "";
   try {
-    return new URL(caminho.replace(/^\.\//, ""), baseUrl).href;
+    const resolvido = /^https?:\/\//i.test(limpo)
+      ? limpo
+      : new URL(limpo.replace(/^\.\//, ""), baseUrl).href;
+    return sanitizarUrlExterna(resolvido, { permitirHttpLocal: true });
   } catch {
-    return caminho;
+    return "";
   }
 }
 
@@ -69,15 +80,17 @@ export function removerUrlExtraVisitante(url) {
 export function normalizarUrlCatalogo(entrada = "") {
   const limpo = String(entrada).trim();
   if (!limpo) return "";
-  // Aceita caminho relativo local (ex.: ./data/demo-amiga.json) ou URL HTTP(S)
-  if (/^\.\//.test(limpo)) return limpo;
+  // Aceita caminho relativo local seguro em data/ (ex.: ./data/demo-amiga.json) ou URL externa válida
+  if (/^\.\//.test(limpo)) {
+    return sanitizarCaminhoRelativoSeguro(limpo, ["data/"]);
+  }
   if (!/^https?:\/\//i.test(limpo)) return "";
   try {
     const u = new URL(limpo);
     if (!u.pathname.endsWith(".json")) {
       u.pathname = `${u.pathname.replace(/\/+$/, "")}/data/catalog.json`;
     }
-    return u.href;
+    return sanitizarUrlExterna(u.href, { permitirHttpLocal: true });
   } catch {
     return "";
   }

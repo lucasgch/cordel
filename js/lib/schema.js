@@ -34,23 +34,125 @@ export const ROTULOS_STATUS = Object.freeze({
   indisponivel: "Indisponível",
 });
 
+function ehHostLocal(hostname = "") {
+  const host = String(hostname || "").toLowerCase();
+  return (
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    host === "::1" ||
+    host === "[::1]" ||
+    host.endsWith(".localhost")
+  );
+}
+
+export function sanitizarUrlExterna(
+  valor = "",
+  { permitirHttpLocal = false } = {},
+) {
+  const bruto = String(valor ?? "").trim();
+  if (!bruto || /[\u0000-\u001f\u007f]/.test(bruto)) return "";
+
+  let url;
+  try {
+    url = new URL(bruto);
+  } catch {
+    return "";
+  }
+
+  if (!url.hostname) return "";
+  if (url.protocol === "https:") {
+    return url.href;
+  }
+  if (
+    permitirHttpLocal &&
+    url.protocol === "http:" &&
+    ehHostLocal(url.hostname)
+  ) {
+    return url.href;
+  }
+  return "";
+}
+
+export function sanitizarCaminhoRelativoSeguro(
+  caminho = "",
+  prefixosPermitidos = ["capas/", "assets/"],
+) {
+  const bruto = String(caminho ?? "").trim();
+  if (!bruto) return "";
+  if (/[\u0000-\u001f\u007f\\?#"'<>:]/.test(bruto)) return "";
+  if (bruto.startsWith("/")) return "";
+
+  const semPontoBarra = bruto.replace(/^\.\//, "");
+  if (!semPontoBarra || semPontoBarra.startsWith("/")) return "";
+
+  const prefixos = Array.isArray(prefixosPermitidos)
+    ? prefixosPermitidos
+        .map((p) => String(p || "").replace(/^\.\//, "").replace(/^\/+/, ""))
+        .filter(Boolean)
+    : [];
+  const prefixoValido = prefixos.find((prefixo) =>
+    semPontoBarra.startsWith(prefixo),
+  );
+  if (!prefixoValido || semPontoBarra === prefixoValido) return "";
+
+  const segmentos = semPontoBarra.split("/");
+  for (const seg of segmentos) {
+    if (!seg || seg === "." || seg === "..") return "";
+    let decodificado = seg;
+    try {
+      decodificado = decodeURIComponent(seg);
+    } catch {
+      return "";
+    }
+    if (
+      !decodificado ||
+      decodificado === "." ||
+      decodificado === ".." ||
+      /[/\\]/.test(decodificado) ||
+      /[\u0000-\u001f\u007f]/.test(decodificado)
+    ) {
+      return "";
+    }
+  }
+
+  return `./${semPontoBarra}`;
+}
+
+export function sanitizarEmail(valor = "") {
+  const limpo = String(valor ?? "").trim();
+  if (!limpo || limpo.length > 254) return "";
+  if (/[\u0000-\u001f\u007f\s?&#"'<>\\]/.test(limpo)) return "";
+  if (!/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$/.test(limpo)) {
+    return "";
+  }
+  return limpo;
+}
+
 export function gerarSlug(texto = "") {
-  return String(texto)
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 80) || "item";
+  return (
+    String(texto)
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 80) || "item"
+  );
 }
 
 export function normalizarItem(item, indice = 0) {
-  const details = item?.details && typeof item.details === "object" ? item.details : {};
+  const details =
+    item?.details && typeof item.details === "object" ? item.details : {};
   const id = String(item?.id || `item-${String(indice + 1).padStart(3, "0")}`);
   const title = String(item?.title || item?.nome || "Sem título").trim();
-  const slug = String(item?.slug || gerarSlug(title));
-  const offerTypesRaw = Array.isArray(item?.offerTypes) ? item.offerTypes : ["venda"];
-  const offerTypes = offerTypesRaw.filter((t) => Object.hasOwn(ROTULOS_OFERTA, t));
+  // Sanitizado para [a-z0-9-], nunca aceita "/" nem ".."
+  const slug = gerarSlug(item?.slug || title);
+  const offerTypesRaw = Array.isArray(item?.offerTypes)
+    ? item.offerTypes
+    : ["venda"];
+  const offerTypes = offerTypesRaw.filter((t) =>
+    Object.hasOwn(ROTULOS_OFERTA, t),
+  );
   if (offerTypes.length === 0) offerTypes.push("venda");
 
   const price =
@@ -58,27 +160,40 @@ export function normalizarItem(item, indice = 0) {
       ? null
       : Number(item.price);
 
+  const image =
+    sanitizarCaminhoRelativoSeguro(item?.image, ["capas/", "assets/"]) ||
+    sanitizarUrlExterna(item?.image, { permitirHttpLocal: true }) ||
+    "./assets/hero.jpg";
+
   return {
     id,
     kind: String(item?.kind || "book"),
     slug,
     title,
     category: String(item?.category || "outros"),
-    tags: Array.isArray(item?.tags) ? item.tags.map(String).filter(Boolean) : [],
-    condition: Object.hasOwn(ROTULOS_CONSERVACAO, item?.condition) ? item.condition : "seminovo",
+    tags: Array.isArray(item?.tags)
+      ? item.tags.map(String).filter(Boolean)
+      : [],
+    condition: Object.hasOwn(ROTULOS_CONSERVACAO, item?.condition)
+      ? item.condition
+      : "seminovo",
     offerTypes,
     price: Number.isFinite(price) && price >= 0 ? price : null,
     currency: String(item?.currency || "BRL"),
     exchangeFor: String(item?.exchangeFor || "").trim(),
-    status: Object.hasOwn(ROTULOS_STATUS, item?.status) ? item.status : "disponivel",
-    image: String(item?.image || "./assets/hero.jpg"),
+    status: Object.hasOwn(ROTULOS_STATUS, item?.status)
+      ? item.status
+      : "disponivel",
+    image,
     alt: String(item?.alt || `Capa de ${title}`),
     description: String(item?.description || "").trim(),
     curatorNote: String(item?.curatorNote || "").trim(),
     featured: Boolean(item?.featured),
     createdAt: String(item?.createdAt || new Date().toISOString()),
     details: {
-      author: String(details.author || item?.author || "Autor não informado").trim(),
+      author: String(
+        details.author || item?.author || "Autor não informado",
+      ).trim(),
       isbn: String(details.isbn || "").trim(),
       publisher: String(details.publisher || "").trim(),
       year: details.year ? Number(details.year) : null,
@@ -88,10 +203,21 @@ export function normalizarItem(item, indice = 0) {
 }
 
 export function normalizarCatalogo(dados) {
-  const storeRaw = dados?.store && typeof dados.store === "object" ? dados.store : {};
-  const locRaw = storeRaw.location && typeof storeRaw.location === "object" ? storeRaw.location : {};
-  const contactsRaw = storeRaw.contacts && typeof storeRaw.contacts === "object" ? storeRaw.contacts : {};
-  const itensBrutos = Array.isArray(dados?.items) ? dados.items : Array.isArray(dados?.books) ? dados.books : [];
+  const storeRaw =
+    dados?.store && typeof dados.store === "object" ? dados.store : {};
+  const locRaw =
+    storeRaw.location && typeof storeRaw.location === "object"
+      ? storeRaw.location
+      : {};
+  const contactsRaw =
+    storeRaw.contacts && typeof storeRaw.contacts === "object"
+      ? storeRaw.contacts
+      : {};
+  const itensBrutos = Array.isArray(dados?.items)
+    ? dados.items
+    : Array.isArray(dados?.books)
+      ? dados.books
+      : [];
 
   return {
     schemaVersion: String(dados?.schemaVersion || SCHEMA_VERSION),
@@ -100,7 +226,7 @@ export function normalizarCatalogo(dados) {
       name: String(storeRaw.name || "Cordel — Estante Comunitária").trim(),
       tagline: String(
         storeRaw.tagline ||
-          "Livros cuidados e abertos à venda acessível, troca e circulação no Fediverso."
+          "Livros cuidados e abertos à venda acessível, troca e circulação no Fediverso.",
       ).trim(),
       curator: String(storeRaw.curator || "Curadoria Independente").trim(),
       location: {
@@ -109,20 +235,36 @@ export function normalizarCatalogo(dados) {
         country: String(locRaw.country || "BR").trim(),
       },
       fediverse: String(storeRaw.fediverse || "").trim(),
-      url: String(storeRaw.url || "").replace(/\/+$/, ""),
+      url: sanitizarUrlExterna(storeRaw.url, {
+        permitirHttpLocal: true,
+      }).replace(/\/+$/, ""),
       contacts: {
-        fediverse: String(contactsRaw.fediverse || "").trim(),
-        email: String(contactsRaw.email || "").trim(),
+        fediverse: sanitizarUrlExterna(contactsRaw.fediverse),
+        email: sanitizarEmail(contactsRaw.email),
         matrix: String(contactsRaw.matrix || "").trim(),
       },
       theme: storeRaw.theme === "escuro" ? "escuro" : "claro",
-      language: String(storeRaw.language || "pt-BR").toLowerCase().startsWith("en") ? "en" : "pt-BR",
-      currency: ["BRL", "USD", "EUR", "GBP"].includes(String(storeRaw.currency || "").toUpperCase())
+      language: String(storeRaw.language || "pt-BR")
+        .toLowerCase()
+        .startsWith("en")
+        ? "en"
+        : "pt-BR",
+      currency: ["BRL", "USD", "EUR", "GBP"].includes(
+        String(storeRaw.currency || "").toUpperCase(),
+      )
         ? String(storeRaw.currency).toUpperCase()
         : "BRL",
       showStudioNav: storeRaw.showStudioNav !== false,
     },
-    following: Array.isArray(dados?.following) ? dados.following.map(String).filter(Boolean) : [],
+    following: Array.isArray(dados?.following)
+      ? dados.following
+          .map(
+            (u) =>
+              sanitizarUrlExterna(u, { permitirHttpLocal: true }) ||
+              sanitizarCaminhoRelativoSeguro(u, ["data/"]),
+          )
+          .filter(Boolean)
+      : [],
     items: itensBrutos.map((item, idx) => normalizarItem(item, idx)),
   };
 }
