@@ -326,9 +326,12 @@
         </div>
 
         <label class="checkbox-inline">
-          <input type="checkbox" id="gh-lembrar-token">
+          <input type="checkbox" id="gh-lembrar-token" aria-describedby="gh-aviso-escopo">
           <span data-i18n="studio.ghLembrar">Lembrar token neste dispositivo (se desmarcado, apaga ao fechar a aba)</span>
         </label>
+        <p id="gh-aviso-escopo" class="aviso-seguranca-token" role="note" data-i18n="studio.ghAvisoEscopo">
+          Aviso de segurança (*.github.io): em páginas hospedadas em https://usuario.github.io/repositorio, o localStorage é compartilhado entre todos os projetos GitHub Pages da mesma conta. Prefira um Fine-grained PAT restrito a apenas 1 repositório, com validade curta, ou mantenha esta opção desmarcada se hospedar outros sites no mesmo subdomínio.
+        </p>
 
         <div class="modal-acoes">
           <button type="button" id="btn-gh-publicar" class="btn btn-primario" data-i18n="studio.ghPublicarBtn">Publicar commit no GitHub</button>

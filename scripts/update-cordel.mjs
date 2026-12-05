@@ -32,6 +32,29 @@ const ARQUIVOS_MOTOR = [
 
 const DIRETORIOS_MOTOR = ["css", "js", "scripts"];
 
+const RE_UPSTREAM_REPO = /^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/;
+const RE_UPSTREAM_REF = /^[a-zA-Z0-9._/-]+$/;
+
+function validarRepo(repo) {
+  if (!RE_UPSTREAM_REPO.test(repo) || repo.includes("..")) {
+    throw new Error(`Repositório inválido: "${repo}". Use o formato usuario/repositorio.`);
+  }
+}
+
+function validarRef(ref) {
+  if (
+    !RE_UPSTREAM_REF.test(ref) ||
+    ref.startsWith("-") ||
+    ref.includes("..") ||
+    ref.startsWith("/") ||
+    ref.endsWith("/")
+  ) {
+    throw new Error(
+      `Referência inválida: "${ref}". Informe uma branch ou tag válida (sem ".." nem "-" inicial).`
+    );
+  }
+}
+
 function analisarArgs(argv) {
   const opts = {
     repo: "lucasgch/cordel",
@@ -114,9 +137,8 @@ function main() {
     return;
   }
 
-  if (!/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(opts.repo)) {
-    throw new Error(`Repositório inválido: "${opts.repo}". Use o formato usuario/repositorio.`);
-  }
+  validarRepo(opts.repo);
+  validarRef(opts.ref);
 
   const originUrl = obterOriginUrl();
   if (!opts.force && originUrl.toLowerCase().includes(opts.repo.toLowerCase())) {
@@ -130,7 +152,7 @@ function main() {
 
   try {
     console.log(`[Cordel] Baixando ${opts.repo}@${opts.ref}…`);
-    execFileSync("git", ["clone", "--depth", "1", "--branch", opts.ref, repoUrl, dirTemp], {
+    execFileSync("git", ["clone", "--depth", "1", "--branch", opts.ref, "--", repoUrl, dirTemp], {
       stdio: ["ignore", "pipe", "pipe"],
     });
 

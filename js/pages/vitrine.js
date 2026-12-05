@@ -308,6 +308,14 @@ function configurarFiltros() {
   const checkDisp = document.getElementById("filtro-disponiveis");
   const btnLimpar = document.getElementById("btn-limpar-filtros");
 
+  painel?.addEventListener("submit", (evento) => {
+    evento.preventDefault();
+    if (inputBusca && estado.busca !== inputBusca.value) {
+      estado.busca = inputBusca.value;
+      renderizarVitrine();
+    }
+  });
+
   btnToggle?.addEventListener("click", () => {
     if (!painel) return;
     const aberto = painel.classList.toggle("filtros-abertos");

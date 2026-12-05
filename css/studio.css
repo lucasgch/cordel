@@ -723,6 +723,17 @@
   font-weight: 600;
 }
 
+.aviso-seguranca-token {
+  margin: -0.55rem 0 0;
+  padding: 0.7rem 0.9rem;
+  border-radius: var(--radius-sm);
+  border-left: 3px solid var(--status-reservado);
+  background: var(--badge-troca-bg);
+  color: var(--text-primary);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
 /* === Barra de sincronização pendente no topo do Estúdio === */
 .barra-sincronizacao {
   margin-top: 0.9rem;

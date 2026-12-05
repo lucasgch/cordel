@@ -23,10 +23,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Baixar repositório da estante
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Configurar Node.js 24
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
 
@@ -35,7 +35,16 @@ jobs:
           UPSTREAM_REPO: ${{ inputs.upstream_repo }}
           UPSTREAM_REF: ${{ inputs.upstream_ref }}
         run: |
-          git clone --depth 1 --branch "$UPSTREAM_REF" "https://github.com/${UPSTREAM_REPO}.git" /tmp/cordel-upstream
+          set -euo pipefail
+          if [[ ! "$UPSTREAM_REPO" =~ ^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+$ ]] || [[ "$UPSTREAM_REPO" == *".."* ]]; then
+            echo "::error::UPSTREAM_REPO inválido: '${UPSTREAM_REPO}'. Use o formato usuario/repositorio."
+            exit 1
+          fi
+          if [[ ! "$UPSTREAM_REF" =~ ^[a-zA-Z0-9._/-]+$ ]] || [[ "$UPSTREAM_REF" == -* ]] || [[ "$UPSTREAM_REF" == *".."* ]] || [[ "$UPSTREAM_REF" == /* ]] || [[ "$UPSTREAM_REF" == */ ]]; then
+            echo "::error::UPSTREAM_REF inválido: '${UPSTREAM_REF}'. Informe uma branch ou tag válida (sem '..' nem '-' inicial)."
+            exit 1
+          fi
+          git clone --depth 1 --branch "$UPSTREAM_REF" -- "https://github.com/${UPSTREAM_REPO}.git" /tmp/cordel-upstream
           SHA=$(git -C /tmp/cordel-upstream rev-parse --short HEAD)
           echo "UPSTREAM_SHA=${SHA}" >> "$GITHUB_ENV"
           echo "Baixado ${UPSTREAM_REPO}@${UPSTREAM_REF} (${SHA})"

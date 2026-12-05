@@ -532,6 +532,15 @@ function configurarEventos() {
   configurarFecharDialogBackdrop(modal);
 
   const painelFiltros = document.getElementById("rede-painel-filtros");
+  painelFiltros?.addEventListener("submit", (evento) => {
+    evento.preventDefault();
+    const inputBusca = document.getElementById("rede-busca");
+    if (inputBusca && estado.busca !== inputBusca.value) {
+      estado.busca = inputBusca.value;
+      renderizarLivrosRede();
+    }
+  });
+
   const btnToggleFiltros = document.getElementById("btn-rede-toggle-filtros");
   btnToggleFiltros?.addEventListener("click", () => {
     if (!painelFiltros) return;
