@@ -9,6 +9,7 @@ import {
   verificarCredenciaisInstancia,
 } from "../lib/fediverse.js";
 import { t } from "../lib/i18n.js";
+import { sanitizarUrlExterna } from "../lib/schema.js";
 import { mostrarToast } from "../lib/ui.js";
 import { copiarTexto } from "../lib/utils.js";
 import { criarZipBlob } from "../lib/zip.js";
@@ -570,10 +571,11 @@ export function inicializarGeradorArtes({ obterCatalogo, obterSrcCapa }) {
     if (!elApiStatus) return;
     elApiStatus.replaceChildren();
     elApiStatus.append(document.createTextNode(texto));
-    if (linkUrl) {
+    const urlPostSegura = sanitizarUrlExterna(linkUrl, { permitirHttpLocal: true });
+    if (urlPostSegura) {
       elApiStatus.append(document.createTextNode(" "));
       const a = document.createElement("a");
-      a.href = linkUrl;
+      a.href = urlPostSegura;
       a.target = "_blank";
       a.rel = "noopener noreferrer";
       a.textContent = "Abrir post";

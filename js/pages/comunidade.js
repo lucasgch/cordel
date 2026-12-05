@@ -22,7 +22,11 @@ import {
   obterRotuloStatus,
   t,
 } from "../lib/i18n.js";
-import { formatarLocalizacao } from "../lib/schema.js";
+import {
+  formatarLocalizacao,
+  sanitizarCaminhoRelativoSeguro,
+  sanitizarUrlExterna,
+} from "../lib/schema.js";
 import {
   aplicarIdentidadeLoja,
   configurarFecharDialogBackdrop,
@@ -114,8 +118,9 @@ function renderizarEstantesConectadas() {
     const rodape = document.createElement("div");
     rodape.className = "peer-rodape";
 
-    const urlFedi =
-      estante.store?.contacts?.fediverse || resolverUrlPerfilFediverso(estante.store?.fediverse || "");
+    const urlFedi = sanitizarUrlExterna(
+      estante.store?.contacts?.fediverse || resolverUrlPerfilFediverso(estante.store?.fediverse || "")
+    );
     if (urlFedi) {
       const aFedi = document.createElement("a");
       aFedi.href = urlFedi;
@@ -291,7 +296,9 @@ function abrirModalInteresseRemoto(item) {
     textarea.value = gerarMensagemInteresse(item, loja);
   }
 
-  const urlPerfil = loja?.contacts?.fediverse || resolverUrlPerfilFediverso(loja?.fediverse || "");
+  const urlPerfil = sanitizarUrlExterna(
+    loja?.contacts?.fediverse || resolverUrlPerfilFediverso(loja?.fediverse || "")
+  );
   if (linkPerfil) {
     linkPerfil.href = urlPerfil || "#";
     linkPerfil.hidden = !urlPerfil;
@@ -315,12 +322,20 @@ function criarCardFederado(item) {
   localSpan.textContent = formatarLocalizacao(item.sourceStore?.location) || item.sourceStore?.fediverse || "";
   faixaOrigem.append(nomeEstante, localSpan);
 
-  const linkCapa = document.createElement("a");
+  const urlRemota =
+    item.sourceOrigin === "propria"
+      ? sanitizarCaminhoRelativoSeguro(item.remoteUrl, ["livros/"])
+      : sanitizarUrlExterna(item.remoteUrl, { permitirHttpLocal: true });
+  const abrirEmNovaAba = Boolean(urlRemota) && item.sourceOrigin !== "propria";
+
+  const linkCapa = document.createElement(urlRemota ? "a" : "div");
   linkCapa.className = "card-capa-link";
-  linkCapa.href = item.remoteUrl;
-  if (item.sourceOrigin !== "propria" && /^https?:\/\//i.test(item.remoteUrl)) {
-    linkCapa.target = "_blank";
-    linkCapa.rel = "noopener noreferrer";
+  if (urlRemota) {
+    linkCapa.href = urlRemota;
+    if (abrirEmNovaAba) {
+      linkCapa.target = "_blank";
+      linkCapa.rel = "noopener noreferrer";
+    }
   }
 
   const img = document.createElement("img");
@@ -350,14 +365,18 @@ function criarCardFederado(item) {
 
   const h3 = document.createElement("h3");
   h3.className = "card-titulo";
-  const aTit = document.createElement("a");
-  aTit.href = item.remoteUrl;
-  if (item.sourceOrigin !== "propria" && /^https?:\/\//i.test(item.remoteUrl)) {
-    aTit.target = "_blank";
-    aTit.rel = "noopener noreferrer";
+  if (urlRemota) {
+    const aTit = document.createElement("a");
+    aTit.href = urlRemota;
+    if (abrirEmNovaAba) {
+      aTit.target = "_blank";
+      aTit.rel = "noopener noreferrer";
+    }
+    aTit.textContent = item.title;
+    h3.appendChild(aTit);
+  } else {
+    h3.textContent = item.title;
   }
-  aTit.textContent = item.title;
-  h3.appendChild(aTit);
 
   const autor = document.createElement("p");
   autor.className = "card-autor";
@@ -390,16 +409,18 @@ function criarCardFederado(item) {
   btnFedi.disabled = item.status === "indisponivel";
   btnFedi.addEventListener("click", () => abrirModalInteresseRemoto(item));
 
-  const btnVer = document.createElement("a");
-  btnVer.className = "btn btn-secundario";
-  btnVer.href = item.remoteUrl;
-  if (item.sourceOrigin !== "propria" && /^https?:\/\//i.test(item.remoteUrl)) {
-    btnVer.target = "_blank";
-    btnVer.rel = "noopener noreferrer";
+  acoes.append(btnFedi);
+  if (urlRemota) {
+    const btnVer = document.createElement("a");
+    btnVer.className = "btn btn-secundario";
+    btnVer.href = urlRemota;
+    if (abrirEmNovaAba) {
+      btnVer.target = "_blank";
+      btnVer.rel = "noopener noreferrer";
+    }
+    btnVer.textContent = t("card.verFicha");
+    acoes.append(btnVer);
   }
-  btnVer.textContent = t("card.verFicha");
-
-  acoes.append(btnFedi, btnVer);
   rodape.append(precoLinha, acoes);
   corpo.append(ulMod, h3, autor, desc, rodape);
   article.append(faixaOrigem, linkCapa, corpo);

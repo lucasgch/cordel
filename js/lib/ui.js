@@ -1,6 +1,6 @@
 import { resolverUrlPerfilFediverso } from "./fediverse.js";
 import { t } from "./i18n.js";
-import { formatarLocalizacao } from "./schema.js";
+import { formatarLocalizacao, sanitizarUrlExterna } from "./schema.js";
 
 const CHAVE_TEMA = "cordel:tema";
 
@@ -102,7 +102,9 @@ export function aplicarIdentidadeLoja(store) {
   const rodapeTagline = document.getElementById("rodape-tagline");
   if (rodapeTagline) rodapeTagline.textContent = store.tagline;
 
-  const urlFedi = store.contacts?.fediverse || resolverUrlPerfilFediverso(store.fediverse);
+  const urlFedi = sanitizarUrlExterna(
+    store.contacts?.fediverse || resolverUrlPerfilFediverso(store.fediverse)
+  );
   const linkFediRodape = document.getElementById("rodape-link-fediverso");
   if (linkFediRodape && urlFedi) {
     linkFediRodape.href = urlFedi;

@@ -1,4 +1,7 @@
-import { normalizarCatalogo } from "./schema.js";
+import {
+  normalizarCatalogo,
+  sanitizarCaminhoRelativoSeguro,
+} from "./schema.js";
 import { gerarFeedAtom, gerarHtmlPaginaLivro } from "./static-templates.js";
 import { criarZipBlob } from "./zip.js";
 
@@ -42,8 +45,9 @@ export function montarArquivosPublicacao(catalogo, capasMap = new Map()) {
   let totalCapasNovas = 0;
 
   for (const [caminho, registro] of capasMap.entries()) {
-    if (!caminhosUsados.has(caminho) || !registro?.blob) continue;
-    const caminhoLimpo = caminho.replace(/^\.\//, "");
+    const caminhoSeguro = sanitizarCaminhoRelativoSeguro(caminho, ["capas/"]);
+    if (!caminhoSeguro || !caminhosUsados.has(caminhoSeguro) || !registro?.blob) continue;
+    const caminhoLimpo = caminhoSeguro.replace(/^\.\//, "");
     entradas.push({
       path: caminhoLimpo,
       data: registro.blob,
@@ -117,7 +121,17 @@ export async function garantirPermissaoDiretorio(dirHandle, { interativo = true 
 }
 
 async function gravarArquivoEmDiretorio(rootHandle, caminhoRelativo, conteudo) {
-  const partes = caminhoRelativo.replace(/^\/+/, "").split("/");
+  const bruto = String(caminhoRelativo || "");
+  if (!bruto || bruto.includes("\\")) {
+    throw new Error("Caminho de arquivo inválido");
+  }
+  const partes = bruto.replace(/^\/+/, "").split("/");
+  if (
+    partes.length === 0 ||
+    partes.some((p) => !p || p === "." || p === ".." || p.includes("\\"))
+  ) {
+    throw new Error("Caminho de arquivo inválido");
+  }
   const nomeArquivo = partes.pop();
   let dirAtual = rootHandle;
 

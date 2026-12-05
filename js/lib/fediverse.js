@@ -11,15 +11,19 @@ const CHAVE_API_LOCAL = "cordel:fediApiLocal";
 export function analisarHandleFediverso(handle = "") {
   const limpo = String(handle).trim().replace(/^@+/, "");
   const partes = limpo.split("@");
-  if (partes.length !== 2 || !partes[0] || !partes[1] || !partes[1].includes(".")) {
+  if (partes.length !== 2) {
     return null;
   }
   const [usuario, instancia] = partes;
+  const instanciaValida = normalizarDominioInstancia(instancia);
+  if (!/^[a-zA-Z0-9._-]+$/.test(usuario) || !instanciaValida) {
+    return null;
+  }
   return {
     usuario,
-    instancia: instancia.toLowerCase(),
-    handle: `@${usuario}@${instancia.toLowerCase()}`,
-    url: `https://${instancia.toLowerCase()}/@${usuario}`,
+    instancia: instanciaValida,
+    handle: `@${usuario}@${instanciaValida}`,
+    url: `https://${instanciaValida}/@${usuario}`,
   };
 }
 
@@ -33,7 +37,7 @@ export function normalizarDominioInstancia(entrada = "") {
     .replace(/^https?:\/\//i, "")
     .replace(/\/.*$/, "")
     .toLowerCase();
-  if (!limpo || !limpo.includes(".") || /\s/.test(limpo)) {
+  if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/.test(limpo)) {
     return "";
   }
   return limpo;
