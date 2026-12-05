@@ -92,7 +92,7 @@
         <p id="contador-rede" class="contador-resultados" aria-live="polite" data-i18n="comunidade.consultando">Carregando rede…</p>
       </div>
 
-      <form class="painel-filtros" onsubmit="return false;">
+      <form id="rede-painel-filtros" class="painel-filtros" onsubmit="return false;">
         <div class="linha-busca">
           <div class="campo-busca">
             <label for="rede-busca" class="sr-only" data-i18n="comunidade.buscaPlaceholder">Buscar</label>
@@ -104,54 +104,66 @@
               autocomplete="off"
             >
           </div>
+          <button
+            type="button"
+            id="btn-rede-toggle-filtros"
+            class="btn btn-secundario btn-toggle-filtros"
+            aria-expanded="false"
+            aria-controls="rede-filtros-avancados"
+          >
+            <span data-i18n="vitrine.btnFiltros">Filtros</span>
+            <span id="badge-rede-filtros-ativos" class="badge-filtros-ativos" hidden>0</span>
+          </button>
         </div>
 
-        <div class="grade-filtros">
-          <div class="filtro-item">
-            <label for="rede-filtro-estante" data-i18n="comunidade.filtroEstante">Estante</label>
-            <select id="rede-filtro-estante">
-              <option value="" data-i18n="comunidade.todasEstantes">Todas as estantes</option>
-            </select>
+        <div id="rede-filtros-avancados" class="filtros-avancados">
+          <div class="grade-filtros">
+            <div class="filtro-item">
+              <label for="rede-filtro-estante" data-i18n="comunidade.filtroEstante">Estante</label>
+              <select id="rede-filtro-estante">
+                <option value="" data-i18n="comunidade.todasEstantes">Todas as estantes</option>
+              </select>
+            </div>
+
+            <div class="filtro-item">
+              <label for="rede-filtro-cidade" data-i18n="comunidade.filtroCidade">Cidade / Região</label>
+              <select id="rede-filtro-cidade">
+                <option value="" data-i18n="comunidade.qualquerRegiao">Qualquer região</option>
+              </select>
+            </div>
+
+            <div class="filtro-item">
+              <label for="rede-filtro-modalidade" data-i18n="vitrine.filtroModalidade">Modalidade</label>
+              <select id="rede-filtro-modalidade">
+                <option value="" data-i18n="vitrine.todasModalidades">Todas as modalidades</option>
+                <option value="venda" data-i18n="oferta.venda">Venda</option>
+                <option value="troca" data-i18n="oferta.troca">Troca</option>
+                <option value="doacao" data-i18n="oferta.doacao">Doação</option>
+                <option value="emprestimo" data-i18n="oferta.emprestimo">Empréstimo</option>
+              </select>
+            </div>
+
+            <div class="filtro-item">
+              <label for="rede-filtro-categoria" data-i18n="vitrine.filtroCategoria">Categoria</label>
+              <select id="rede-filtro-categoria">
+                <option value="" data-i18n="vitrine.todasCategorias">Todas as categorias</option>
+              </select>
+            </div>
           </div>
 
-          <div class="filtro-item">
-            <label for="rede-filtro-cidade" data-i18n="comunidade.filtroCidade">Cidade / Região</label>
-            <select id="rede-filtro-cidade">
-              <option value="" data-i18n="comunidade.qualquerRegiao">Qualquer região</option>
-            </select>
+          <div class="filtros-rodape">
+            <div style="display: flex; flex-wrap: wrap; gap: 1rem;">
+              <label class="checkbox-inline">
+                <input type="checkbox" id="rede-apenas-disponiveis" checked>
+                <span data-i18n="comunidade.apenasDisponiveis">Apenas disponíveis</span>
+              </label>
+              <label class="checkbox-inline">
+                <input type="checkbox" id="rede-incluir-propria" checked>
+                <span data-i18n="comunidade.incluirPropria">Incluir esta estante na busca</span>
+              </label>
+            </div>
+            <button type="button" id="btn-rede-limpar" class="btn btn-sutil" data-i18n="vitrine.limparFiltros">Limpar filtros</button>
           </div>
-
-          <div class="filtro-item">
-            <label for="rede-filtro-modalidade" data-i18n="vitrine.filtroModalidade">Modalidade</label>
-            <select id="rede-filtro-modalidade">
-              <option value="" data-i18n="vitrine.todasModalidades">Todas as modalidades</option>
-              <option value="venda" data-i18n="oferta.venda">Venda</option>
-              <option value="troca" data-i18n="oferta.troca">Troca</option>
-              <option value="doacao" data-i18n="oferta.doacao">Doação</option>
-              <option value="emprestimo" data-i18n="oferta.emprestimo">Empréstimo</option>
-            </select>
-          </div>
-
-          <div class="filtro-item">
-            <label for="rede-filtro-categoria" data-i18n="vitrine.filtroCategoria">Categoria</label>
-            <select id="rede-filtro-categoria">
-              <option value="" data-i18n="vitrine.todasCategorias">Todas as categorias</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="filtros-rodape">
-          <div style="display: flex; flex-wrap: wrap; gap: 1rem;">
-            <label class="checkbox-inline">
-              <input type="checkbox" id="rede-apenas-disponiveis" checked>
-              <span data-i18n="comunidade.apenasDisponiveis">Apenas disponíveis</span>
-            </label>
-            <label class="checkbox-inline">
-              <input type="checkbox" id="rede-incluir-propria" checked>
-              <span data-i18n="comunidade.incluirPropria">Incluir esta estante na busca</span>
-            </label>
-          </div>
-          <button type="button" id="btn-rede-limpar" class="btn btn-sutil" data-i18n="vitrine.limparFiltros">Limpar filtros</button>
         </div>
       </form>
 
