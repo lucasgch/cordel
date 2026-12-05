@@ -2,7 +2,7 @@
 <feed xmlns="http://www.w3.org/2005/Atom" xml:lang="pt-BR">
   <id>https://lucasgch.github.io/cordel/</id>
   <title>Cordel — Estante Comunitária</title>
-  <subtitle>Livros cuidadosamente selecionados por pessoas reais, disponíveis à venda, troca e livre  circulação no Fediverso.</subtitle>
+  <subtitle>Livros cuidadosamente selecionados por pessoas reais, disponíveis à venda, troca e livre circulação no Fediverso.</subtitle>
   <link href="https://lucasgch.github.io/cordel/feed.xml" rel="self" type="application/atom+xml" />
   <link href="https://lucasgch.github.io/cordel/" rel="alternate" type="text/html" />
   <updated>2026-12-03T12:00:00Z</updated>

@@ -28,6 +28,7 @@ export function criarCardLivro(item, { basePrefix = "./", aoCompartilhar = null,
   img.src = resolverImagem ? resolverImagem(item.image) : resolverCaminho(item.image, basePrefix);
   img.alt = item.alt || item.title;
   img.loading = "lazy";
+  img.decoding = "async";
   linkCapa.appendChild(img);
 
   if (item.status !== "disponivel") {

@@ -344,6 +344,7 @@ function criarCardFederado(item) {
     "./assets/hero.jpg";
   img.alt = item.alt || item.title;
   img.loading = "lazy";
+  img.decoding = "async";
   linkCapa.appendChild(img);
 
   if (item.status !== "disponivel") {

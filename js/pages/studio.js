@@ -252,6 +252,7 @@ function criarLinhaLivroStudio(item) {
   img.src = obterSrcCapa(item.image);
   img.alt = item.alt || item.title;
   img.loading = "lazy";
+  img.decoding = "async";
 
   const info = document.createElement("div");
   info.className = "studio-livro-info";
