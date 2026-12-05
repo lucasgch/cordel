@@ -59,7 +59,7 @@ export function sanitizarUrlExterna(
     return "";
   }
 
-  if (!url.hostname) return "";
+  if (!url.hostname || url.username || url.password) return "";
   if (url.protocol === "https:") {
     return url.href;
   }

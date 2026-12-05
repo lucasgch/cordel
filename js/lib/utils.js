@@ -1,4 +1,9 @@
 import { obterIdiomaAtual, t } from "./i18n.js";
+export {
+  sanitizarCaminhoRelativoSeguro,
+  sanitizarEmail,
+  sanitizarUrlExterna,
+} from "./schema.js";
 
 const formatadoresMoeda = new Map();
 
