@@ -3,6 +3,7 @@ import {
   sanitizarCaminhoRelativoSeguro,
 } from "./schema.js";
 import { gerarFeedAtom, gerarHtmlPaginaLivro } from "./static-templates.js";
+import { dispararDownload } from "./utils.js";
 import { criarZipBlob } from "./zip.js";
 
 /**
@@ -65,17 +66,6 @@ export function montarArquivosPublicacao(catalogo, capasMap = new Map()) {
       capasNovas: totalCapasNovas,
     },
   };
-}
-
-function dispararDownload(blob, nomeArquivo) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = nomeArquivo;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
 function sufixoDataAtual() {

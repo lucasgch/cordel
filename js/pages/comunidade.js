@@ -5,21 +5,17 @@ import {
   obterUrlsExtrasVisitante,
   removerUrlExtraVisitante,
 } from "../lib/bookring.js";
+import { criarCardLivro } from "../lib/cards.js";
 import { carregarCatalogo } from "../lib/catalog-loader.js";
+import { criarControladorModalFediverso } from "../lib/fediverse-modal.js";
 import {
-  construirUrlShareIntent,
   gerarMensagemInteresse,
-  obterInstanciaSalva,
   resolverUrlPerfilFediverso,
-  salvarInstanciaUsuario,
 } from "../lib/fediverse.js";
 import {
   inicializarIdioma,
   obterIdiomaAtual,
   obterRotuloCategoria,
-  obterRotuloConservacao,
-  obterRotuloOferta,
-  obterRotuloStatus,
   t,
 } from "../lib/i18n.js";
 import {
@@ -29,13 +25,14 @@ import {
 } from "../lib/schema.js";
 import {
   aplicarIdentidadeLoja,
-  configurarFecharDialogBackdrop,
   inicializarTema,
   mostrarToast,
 } from "../lib/ui.js";
-import { copiarTexto, debounce, formatarResumoOferta, normalizarTexto } from "../lib/utils.js";
+import { copiarTexto, debounce, normalizarTexto } from "../lib/utils.js";
 
 const URL_DEMO_LOCAL = "./data/demo-amiga.json";
+
+let modalInteresse = null;
 
 const estado = {
   catalogoLocal: null,
@@ -271,164 +268,47 @@ function popularFiltrosDinamicos() {
 }
 
 function abrirModalInteresseRemoto(item) {
-  const modal = document.getElementById("modal-rede-fedi");
-  if (!modal) return;
-
-  const titulo = document.getElementById("modal-rede-titulo");
-  const sub = document.getElementById("modal-rede-subtitulo");
-  const inputInst = document.getElementById("input-rede-instancia");
-  const textarea = document.getElementById("textarea-rede-mensagem");
-  const linkPerfil = document.getElementById("link-rede-perfil");
-
   const loja = item.sourceStore;
-  if (titulo) titulo.textContent = t("comunidade.modalTitulo", { titulo: item.title });
-  if (sub) {
-    const local = formatarLocalizacao(loja?.location);
-    sub.textContent = t("comunidade.modalSub", {
+  const local = formatarLocalizacao(loja?.location);
+  modalInteresse?.abrir({
+    titulo: t("comunidade.modalTitulo", { titulo: item.title }),
+    subtitulo: t("comunidade.modalSub", {
       loja: loja?.name || "Cordel",
       local: local ? ` (${local})` : "",
-    });
-  }
-  if (inputInst && !inputInst.value) {
-    inputInst.value = obterInstanciaSalva();
-  }
-  if (textarea) {
-    textarea.value = gerarMensagemInteresse(item, loja);
-  }
-
-  const urlPerfil = sanitizarUrlExterna(
-    loja?.contacts?.fediverse || resolverUrlPerfilFediverso(loja?.fediverse || "")
-  );
-  if (linkPerfil) {
-    linkPerfil.href = urlPerfil || "#";
-    linkPerfil.hidden = !urlPerfil;
-  }
-
-  modal.showModal();
+    }),
+    mensagem: gerarMensagemInteresse(item, loja),
+    urlPerfil: loja?.contacts?.fediverse || resolverUrlPerfilFediverso(loja?.fediverse || ""),
+  });
 }
 
 function criarCardFederado(item) {
-  const li = document.createElement("li");
-  li.className = "item-livro";
-
-  const article = document.createElement("article");
-  article.className = "card-livro";
-
-  const faixaOrigem = document.createElement("div");
-  faixaOrigem.className = "card-origem-estante";
-  const nomeEstante = document.createElement("strong");
-  nomeEstante.textContent = item.sourceStore?.name || "Cordel";
-  const localSpan = document.createElement("span");
-  localSpan.textContent = formatarLocalizacao(item.sourceStore?.location) || item.sourceStore?.fediverse || "";
-  faixaOrigem.append(nomeEstante, localSpan);
-
   const urlRemota =
     item.sourceOrigin === "propria"
       ? sanitizarCaminhoRelativoSeguro(item.remoteUrl, ["livros/"])
       : sanitizarUrlExterna(item.remoteUrl, { permitirHttpLocal: true });
   const abrirEmNovaAba = Boolean(urlRemota) && item.sourceOrigin !== "propria";
 
-  const linkCapa = document.createElement(urlRemota ? "a" : "div");
-  linkCapa.className = "card-capa-link";
-  if (urlRemota) {
-    linkCapa.href = urlRemota;
-    if (abrirEmNovaAba) {
-      linkCapa.target = "_blank";
-      linkCapa.rel = "noopener noreferrer";
-    }
-  }
-
-  const img = document.createElement("img");
-  img.src =
-    sanitizarUrlExterna(item.resolvedImage, { permitirHttpLocal: true }) ||
-    "./assets/hero.jpg";
-  img.alt = item.alt || item.title;
-  img.loading = "lazy";
-  img.decoding = "async";
-  linkCapa.appendChild(img);
-
-  if (item.status !== "disponivel") {
-    const selo = document.createElement("span");
-    selo.className = "card-selo-status";
-    selo.textContent = obterRotuloStatus(item.status);
-    linkCapa.appendChild(selo);
-  }
-
-  const corpo = document.createElement("div");
-  corpo.className = "card-corpo";
-
-  const ulMod = document.createElement("ul");
-  ulMod.className = "lista-badges";
-  for (const tipo of item.offerTypes) {
-    const b = document.createElement("li");
-    b.className = `badge badge-${tipo}`;
-    b.textContent = obterRotuloOferta(tipo);
-    ulMod.appendChild(b);
-  }
-
-  const h3 = document.createElement("h3");
-  h3.className = "card-titulo";
-  if (urlRemota) {
-    const aTit = document.createElement("a");
-    aTit.href = urlRemota;
-    if (abrirEmNovaAba) {
-      aTit.target = "_blank";
-      aTit.rel = "noopener noreferrer";
-    }
-    aTit.textContent = item.title;
-    h3.appendChild(aTit);
-  } else {
-    h3.textContent = item.title;
-  }
-
-  const autor = document.createElement("p");
-  autor.className = "card-autor";
-  autor.textContent = item.details?.author || "";
-
-  const desc = document.createElement("p");
-  desc.className = "card-descricao";
-  desc.textContent = item.curatorNote || item.description;
-
-  const rodape = document.createElement("div");
-  rodape.className = "card-rodape";
-
-  const precoLinha = document.createElement("div");
-  precoLinha.className = "card-preco-linha";
-  const preco = document.createElement("span");
-  preco.className = "card-preco";
-  preco.textContent = formatarResumoOferta(item);
-  const cond = document.createElement("span");
-  cond.className = "card-conservacao";
-  cond.textContent = obterRotuloConservacao(item.condition);
-  precoLinha.append(preco, cond);
-
-  const acoes = document.createElement("div");
-  acoes.className = "card-acoes";
-
-  const btnFedi = document.createElement("button");
-  btnFedi.type = "button";
-  btnFedi.className = "btn btn-primario";
-  btnFedi.textContent = t("card.tenhoInteresse");
-  btnFedi.disabled = item.status === "indisponivel";
-  btnFedi.addEventListener("click", () => abrirModalInteresseRemoto(item));
-
-  acoes.append(btnFedi);
-  if (urlRemota) {
-    const btnVer = document.createElement("a");
-    btnVer.className = "btn btn-secundario";
-    btnVer.href = urlRemota;
-    if (abrirEmNovaAba) {
-      btnVer.target = "_blank";
-      btnVer.rel = "noopener noreferrer";
-    }
-    btnVer.textContent = t("card.verFicha");
-    acoes.append(btnVer);
-  }
-  rodape.append(precoLinha, acoes);
-  corpo.append(ulMod, h3, autor, desc, rodape);
-  article.append(faixaOrigem, linkCapa, corpo);
-  li.appendChild(article);
-  return li;
+  return criarCardLivro(item, {
+    url: urlRemota,
+    abrirEmNovaAba,
+    mostrarDestaque: false,
+    origemEstante: {
+      nome: item.sourceStore?.name || "Cordel",
+      detalhe:
+        formatarLocalizacao(item.sourceStore?.location) ||
+        item.sourceStore?.fediverse ||
+        "",
+    },
+    resolverImagem: () =>
+      sanitizarUrlExterna(item.resolvedImage, { permitirHttpLocal: true }) ||
+      "./assets/hero.jpg",
+    rotuloLink: t("card.verFicha"),
+    acaoPrincipal: {
+      rotulo: t("card.tenhoInteresse"),
+      disabled: item.status === "indisponivel",
+      aoClicar: () => abrirModalInteresseRemoto(item),
+    },
+  });
 }
 
 function renderizarLivrosRede() {
@@ -529,8 +409,18 @@ function atualizarBadgeFiltrosRede() {
 }
 
 function configurarEventos() {
-  const modal = document.getElementById("modal-rede-fedi");
-  configurarFecharDialogBackdrop(modal);
+  modalInteresse = criarControladorModalFediverso({
+    modalId: "modal-rede-fedi",
+    tituloId: "modal-rede-titulo",
+    subtituloId: "modal-rede-subtitulo",
+    inputInstanciaId: "input-rede-instancia",
+    textareaId: "textarea-rede-mensagem",
+    btnFecharId: "btn-fechar-modal-rede",
+    btnAbrirInstanciaId: "btn-rede-abrir-instancia",
+    btnCopiarId: "btn-rede-copiar-msg",
+    linkPerfilId: "link-rede-perfil",
+    toastCopiadoChave: "livro.msgCopiada",
+  });
 
   const painelFiltros = document.getElementById("rede-painel-filtros");
   painelFiltros?.addEventListener("submit", (evento) => {
@@ -547,28 +437,6 @@ function configurarEventos() {
     if (!painelFiltros) return;
     const aberto = painelFiltros.classList.toggle("filtros-abertos");
     btnToggleFiltros.setAttribute("aria-expanded", String(aberto));
-  });
-
-  document.getElementById("btn-fechar-modal-rede")?.addEventListener("click", () => modal?.close());
-
-  document.getElementById("btn-rede-abrir-instancia")?.addEventListener("click", () => {
-    const input = document.getElementById("input-rede-instancia");
-    const textarea = document.getElementById("textarea-rede-mensagem");
-    const dominio = salvarInstanciaUsuario(input?.value || "");
-    if (!dominio) {
-      mostrarToast(t("modalShare.erroInstancia"), "aviso");
-      input?.focus();
-      return;
-    }
-    const url = construirUrlShareIntent(dominio, textarea?.value || "");
-    window.open(url, "_blank", "noopener,noreferrer");
-  });
-
-  document.getElementById("btn-rede-copiar-msg")?.addEventListener("click", async () => {
-    const textarea = document.getElementById("textarea-rede-mensagem");
-    if (!textarea?.value) return;
-    await copiarTexto(textarea.value);
-    mostrarToast(t("livro.msgCopiada"), "sucesso");
   });
 
   document.getElementById("form-seguir-estante")?.addEventListener("submit", async (e) => {

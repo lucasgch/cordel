@@ -6,10 +6,32 @@ import {
 } from "./i18n.js";
 import { formatarResumoOferta, resolverCaminho } from "./utils.js";
 
+function configurarLink(elemento, href, abrirEmNovaAba) {
+  elemento.href = href;
+  if (abrirEmNovaAba) {
+    elemento.target = "_blank";
+    elemento.rel = "noopener noreferrer";
+  }
+}
+
 /**
  * Cria um <li> semântico e seguro (sem innerHTML) representando um livro na grade.
+ * Suporta tanto cards locais (Vitrine e relacionados) quanto cards federados (Comunidade / Bookring).
  */
-export function criarCardLivro(item, { basePrefix = "./", aoCompartilhar = null, resolverImagem = null } = {}) {
+export function criarCardLivro(
+  item,
+  {
+    basePrefix = "./",
+    url = undefined,
+    abrirEmNovaAba = false,
+    mostrarDestaque = true,
+    origemEstante = null,
+    aoCompartilhar = null,
+    acaoPrincipal = null,
+    rotuloLink = null,
+    resolverImagem = null,
+  } = {}
+) {
   const li = document.createElement("li");
   li.className = "item-livro";
 
@@ -17,12 +39,27 @@ export function criarCardLivro(item, { basePrefix = "./", aoCompartilhar = null,
   article.className = "card-livro";
   article.dataset.itemId = item.id;
 
-  const urlLivro = resolverCaminho(`./livros/${item.slug}.html`, basePrefix);
+  if (origemEstante) {
+    const faixaOrigem = document.createElement("div");
+    faixaOrigem.className = "card-origem-estante";
+    const nomeEstante = document.createElement("strong");
+    nomeEstante.textContent = origemEstante.nome || "Cordel";
+    const detalheSpan = document.createElement("span");
+    detalheSpan.textContent = origemEstante.detalhe || "";
+    faixaOrigem.append(nomeEstante, detalheSpan);
+    article.appendChild(faixaOrigem);
+  }
 
-  const linkCapa = document.createElement("a");
+  const urlLivro =
+    url === undefined ? resolverCaminho(`./livros/${item.slug}.html`, basePrefix) : url;
+  const textoLink = rotuloLink || t("card.verExemplar");
+
+  const linkCapa = document.createElement(urlLivro ? "a" : "div");
   linkCapa.className = "card-capa-link";
-  linkCapa.href = urlLivro;
-  linkCapa.setAttribute("aria-label", `${t("card.verExemplar")}: ${item.title}`);
+  if (urlLivro) {
+    configurarLink(linkCapa, urlLivro, abrirEmNovaAba);
+    linkCapa.setAttribute("aria-label", `${textoLink}: ${item.title}`);
+  }
 
   const img = document.createElement("img");
   img.src = resolverImagem ? resolverImagem(item.image) : resolverCaminho(item.image, basePrefix);
@@ -38,7 +75,7 @@ export function criarCardLivro(item, { basePrefix = "./", aoCompartilhar = null,
     linkCapa.appendChild(seloStatus);
   }
 
-  if (item.featured && item.status === "disponivel") {
+  if (mostrarDestaque && item.featured && item.status === "disponivel") {
     const seloDestaque = document.createElement("span");
     seloDestaque.className = "card-selo-destaque";
     seloDestaque.textContent = t("card.destaque");
@@ -60,10 +97,14 @@ export function criarCardLivro(item, { basePrefix = "./", aoCompartilhar = null,
 
   const h3 = document.createElement("h3");
   h3.className = "card-titulo";
-  const linkTitulo = document.createElement("a");
-  linkTitulo.href = urlLivro;
-  linkTitulo.textContent = item.title;
-  h3.appendChild(linkTitulo);
+  if (urlLivro) {
+    const linkTitulo = document.createElement("a");
+    configurarLink(linkTitulo, urlLivro, abrirEmNovaAba);
+    linkTitulo.textContent = item.title;
+    h3.appendChild(linkTitulo);
+  } else {
+    h3.textContent = item.title;
+  }
 
   const autor = document.createElement("p");
   autor.className = "card-autor";
@@ -92,11 +133,26 @@ export function criarCardLivro(item, { basePrefix = "./", aoCompartilhar = null,
   const acoes = document.createElement("div");
   acoes.className = "card-acoes";
 
-  const btnAbrir = document.createElement("a");
-  btnAbrir.className = "btn btn-primario";
-  btnAbrir.href = urlLivro;
-  btnAbrir.textContent = t("card.verExemplar");
-  acoes.appendChild(btnAbrir);
+  if (acaoPrincipal && typeof acaoPrincipal.aoClicar === "function") {
+    const btnPrincipal = document.createElement("button");
+    btnPrincipal.type = "button";
+    btnPrincipal.className = "btn btn-primario";
+    btnPrincipal.textContent = acaoPrincipal.rotulo;
+    if (acaoPrincipal.ariaLabel) {
+      btnPrincipal.setAttribute("aria-label", acaoPrincipal.ariaLabel);
+    }
+    btnPrincipal.disabled = Boolean(acaoPrincipal.disabled);
+    btnPrincipal.addEventListener("click", () => acaoPrincipal.aoClicar(item));
+    acoes.appendChild(btnPrincipal);
+  }
+
+  if (urlLivro) {
+    const btnAbrir = document.createElement("a");
+    btnAbrir.className = acaoPrincipal ? "btn btn-secundario" : "btn btn-primario";
+    configurarLink(btnAbrir, urlLivro, abrirEmNovaAba);
+    btnAbrir.textContent = textoLink;
+    acoes.appendChild(btnAbrir);
+  }
 
   if (typeof aoCompartilhar === "function") {
     const btnFedi = document.createElement("button");

@@ -11,7 +11,7 @@ import {
 import { t } from "../lib/i18n.js";
 import { sanitizarUrlExterna } from "../lib/schema.js";
 import { mostrarToast } from "../lib/ui.js";
-import { copiarTexto } from "../lib/utils.js";
+import { copiarTexto, dispararDownload } from "../lib/utils.js";
 import { criarZipBlob } from "../lib/zip.js";
 import { gerarAltTextArte, gerarLegendaArte } from "./copywriter.js";
 import {
@@ -23,17 +23,6 @@ import {
 } from "./engine.js";
 import { paginarItensParaSlides, renderizarArteListaLivros } from "./templates-list.js";
 import { renderizarArteLivroUnico } from "./templates-single.js";
-
-function dispararDownload(blob, nomeArquivo) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = nomeArquivo;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
-}
 
 /**
  * Inicializa a aba "Posts & Stories" no Estúdio do Curador.

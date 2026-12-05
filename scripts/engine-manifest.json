@@ -1,0 +1,34 @@
+{
+  "files": [
+    "index.html",
+    "livro.html",
+    "comunidade.html",
+    "studio.html",
+    "LICENSE",
+    "CONTRIBUTING.md",
+    "CODE_OF_CONDUCT.md",
+    ".gitattributes"
+  ],
+  "workflowFiles": [
+    ".github/workflows/pages.yml",
+    ".github/workflows/update-cordel.yml"
+  ],
+  "directories": [
+    "css",
+    "js",
+    "scripts"
+  ],
+  "assetDirectories": [
+    "assets/fonts"
+  ],
+  "assetFiles": [
+    "assets/favicon.svg"
+  ],
+  "defaultOnlyFiles": [
+    "assets/hero.jpg"
+  ],
+  "generatedPaths": [
+    "livros",
+    "feed.xml"
+  ]
+}
