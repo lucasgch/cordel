@@ -1,14 +1,12 @@
 import { abrirModalArtePublica } from "../canvas/public-share-art.js";
 import { criarCardLivro } from "../lib/cards.js";
 import { carregarCatalogo } from "../lib/catalog-loader.js";
+import { criarControladorModalFediverso } from "../lib/fediverse-modal.js";
 import {
-  construirUrlShareIntent,
   gerarMensagemInteresse,
   gerarTextoCompartilhamento,
-  obterInstanciaSalva,
   resolverLinkPublicoItem,
   resolverUrlPerfilFediverso,
-  salvarInstanciaUsuario,
 } from "../lib/fediverse.js";
 import {
   inicializarIdioma,
@@ -18,10 +16,8 @@ import {
   obterRotuloStatus,
   t,
 } from "../lib/i18n.js";
-import { sanitizarEmail, sanitizarUrlExterna } from "../lib/schema.js";
 import {
   aplicarIdentidadeLoja,
-  configurarFecharDialogBackdrop,
   inicializarTema,
   mostrarToast,
 } from "../lib/ui.js";
@@ -158,54 +154,39 @@ function renderizarRelacionados(catalogo, item, basePrefix) {
 }
 
 function configurarInteracoesFediverso(item, store) {
-  const modal = document.getElementById("modal-fediverso");
-  const tituloModal = document.getElementById("modal-fedi-titulo");
-  const subtituloModal = document.getElementById("modal-fedi-subtitulo");
-  const inputInstancia = document.getElementById("input-instancia-fedi");
-  const textarea = document.getElementById("textarea-mensagem-fedi");
-  const linkPerfil = document.getElementById("link-perfil-curador");
-  const linkEmail = document.getElementById("link-email-curador");
-
-  if (modal) configurarFecharDialogBackdrop(modal);
+  const modalFedi = criarControladorModalFediverso({
+    modalId: "modal-fediverso",
+    tituloId: "modal-fedi-titulo",
+    subtituloId: "modal-fedi-subtitulo",
+    inputInstanciaId: "input-instancia-fedi",
+    textareaId: "textarea-mensagem-fedi",
+    btnFecharId: "btn-fechar-modal-fedi",
+    btnAbrirInstanciaId: "btn-abrir-instancia",
+    btnCopiarId: "btn-copiar-mensagem",
+    linkPerfilId: "link-perfil-curador",
+    linkEmailId: "link-email-curador",
+    toastCopiadoChave: "livro.msgCopiada",
+  });
 
   const abrirModal = (modo) => {
-    if (!modal) return;
-    if (inputInstancia && !inputInstancia.value) {
-      inputInstancia.value = obterInstanciaSalva();
-    }
-
-    const urlPerfil = sanitizarUrlExterna(
-      store.contacts?.fediverse || resolverUrlPerfilFediverso(store.fediverse)
-    );
-
     if (modo === "interesse") {
-      if (tituloModal) tituloModal.textContent = t("livro.modalInteresseTitulo");
-      if (subtituloModal) subtituloModal.textContent = t("livro.modalInteresseSub");
-      if (textarea) textarea.value = gerarMensagemInteresse(item, store);
-      if (linkPerfil) {
-        linkPerfil.href = urlPerfil || "#";
-        linkPerfil.hidden = !urlPerfil;
-      }
-      if (linkEmail) {
-        const emailSeguro = sanitizarEmail(store.contacts?.email);
-        if (emailSeguro) {
-          linkEmail.href = `mailto:${emailSeguro}?subject=${encodeURIComponent(
-            `${item.title}`
-          )}&body=${encodeURIComponent(gerarMensagemInteresse(item, store))}`;
-          linkEmail.hidden = false;
-        } else {
-          linkEmail.hidden = true;
-        }
-      }
+      modalFedi.abrir({
+        titulo: t("livro.modalInteresseTitulo"),
+        subtitulo: t("livro.modalInteresseSub"),
+        mensagem: gerarMensagemInteresse(item, store),
+        urlPerfil: store.contacts?.fediverse || resolverUrlPerfilFediverso(store.fediverse),
+        email: store.contacts?.email || "",
+        emailAssunto: item.title,
+      });
     } else {
-      if (tituloModal) tituloModal.textContent = t("livro.modalCompartilharTitulo");
-      if (subtituloModal) subtituloModal.textContent = t("livro.modalCompartilharSub");
-      if (textarea) textarea.value = gerarTextoCompartilhamento(item, store);
-      if (linkPerfil) linkPerfil.hidden = true;
-      if (linkEmail) linkEmail.hidden = true;
+      modalFedi.abrir({
+        titulo: t("livro.modalCompartilharTitulo"),
+        subtitulo: t("livro.modalCompartilharSub"),
+        mensagem: gerarTextoCompartilhamento(item, store),
+        urlPerfil: "",
+        email: "",
+      });
     }
-
-    modal.showModal();
   };
 
   document.getElementById("btn-interesse-fedi")?.addEventListener("click", () => abrirModal("interesse"));
@@ -219,25 +200,6 @@ function configurarInteracoesFediverso(item, store) {
     const link = resolverLinkPublicoItem(item, store);
     await copiarTexto(link);
     mostrarToast(t("livro.linkCopiado"), "sucesso");
-  });
-
-  document.getElementById("btn-fechar-modal-fedi")?.addEventListener("click", () => modal?.close());
-
-  document.getElementById("btn-abrir-instancia")?.addEventListener("click", () => {
-    const dominio = salvarInstanciaUsuario(inputInstancia?.value || "");
-    if (!dominio) {
-      mostrarToast(t("modalShare.erroInstancia"), "aviso");
-      inputInstancia?.focus();
-      return;
-    }
-    const url = construirUrlShareIntent(dominio, textarea?.value || "");
-    window.open(url, "_blank", "noopener,noreferrer");
-  });
-
-  document.getElementById("btn-copiar-mensagem")?.addEventListener("click", async () => {
-    if (!textarea?.value) return;
-    await copiarTexto(textarea.value);
-    mostrarToast(t("livro.msgCopiada"), "sucesso");
   });
 }
 

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * Atualiza o motor do Cordel (HTML, CSS, JS, scripts e workflows) a partir do repositório
- * upstream sem sobrescrever data/catalog.json, capas/, CNAME nem assets/hero.jpg.
+ * upstream usando o manifesto único scripts/engine-manifest.json, sem sobrescrever
+ * data/catalog.json, capas/, CNAME nem assets/hero.jpg personalizado.
  *
  * Uso:
  *   node scripts/update-cordel.mjs
@@ -9,31 +10,27 @@
  *   node scripts/update-cordel.mjs --repo lucasgch/cordel --ref main --dry-run
  */
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import {
+  appendFileSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
-
-const ARQUIVOS_MOTOR = [
-  "index.html",
-  "livro.html",
-  "comunidade.html",
-  "studio.html",
-  "LICENSE",
-  "CONTRIBUTING.md",
-  "CODE_OF_CONDUCT.md",
-  ".gitattributes",
-  ".github/workflows/pages.yml",
-  ".github/workflows/update-cordel.yml",
-];
-
-const DIRETORIOS_MOTOR = ["css", "js", "scripts"];
+const MANIFEST_REL_PATH = "scripts/engine-manifest.json";
 
 const RE_UPSTREAM_REPO = /^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/;
 const RE_UPSTREAM_REF = /^[a-zA-Z0-9._/-]+$/;
+const RE_GIT_SHA = /^[0-9a-f]{4,40}$/i;
+const CAMINHOS_PROTEGIDOS = new Set(["data", "capas", "CNAME", ".git"]);
 
 function validarRepo(repo) {
   if (!RE_UPSTREAM_REPO.test(repo) || repo.includes("..")) {
@@ -55,12 +52,77 @@ function validarRef(ref) {
   }
 }
 
+function validarCaminhoManifesto(caminho) {
+  const limpo = String(caminho || "").trim();
+  if (
+    !limpo ||
+    limpo.startsWith("/") ||
+    limpo.includes("\\") ||
+    /[\u0000-\u001f\u007f]/.test(limpo)
+  ) {
+    throw new Error(`Caminho inválido no manifesto do motor: "${caminho}".`);
+  }
+  const segmentos = limpo.split("/");
+  if (segmentos.some((seg) => !seg || seg === "." || seg === "..")) {
+    throw new Error(`Caminho inseguro no manifesto do motor: "${caminho}".`);
+  }
+  if (CAMINHOS_PROTEGIDOS.has(segmentos[0])) {
+    throw new Error(
+      `Caminho protegido de conteúdo do usuário não pode constar no manifesto do motor: "${caminho}".`
+    );
+  }
+  const destino = resolve(ROOT, limpo);
+  if (!destino.startsWith(`${ROOT}${sep}`)) {
+    throw new Error(`Caminho fora da raiz do projeto bloqueado: "${caminho}".`);
+  }
+  return limpo;
+}
+
+function carregarManifesto(baseDir = ROOT) {
+  const caminhoManifesto = join(baseDir, MANIFEST_REL_PATH);
+  const bruto = JSON.parse(readFileSync(caminhoManifesto, "utf8"));
+
+  const lerLista = (chave) => {
+    const lista = bruto?.[chave];
+    if (!Array.isArray(lista)) {
+      throw new Error(`Manifesto inválido (${MANIFEST_REL_PATH}): campo "${chave}" deve ser um array.`);
+    }
+    return lista.map(validarCaminhoManifesto);
+  };
+
+  return {
+    files: lerLista("files"),
+    workflowFiles: lerLista("workflowFiles"),
+    directories: lerLista("directories"),
+    assetDirectories: lerLista("assetDirectories"),
+    assetFiles: lerLista("assetFiles"),
+    defaultOnlyFiles: lerLista("defaultOnlyFiles"),
+    generatedPaths: lerLista("generatedPaths"),
+  };
+}
+
+function listarCaminhosGit(manifesto, { noWorkflows = false } = {}) {
+  const candidatos = [
+    ...manifesto.files,
+    ...(noWorkflows ? [] : manifesto.workflowFiles),
+    ...manifesto.directories,
+    ...manifesto.assetDirectories,
+    ...manifesto.assetFiles,
+    ...manifesto.defaultOnlyFiles,
+    ...manifesto.generatedPaths,
+  ];
+  return [...new Set(candidatos)].filter((rel) => existsSync(join(ROOT, rel)));
+}
+
 function analisarArgs(argv) {
   const opts = {
     repo: "lucasgch/cordel",
     ref: "main",
     dryRun: false,
     force: false,
+    noWorkflows: false,
+    githubEnv: false,
+    printGitPaths: false,
     help: false,
   };
 
@@ -72,6 +134,12 @@ function analisarArgs(argv) {
       opts.dryRun = true;
     } else if (arg === "--force") {
       opts.force = true;
+    } else if (arg === "--no-workflows") {
+      opts.noWorkflows = true;
+    } else if (arg === "--github-env") {
+      opts.githubEnv = true;
+    } else if (arg === "--print-git-paths") {
+      opts.printGitPaths = true;
     } else if (arg === "--repo" && argv[i + 1]) {
       opts.repo = argv[++i].trim();
     } else if (arg === "--ref" && argv[i + 1]) {
@@ -94,6 +162,9 @@ Opções:
   --ref <branch|tag>     Branch ou tag de release (padrão: main)
   --dry-run              Simula a atualização sem alterar arquivos locais
   --force                Permite executar mesmo se origin apontar para o upstream
+  --no-workflows         Não atualiza .github/workflows/* (usado no GitHub Actions)
+  --github-env           Exporta UPSTREAM_SHA para $GITHUB_ENV quando disponível
+  --print-git-paths      Lista os caminhos do motor existentes para git add
   -h, --help             Exibe esta ajuda
 `);
 }
@@ -137,6 +208,14 @@ function main() {
     return;
   }
 
+  if (opts.printGitPaths) {
+    const manifestoLocal = carregarManifesto(ROOT);
+    for (const caminho of listarCaminhosGit(manifestoLocal, { noWorkflows: opts.noWorkflows })) {
+      console.log(caminho);
+    }
+    return;
+  }
+
   validarRepo(opts.repo);
   validarRef(opts.ref);
 
@@ -160,21 +239,41 @@ function main() {
       encoding: "utf8",
     }).trim();
 
+    if (opts.githubEnv && process.env.GITHUB_ENV) {
+      if (!RE_GIT_SHA.test(sha)) {
+        throw new Error(`SHA inválido retornado pelo upstream: "${sha}".`);
+      }
+      appendFileSync(process.env.GITHUB_ENV, `UPSTREAM_SHA=${sha}\n`, "utf8");
+    }
+
+    const baseManifesto = existsSync(join(dirTemp, MANIFEST_REL_PATH)) ? dirTemp : ROOT;
+    const manifesto = carregarManifesto(baseManifesto);
+
     console.log(`[Cordel] Origem pronta (${opts.repo}@${sha}). Aplicando apenas arquivos do motor…`);
 
-    for (const rel of ARQUIVOS_MOTOR) {
+    const arquivosParaCopiar = [
+      ...manifesto.files,
+      ...(opts.noWorkflows ? [] : manifesto.workflowFiles),
+    ];
+    for (const rel of arquivosParaCopiar) {
       copiarArquivo(join(dirTemp, rel), join(ROOT, rel), opts.dryRun);
     }
 
-    for (const dir of DIRETORIOS_MOTOR) {
+    for (const dir of manifesto.directories) {
       sincronizarDiretorio(join(dirTemp, dir), join(ROOT, dir), opts.dryRun);
     }
 
     // Assets: atualiza fontes e favicon, preservando assets/hero.jpg caso personalizado
-    sincronizarDiretorio(join(dirTemp, "assets/fonts"), join(ROOT, "assets/fonts"), opts.dryRun);
-    copiarArquivo(join(dirTemp, "assets/favicon.svg"), join(ROOT, "assets/favicon.svg"), opts.dryRun);
-    if (!existsSync(join(ROOT, "assets/hero.jpg"))) {
-      copiarArquivo(join(dirTemp, "assets/hero.jpg"), join(ROOT, "assets/hero.jpg"), opts.dryRun);
+    for (const dir of manifesto.assetDirectories) {
+      sincronizarDiretorio(join(dirTemp, dir), join(ROOT, dir), opts.dryRun);
+    }
+    for (const rel of manifesto.assetFiles) {
+      copiarArquivo(join(dirTemp, rel), join(ROOT, rel), opts.dryRun);
+    }
+    for (const rel of manifesto.defaultOnlyFiles) {
+      if (!existsSync(join(ROOT, rel))) {
+        copiarArquivo(join(dirTemp, rel), join(ROOT, rel), opts.dryRun);
+      }
     }
 
     if (opts.dryRun) {
@@ -190,7 +289,10 @@ function main() {
           cwd: ROOT,
           stdio: "inherit",
         });
-      } catch {
+      } catch (erroSync) {
+        if (process.env.CI) {
+          throw erroSync;
+        }
         console.warn(
           "[Cordel] Aviso: não foi possível rodar scripts/sync-static.mjs com esta versão do Node (requer Node 22+). Você pode regenerar livros/*.html abrindo o Estúdio e gravando na pasta local."
         );

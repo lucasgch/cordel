@@ -30,63 +30,29 @@ jobs:
         with:
           node-version: "24"
 
-      - name: Baixar versão mais recente do motor do Cordel
+      - name: Atualizar motor do Cordel (preservando data/ e capas/)
         env:
           UPSTREAM_REPO: ${{ inputs.upstream_repo }}
           UPSTREAM_REF: ${{ inputs.upstream_ref }}
         run: |
           set -euo pipefail
-          if [[ ! "$UPSTREAM_REPO" =~ ^[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+$ ]] || [[ "$UPSTREAM_REPO" == *".."* ]]; then
-            echo "::error::UPSTREAM_REPO inválido: '${UPSTREAM_REPO}'. Use o formato usuario/repositorio."
-            exit 1
-          fi
-          if [[ ! "$UPSTREAM_REF" =~ ^[a-zA-Z0-9._/-]+$ ]] || [[ "$UPSTREAM_REF" == -* ]] || [[ "$UPSTREAM_REF" == *".."* ]] || [[ "$UPSTREAM_REF" == /* ]] || [[ "$UPSTREAM_REF" == */ ]]; then
-            echo "::error::UPSTREAM_REF inválido: '${UPSTREAM_REF}'. Informe uma branch ou tag válida (sem '..' nem '-' inicial)."
-            exit 1
-          fi
-          git clone --depth 1 --branch "$UPSTREAM_REF" -- "https://github.com/${UPSTREAM_REPO}.git" /tmp/cordel-upstream
-          SHA=$(git -C /tmp/cordel-upstream rev-parse --short HEAD)
-          echo "UPSTREAM_SHA=${SHA}" >> "$GITHUB_ENV"
-          echo "Baixado ${UPSTREAM_REPO}@${UPSTREAM_REF} (${SHA})"
-
-      - name: Atualizar apenas os arquivos do motor (preservando data/ e capas/)
-        run: |
-          UP="/tmp/cordel-upstream"
-
-          # Páginas principais do motor
-          for arquivo in index.html livro.html comunidade.html studio.html LICENSE CONTRIBUTING.md CODE_OF_CONDUCT.md .gitattributes; do
-            if [ -f "$UP/$arquivo" ]; then
-              cp "$UP/$arquivo" "./$arquivo"
-            fi
-          done
-
-          # Estilos, scripts e módulos JS
-          rsync -a --delete "$UP/css/" "./css/"
-          rsync -a --delete "$UP/js/" "./js/"
-          rsync -a --delete "$UP/scripts/" "./scripts/"
-
-          # Assets: atualiza fontes e favicon, preservando assets/hero.jpg caso o usuário tenha personalizado
-          mkdir -p ./assets
-          rsync -a --delete "$UP/assets/fonts/" "./assets/fonts/"
-          if [ -f "$UP/assets/favicon.svg" ]; then
-            cp "$UP/assets/favicon.svg" "./assets/favicon.svg"
-          fi
-          if [ ! -f "./assets/hero.jpg" ] && [ -f "$UP/assets/hero.jpg" ]; then
-            cp "$UP/assets/hero.jpg" "./assets/hero.jpg"
-          fi
-
-      - name: Regenerar livros/*.html e feed.xml a partir do seu data/catalog.json
-        run: |
-          if [ -f "data/catalog.json" ]; then
-            node scripts/sync-static.mjs
-          fi
+          node scripts/update-cordel.mjs \
+            --repo "$UPSTREAM_REPO" \
+            --ref "$UPSTREAM_REF" \
+            --no-workflows \
+            --force \
+            --github-env
 
       - name: Salvar e enviar atualização
         env:
           UPSTREAM_REPO: ${{ inputs.upstream_repo }}
           UPSTREAM_REF: ${{ inputs.upstream_ref }}
         run: |
-          if [ -z "$(git status --porcelain)" ]; then
+          set -euo pipefail
+          mapfile -t MOTOR_PATHS < <(node scripts/update-cordel.mjs --print-git-paths --no-workflows)
+          git add -- "${MOTOR_PATHS[@]}"
+
+          if git diff --cached --quiet; then
             echo "Sua estante já está na versão mais recente do Cordel (${UPSTREAM_REPO}@${UPSTREAM_SHA})." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
@@ -94,7 +60,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add index.html livro.html comunidade.html studio.html css/ js/ scripts/ assets/ livros/ feed.xml LICENSE CONTRIBUTING.md CODE_OF_CONDUCT.md .gitattributes
           git commit -m "chore: atualiza motor do Cordel (${UPSTREAM_REPO}@${UPSTREAM_SHA})"
           git push
 

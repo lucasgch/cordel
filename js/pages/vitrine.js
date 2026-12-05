@@ -1,27 +1,27 @@
 import { abrirModalArtePublica } from "../canvas/public-share-art.js";
 import { criarCardLivro } from "../lib/cards.js";
 import { carregarCatalogo } from "../lib/catalog-loader.js";
+import { criarControladorModalFediverso } from "../lib/fediverse-modal.js";
 import {
-  construirUrlShareIntent,
   gerarTextoCompartilhamento,
-  obterInstanciaSalva,
   resolverUrlPerfilFediverso,
-  salvarInstanciaUsuario,
 } from "../lib/fediverse.js";
 import { inicializarIdioma, obterIdiomaAtual, obterRotuloCategoria, t } from "../lib/i18n.js";
 import { carregarRascunho, limparCapasLocais, limparRascunho, listarCapasLocais } from "../lib/idb.js";
 import {
+  catalogosIguais,
   formatarLocalizacao,
   normalizarCatalogo,
   sanitizarUrlExterna,
 } from "../lib/schema.js";
 import {
   aplicarIdentidadeLoja,
-  configurarFecharDialogBackdrop,
   inicializarTema,
   mostrarToast,
 } from "../lib/ui.js";
-import { copiarTexto, debounce, normalizarTexto, resolverCaminho } from "../lib/utils.js";
+import { debounce, normalizarTexto, resolverCaminho } from "../lib/utils.js";
+
+let modalCompartilhar = null;
 
 const estado = {
   catalogo: null,
@@ -155,26 +155,12 @@ function filtrarEOrdenar(items) {
 }
 
 function abrirModalCompartilhar(item) {
-  const modal = document.getElementById("modal-compartilhar");
-  if (!modal) return;
-
   estado.itemCompartilhando = item;
-
-  const titulo = document.getElementById("modal-share-titulo");
-  const textarea = document.getElementById("textarea-share-fedi");
-  const inputInstancia = document.getElementById("input-share-instancia");
-  const linkLivro = document.getElementById("link-share-pagina");
-
-  if (titulo) titulo.textContent = t("modalShare.tituloLivro", { titulo: item.title });
-  if (textarea) textarea.value = gerarTextoCompartilhamento(item, estado.catalogo.store);
-  if (inputInstancia && !inputInstancia.value) {
-    inputInstancia.value = obterInstanciaSalva();
-  }
-  if (linkLivro) {
-    linkLivro.href = `./livros/${item.slug}.html`;
-  }
-
-  modal.showModal();
+  modalCompartilhar?.abrir({
+    titulo: t("modalShare.tituloLivro", { titulo: item.title }),
+    mensagem: gerarTextoCompartilhamento(item, estado.catalogo.store),
+    urlPagina: `./livros/${item.slug}.html`,
+  });
 }
 
 function renderizarVitrine() {
@@ -385,35 +371,21 @@ function configurarFiltros() {
 }
 
 function configurarModalCompartilhar() {
-  const modal = document.getElementById("modal-compartilhar");
-  if (!modal) return;
-  configurarFecharDialogBackdrop(modal);
-
-  document.getElementById("btn-fechar-modal-share")?.addEventListener("click", () => modal.close());
-
-  document.getElementById("btn-share-abrir-instancia")?.addEventListener("click", () => {
-    const input = document.getElementById("input-share-instancia");
-    const textarea = document.getElementById("textarea-share-fedi");
-    const dominio = salvarInstanciaUsuario(input?.value || "");
-    if (!dominio) {
-      mostrarToast(t("modalShare.erroInstancia"), "aviso");
-      input?.focus();
-      return;
-    }
-    const url = construirUrlShareIntent(dominio, textarea?.value || "");
-    window.open(url, "_blank", "noopener,noreferrer");
-  });
-
-  document.getElementById("btn-share-copiar")?.addEventListener("click", async () => {
-    const textarea = document.getElementById("textarea-share-fedi");
-    if (!textarea?.value) return;
-    await copiarTexto(textarea.value);
-    mostrarToast(t("modalShare.textoCopiado"), "sucesso");
+  modalCompartilhar = criarControladorModalFediverso({
+    modalId: "modal-compartilhar",
+    tituloId: "modal-share-titulo",
+    inputInstanciaId: "input-share-instancia",
+    textareaId: "textarea-share-fedi",
+    btnFecharId: "btn-fechar-modal-share",
+    btnAbrirInstanciaId: "btn-share-abrir-instancia",
+    btnCopiarId: "btn-share-copiar",
+    linkPaginaId: "link-share-pagina",
+    toastCopiadoChave: "modalShare.textoCopiado",
   });
 
   document.getElementById("btn-share-gerar-arte")?.addEventListener("click", () => {
     if (!estado.itemCompartilhando || !estado.catalogo) return;
-    modal.close();
+    modalCompartilhar.fechar();
     const resolverImagem = estado.modoPreviewRascunho
       ? (caminho) => estado.capasPreviewUrls.get(caminho) || resolverCaminho(caminho, "./")
       : null;
@@ -436,14 +408,10 @@ async function sincronizarEstadoRascunho() {
 
     if (rascunho?.catalog) {
       const rascunhoNormalizado = normalizarCatalogo(rascunho.catalog);
-      const publicadoNormalizado = estado.catalogoPublicado
-        ? normalizarCatalogo(estado.catalogoPublicado)
-        : null;
       const semCapasPendentes = !capasLocais || capasLocais.length === 0;
       const jaSincronizadoComPublicado =
-        Boolean(publicadoNormalizado) &&
         semCapasPendentes &&
-        JSON.stringify(rascunhoNormalizado) === JSON.stringify(publicadoNormalizado);
+        catalogosIguais(rascunhoNormalizado, estado.catalogoPublicado);
 
       if (jaSincronizadoComPublicado) {
         // O data/catalog.json publicado já reflete exatamente o rascunho — limpa o estado stale automaticamente

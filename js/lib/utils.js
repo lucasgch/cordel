@@ -3,7 +3,7 @@ export {
   sanitizarCaminhoRelativoSeguro,
   sanitizarEmail,
   sanitizarUrlExterna,
-} from "./schema.js";
+} from "./sanitize.js";
 
 const formatadoresMoeda = new Map();
 
@@ -120,4 +120,15 @@ export async function copiarTexto(texto) {
   const ok = document.execCommand("copy");
   area.remove();
   return ok;
+}
+
+export function dispararDownload(blob, nomeArquivo) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = nomeArquivo;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
