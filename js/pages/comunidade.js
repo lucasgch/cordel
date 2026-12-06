@@ -145,9 +145,7 @@ function renderizarEstantesConectadas() {
     if (estante.origem === "visitante") {
       const btnRem = document.createElement("button");
       btnRem.type = "button";
-      btnRem.className = "btn btn-sutil";
-      btnRem.style.padding = "0.25rem 0.55rem";
-      btnRem.style.fontSize = "var(--text-xs)";
+      btnRem.className = "btn btn-sutil btn-peer-remover";
       btnRem.textContent = t("comunidade.deixarSeguir");
       btnRem.addEventListener("click", async () => {
         removerUrlExtraVisitante(estante.catalogUrl);
@@ -198,9 +196,7 @@ function renderizarDescobertas() {
 
     const btnSeguir = document.createElement("button");
     btnSeguir.type = "button";
-    btnSeguir.className = "btn btn-secundario";
-    btnSeguir.style.padding = "0.4rem 0.75rem";
-    btnSeguir.style.fontSize = "var(--text-xs)";
+    btnSeguir.className = "btn btn-secundario btn-descoberta-seguir";
     btnSeguir.textContent = t("comunidade.seguirBtn");
     btnSeguir.addEventListener("click", async () => {
       adicionarUrlExtraVisitante(desc.url);

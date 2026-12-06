@@ -31,7 +31,7 @@ export function inicializarControladorPerfil({ aoSalvarPerfil } = {}) {
 
     if (estado.catalogo.following.length === 0) {
       const li = document.createElement("li");
-      li.style.color = "var(--text-muted)";
+      li.className = "following-vazio";
       li.textContent = t("studio.followingVazio");
       ul.appendChild(li);
       return;

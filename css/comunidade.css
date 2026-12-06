@@ -224,3 +224,13 @@
   flex-wrap: wrap;
   gap: 1rem;
 }
+
+.btn-peer-remover {
+  padding: 0.25rem 0.55rem;
+  font-size: var(--text-xs);
+}
+
+.btn-descoberta-seguir {
+  padding: 0.4rem 0.75rem;
+  font-size: var(--text-xs);
+}

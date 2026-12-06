@@ -307,6 +307,11 @@ describe("Hardening HTML — CSP, Referrer-Policy e ausência de style inline", 
         false,
         `${arquivo} não deve fixar permitirHttpLocal: true`
       );
+      assert.equal(
+        /\.style\.|setAttribute\(\s*["']style["']|\.cssText\b/.test(conteudo),
+        false,
+        `${arquivo} deve usar classes CSS em vez de estilização inline via JS`
+      );
     }
   });
 });

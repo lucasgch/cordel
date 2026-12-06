@@ -216,6 +216,14 @@
   font-size: var(--text-xs);
 }
 
+.following-vazio {
+  color: var(--text-muted);
+}
+
+.campo-oferta-inativo {
+  opacity: 0.6;
+}
+
 .btn-perigo {
   background: transparent;
   color: var(--status-indisponivel);

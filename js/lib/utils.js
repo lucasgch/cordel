@@ -178,13 +178,10 @@ export async function copiarTexto(texto) {
   if (!container) return false;
 
   const area = document.createElement("textarea");
+  area.className = "clipboard-fallback-area";
   area.value = conteudo;
   area.setAttribute("readonly", "");
   area.setAttribute("aria-hidden", "true");
-  area.style.position = "fixed";
-  area.style.top = "0";
-  area.style.left = "-9999px";
-  area.style.opacity = "0";
   container.appendChild(area);
 
   try {

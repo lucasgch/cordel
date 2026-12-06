@@ -128,8 +128,8 @@ export function inicializarControladorLivros({ aoAbrirArteLivro, ativarAba }) {
     );
     const grupoPreco = document.getElementById("grupo-preco-livro");
     const grupoTroca = document.getElementById("grupo-troca-livro");
-    if (grupoPreco) grupoPreco.style.opacity = marcados.has("venda") ? "1" : "0.6";
-    if (grupoTroca) grupoTroca.style.opacity = marcados.has("troca") ? "1" : "0.6";
+    if (grupoPreco) grupoPreco.classList.toggle("campo-oferta-inativo", !marcados.has("venda"));
+    if (grupoTroca) grupoTroca.classList.toggle("campo-oferta-inativo", !marcados.has("troca"));
   }
 
   function criarLinhaLivroStudio(item) {

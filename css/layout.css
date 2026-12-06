@@ -66,6 +66,13 @@ main[tabindex="-1"]:focus {
   border: 0;
 }
 
+.clipboard-fallback-area {
+  position: fixed;
+  top: 0;
+  left: -9999px;
+  opacity: 0;
+}
+
 a:focus-visible,
 button:focus-visible,
 input:focus-visible,
@@ -640,6 +647,22 @@ summary:focus-visible {
   height: 0.8rem;
   border-radius: 50%;
   border: 1px solid var(--border-strong);
+}
+
+.swatch-tema-claro {
+  background: #fafaf9;
+}
+
+.swatch-tema-escuro {
+  background: #141210;
+}
+
+.swatch-tema-cordel {
+  background: #f4ede0;
+}
+
+.swatch-tema-contraste {
+  background: #facc15;
 }
 
 .canvas-palco-publica {

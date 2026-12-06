@@ -55,7 +55,11 @@ O Cordel é mantido de forma voluntária (veja o [`CONTRIBUTING.md`](./CONTRIBUT
 ### Boas práticas recomendadas para quem hospeda uma estante
 - Ao usar a publicação direta no GitHub, crie um **Fine-grained PAT** restrito a **apenas 1 repositório** (o da sua estante), com permissão somente de `Contents: Read and write` e validade curta;
 - Em hospedagens compartilhadas sob o mesmo domínio (como `usuario.github.io`), evite marcar "Lembrar token neste navegador" se houver outros projetos hospedados no mesmo subdomínio;
-- Ao usar publicação direta via API do Fediverso, conceda apenas os escopos mínimos (`write:media` e `write:statuses`) e revogue o token se não precisar mais dele.
+- Ao usar publicação direta via API do Fediverso, conceda apenas os escopos mínimos (`write:media` e `write:statuses`) e revogue o token se não precisar mais dele;
+- **Cabeçalhos HTTP opcionais (proxy/CDN ou servidor próprio):** o GitHub Pages não permite definir cabeçalhos HTTP customizados e a diretiva `frame-ancestors` da CSP é ignorada em `<meta>`. Se hospedar o Cordel em Cloudflare Pages, Netlify, Vercel, Nginx ou Caddy, recomenda-se adicionar:
+  - `Content-Security-Policy: frame-ancestors 'none'` (proteção anti-clickjacking complementar às `<meta>` de cada página);
+  - `X-Content-Type-Options: nosniff`;
+  - `Permissions-Policy: camera=(), microphone=(), geolocation=()`.
 
 ---
 
@@ -77,3 +81,4 @@ O Cordel é mantido de forma voluntária (veja o [`CONTRIBUTING.md`](./CONTRIBUT
 - **In scope:** XSS / HTML / JSON-LD / Atom XML injection, URL/path sanitization and path traversal (`sanitize.js`, `schema.js`, `bookring.js`, `static-exporter.js`, `update-cordel.mjs`), client-side credential handling (GitHub PAT / Fediverse API tokens), Bookring remote ingestion limits, prototype pollution, and GitHub Actions workflow hardening.
 - **Out of scope:** third-party hosting or Fediverse instance infrastructure, user-published content in independent forks, and local browser/extension compromise.
 - **Response cadence:** Cordel is volunteer-maintained with no corporate SLA, but security reports are prioritized — we aim to acknowledge reports within **7 days** and coordinate a fix before public disclosure.
+- **Optional HTTP hardening headers (self-hosting / CDN):** GitHub Pages does not support custom HTTP response headers, and `frame-ancestors` is ignored inside `<meta>` CSP tags. When deploying behind Cloudflare Pages, Netlify, Vercel, Nginx, or Caddy, we recommend sending `Content-Security-Policy: frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, and `Permissions-Policy: camera=(), microphone=(), geolocation=()`.

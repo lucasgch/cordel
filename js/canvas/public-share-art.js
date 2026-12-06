@@ -15,7 +15,7 @@ let contextoAtual = null;
 let renderToken = 0;
 let modalCriado = null;
 
-function criarRadioPill(name, value, texto, swatchCor = "", checked = false) {
+function criarRadioPill(name, value, texto, swatchTema = "", checked = false) {
   const label = document.createElement("label");
   label.className = "radio-pill-publica";
 
@@ -27,10 +27,9 @@ function criarRadioPill(name, value, texto, swatchCor = "", checked = false) {
 
   label.appendChild(input);
 
-  if (swatchCor) {
+  if (swatchTema) {
     const swatch = document.createElement("span");
-    swatch.className = "swatch-tema-publica";
-    swatch.style.background = swatchCor;
+    swatch.className = `swatch-tema-publica swatch-tema-${swatchTema}`;
     swatch.setAttribute("aria-hidden", "true");
     label.appendChild(swatch);
   }
@@ -97,10 +96,10 @@ function garantirModalDom() {
   opcoesTema.className = "grupo-opcoes-publica";
 
   const radiosTema = [
-    { key: "arte.temaClaro", ...criarRadioPill("arte-pub-tema", "claro", t("arte.temaClaro"), "#fafaf9") },
-    { key: "arte.temaEscuro", ...criarRadioPill("arte-pub-tema", "escuro", t("arte.temaEscuro"), "#141210") },
-    { key: "arte.temaCordel", ...criarRadioPill("arte-pub-tema", "cordel", t("arte.temaCordel"), "#f4ede0") },
-    { key: "arte.temaContraste", ...criarRadioPill("arte-pub-tema", "contraste", t("arte.temaContraste"), "#facc15") },
+    { key: "arte.temaClaro", ...criarRadioPill("arte-pub-tema", "claro", t("arte.temaClaro"), "claro") },
+    { key: "arte.temaEscuro", ...criarRadioPill("arte-pub-tema", "escuro", t("arte.temaEscuro"), "escuro") },
+    { key: "arte.temaCordel", ...criarRadioPill("arte-pub-tema", "cordel", t("arte.temaCordel"), "cordel") },
+    { key: "arte.temaContraste", ...criarRadioPill("arte-pub-tema", "contraste", t("arte.temaContraste"), "contraste") },
   ];
   for (const r of radiosTema) opcoesTema.appendChild(r.label);
   grupoTema.append(labelTema, opcoesTema);
