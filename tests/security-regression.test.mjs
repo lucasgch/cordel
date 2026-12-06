@@ -23,6 +23,8 @@ import {
   montarArquivosPublicacao,
 } from "../js/lib/static-exporter.js";
 import {
+  ehMesmoRepositorio,
+  extrairRepoDeOriginUrl,
   garantirSemSymlinks,
   validarCaminhoManifesto,
   validarRef,
@@ -227,6 +229,31 @@ describe("Regressão de segurança — github-publisher.js e scripts/update-cord
     } finally {
       rmSync(dirTmp, { recursive: true, force: true });
     }
+  });
+
+  it("update-cordel.mjs e workflow bloqueiam auto-atualização sem sensibilidade a maiúsculas/espaços", () => {
+    assert.equal(extrairRepoDeOriginUrl("https://github.com/LucasGCH/Cordel.git"), "lucasgch/cordel");
+    assert.equal(extrairRepoDeOriginUrl("https://x-access-token:abc@github.com/LucasGCH/Cordel/"), "lucasgch/cordel");
+    assert.equal(extrairRepoDeOriginUrl("git@github.com:LucasGCH/Cordel.git"), "lucasgch/cordel");
+    assert.equal(extrairRepoDeOriginUrl("ssh://git@github.com/LucasGCH/Cordel.git"), "lucasgch/cordel");
+    assert.equal(extrairRepoDeOriginUrl("https://gitlab.com/lucasgch/cordel.git"), "");
+
+    assert.equal(ehMesmoRepositorio("lucasgch/cordel", "LucasGCH/CORDEL"), true);
+    assert.equal(ehMesmoRepositorio(" lucasgch/cordel ", "  LUCASGCH/cordel  "), true);
+    assert.equal(ehMesmoRepositorio("ana/cordel", "lucasgch/cordel"), false);
+    assert.equal(ehMesmoRepositorio("", "lucasgch/cordel"), false);
+
+    const workflow = readFileSync(join(ROOT, ".github/workflows/update-cordel.yml"), "utf8");
+    assert.ok(workflow.includes("concurrency:"), "update-cordel.yml deve definir concurrency");
+    assert.ok(
+      workflow.includes('"${repo_atual,,}" == "${repo_origem,,}"'),
+      "update-cordel.yml deve comparar repositórios em minúsculas após trim"
+    );
+    assert.ok(!workflow.includes("--force"), "update-cordel.yml não deve usar --force para contornar proteção");
+    assert.ok(
+      !/uses:\s*[^@\s]+@v\d+/.test(workflow),
+      "update-cordel.yml deve fixar Actions por commit SHA completo"
+    );
   });
 });
 

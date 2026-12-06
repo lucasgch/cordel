@@ -56,6 +56,30 @@ export function validarRepo(repo) {
   }
 }
 
+export function extrairRepoDeOriginUrl(originUrl) {
+  const limpo = String(originUrl || "").trim();
+  if (!limpo) return "";
+  const matchHttps = limpo.match(
+    /^https?:\/\/(?:[^/@]+@)?github\.com\/([^/\s]+)\/([^/\s]+?)(?:\.git)?\/?$/i
+  );
+  if (matchHttps) {
+    return `${matchHttps[1]}/${matchHttps[2]}`.toLowerCase();
+  }
+  const matchSsh = limpo.match(
+    /^(?:ssh:\/\/)?git@github\.com[:/]([^/\s]+)\/([^/\s]+?)(?:\.git)?\/?$/i
+  );
+  if (matchSsh) {
+    return `${matchSsh[1]}/${matchSsh[2]}`.toLowerCase();
+  }
+  return "";
+}
+
+export function ehMesmoRepositorio(repoA, repoB) {
+  const a = String(repoA || "").trim().toLowerCase();
+  const b = String(repoB || "").trim().toLowerCase();
+  return Boolean(a && b && a === b);
+}
+
 export function validarRef(ref) {
   const limpa = String(ref || "");
   if (
@@ -266,10 +290,14 @@ function main() {
   validarRepo(opts.repo);
   validarRef(opts.ref);
 
-  const originUrl = obterOriginUrl();
-  if (!opts.force && originUrl.toLowerCase().includes(opts.repo.toLowerCase())) {
+  const originRepo = extrairRepoDeOriginUrl(obterOriginUrl());
+  const ciRepo = String(process.env.GITHUB_REPOSITORY || "").trim();
+  if (
+    !opts.force &&
+    (ehMesmoRepositorio(originRepo, opts.repo) || ehMesmoRepositorio(ciRepo, opts.repo))
+  ) {
     throw new Error(
-      `O remote "origin" deste repositório já aponta para ${opts.repo}. Execute este script na pasta da sua estante (ou passe --force).`
+      `O repositório atual já corresponde a ${opts.repo}. Execute este script na pasta da sua estante (ou passe --force).`
     );
   }
 

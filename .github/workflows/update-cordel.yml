@@ -17,11 +17,55 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: update-cordel-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   atualizar:
     if: github.repository != inputs.upstream_repo
     runs-on: ubuntu-latest
     steps:
+      - name: Validar parâmetros e impedir auto-atualização
+        env:
+          CURRENT_REPO: ${{ github.repository }}
+          RAW_UPSTREAM_REPO: ${{ inputs.upstream_repo }}
+          RAW_UPSTREAM_REF: ${{ inputs.upstream_ref }}
+        run: |
+          set -euo pipefail
+
+          trim() {
+            local s="$1"
+            s="${s#"${s%%[![:space:]]*}"}"
+            s="${s%"${s##*[![:space:]]}"}"
+            printf '%s' "$s"
+          }
+
+          repo_atual="$(trim "$CURRENT_REPO")"
+          repo_origem="$(trim "$RAW_UPSTREAM_REPO")"
+          ref_origem="$(trim "$RAW_UPSTREAM_REF")"
+
+          if [[ ! "$repo_origem" =~ ^[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_.-]{1,100}$ ]] || [[ "$repo_origem" == *".."* ]]; then
+            echo "::error::upstream_repo inválido: use o formato usuario/repositorio."
+            exit 1
+          fi
+
+          if [[ ! "$ref_origem" =~ ^[A-Za-z0-9._/-]+$ ]] || [[ "$ref_origem" == -* ]] || [[ "$ref_origem" == *".."* ]] || [[ "$ref_origem" == /* ]] || [[ "$ref_origem" == */ ]]; then
+            echo "::error::upstream_ref inválido: informe uma branch ou tag válida."
+            exit 1
+          fi
+
+          if [[ "${repo_atual,,}" == "${repo_origem,,}" ]]; then
+            echo "Auto-atualização bloqueada: o repositório atual (${repo_atual}) coincide com upstream_repo (${repo_origem})." >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Não é permitido atualizar o repositório a partir dele mesmo (${repo_origem})."
+            exit 1
+          fi
+
+          {
+            printf 'UPSTREAM_REPO=%s\n' "$repo_origem"
+            printf 'UPSTREAM_REF=%s\n' "$ref_origem"
+          } >> "$GITHUB_ENV"
+
       - name: Baixar repositório da estante
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -31,22 +75,15 @@ jobs:
           node-version: "24"
 
       - name: Atualizar motor do Cordel (preservando data/ e capas/)
-        env:
-          UPSTREAM_REPO: ${{ inputs.upstream_repo }}
-          UPSTREAM_REF: ${{ inputs.upstream_ref }}
         run: |
           set -euo pipefail
           node scripts/update-cordel.mjs \
             --repo "$UPSTREAM_REPO" \
             --ref "$UPSTREAM_REF" \
             --no-workflows \
-            --force \
             --github-env
 
       - name: Salvar e enviar atualização
-        env:
-          UPSTREAM_REPO: ${{ inputs.upstream_repo }}
-          UPSTREAM_REF: ${{ inputs.upstream_ref }}
         run: |
           set -euo pipefail
           mapfile -t MOTOR_PATHS < <(node scripts/update-cordel.mjs --print-git-paths --no-workflows)
