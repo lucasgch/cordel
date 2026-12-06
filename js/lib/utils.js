@@ -119,19 +119,43 @@ export function escaparHtml(texto = "") {
 }
 
 export async function copiarTexto(texto) {
-  if (navigator.clipboard && window.isSecureContext) {
-    await navigator.clipboard.writeText(texto);
-    return true;
+  const conteudo = String(texto ?? "");
+  if (navigator.clipboard?.writeText && window.isSecureContext) {
+    try {
+      await navigator.clipboard.writeText(conteudo);
+      return true;
+    } catch {
+      // Permissão negada, aba sem foco ou restrição do navegador — tenta fallback legado
+    }
   }
+
+  const focoAnterior = document.activeElement;
+  const container = document.querySelector("dialog[open]") || document.body;
+  if (!container) return false;
+
   const area = document.createElement("textarea");
-  area.value = texto;
+  area.value = conteudo;
+  area.setAttribute("readonly", "");
+  area.setAttribute("aria-hidden", "true");
   area.style.position = "fixed";
+  area.style.top = "0";
+  area.style.left = "-9999px";
   area.style.opacity = "0";
-  document.body.appendChild(area);
-  area.select();
-  const ok = document.execCommand("copy");
-  area.remove();
-  return ok;
+  container.appendChild(area);
+
+  try {
+    area.focus({ preventScroll: true });
+    area.select();
+    area.setSelectionRange(0, conteudo.length);
+    return Boolean(document.execCommand("copy"));
+  } catch {
+    return false;
+  } finally {
+    area.remove();
+    if (typeof HTMLElement !== "undefined" && focoAnterior instanceof HTMLElement && focoAnterior.isConnected) {
+      focoAnterior.focus({ preventScroll: true });
+    }
+  }
 }
 
 export function dispararDownload(blob, nomeArquivo) {

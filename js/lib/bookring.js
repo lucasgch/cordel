@@ -7,6 +7,30 @@ import {
 
 const CHAVE_SEGUIDAS_LOCAL = "cordel:bookringExtra";
 
+export const BOOKRING_LIMITES = Object.freeze({
+  maxEstantesRemotas: 50,
+  maxItensPorEstante: 500,
+  maxFollowingPorEstante: 100,
+  maxDescobertas: 50,
+  maxBytesCatalogo: 2 * 1024 * 1024, // 2 MiB
+});
+
+function limitarCatalogoBruto(bruto) {
+  if (!bruto || typeof bruto !== "object" || Array.isArray(bruto)) {
+    return {};
+  }
+  const limitado = { ...bruto };
+  if (Array.isArray(bruto.items)) {
+    limitado.items = bruto.items.slice(0, BOOKRING_LIMITES.maxItensPorEstante);
+  } else if (Array.isArray(bruto.books)) {
+    limitado.books = bruto.books.slice(0, BOOKRING_LIMITES.maxItensPorEstante);
+  }
+  if (Array.isArray(bruto.following)) {
+    limitado.following = bruto.following.slice(0, BOOKRING_LIMITES.maxFollowingPorEstante);
+  }
+  return limitado;
+}
+
 /**
  * Resolve a URL base de uma loja a partir da URL do seu arquivo catalog.json.
  * Ex.: "https://ana.github.io/cordel/data/catalog.json" -> "https://ana.github.io/cordel/"
@@ -53,7 +77,10 @@ export function obterUrlsExtrasVisitante() {
     const bruto = localStorage.getItem(CHAVE_SEGUIDAS_LOCAL);
     const lista = bruto ? JSON.parse(bruto) : [];
     return Array.isArray(lista)
-      ? [...new Set(lista.map((u) => normalizarUrlCatalogo(u)).filter(Boolean))]
+      ? [...new Set(lista.map((u) => normalizarUrlCatalogo(u)).filter(Boolean))].slice(
+          0,
+          BOOKRING_LIMITES.maxEstantesRemotas
+        )
       : [];
   } catch {
     return [];
@@ -61,7 +88,10 @@ export function obterUrlsExtrasVisitante() {
 }
 
 export function salvarUrlsExtrasVisitante(urls) {
-  const unicas = [...new Set(urls.map((u) => normalizarUrlCatalogo(u)).filter(Boolean))];
+  const unicas = [...new Set(urls.map((u) => normalizarUrlCatalogo(u)).filter(Boolean))].slice(
+    0,
+    BOOKRING_LIMITES.maxEstantesRemotas
+  );
   try {
     localStorage.setItem(CHAVE_SEGUIDAS_LOCAL, JSON.stringify(unicas));
   } catch {
@@ -100,7 +130,8 @@ export function normalizarUrlCatalogo(entrada = "") {
 }
 
 /**
- * Busca e normaliza uma estante remota (ou local de demonstração) com timeout seguro.
+ * Busca e normaliza uma estante remota (ou local de demonstração) com timeout seguro
+ * e limites defensivos contra payloads excessivamente grandes.
  */
 export async function carregarEstanteRemota(catalogUrl, { origem = "seguida", timeoutMs = 8000 } = {}) {
   const urlSegura = normalizarUrlCatalogo(catalogUrl);
@@ -130,20 +161,42 @@ export async function carregarEstanteRemota(catalogUrl, { origem = "seguida", ti
     if (!resposta.ok) {
       throw new Error(`HTTP ${resposta.status}`);
     }
-    const bruto = await resposta.json();
-    const catalogo = normalizarCatalogo(bruto);
+
+    const contentLength = Number(resposta.headers?.get?.("content-length"));
+    if (Number.isFinite(contentLength) && contentLength > BOOKRING_LIMITES.maxBytesCatalogo) {
+      const erroTamanho = new Error(t("bookring.erroTamanhoExcedido"));
+      erroTamanho.erroKey = "bookring.erroTamanhoExcedido";
+      throw erroTamanho;
+    }
+
+    let bruto;
+    if (typeof resposta.text === "function") {
+      const texto = await resposta.text();
+      if (texto.length > BOOKRING_LIMITES.maxBytesCatalogo) {
+        const erroTamanho = new Error(t("bookring.erroTamanhoExcedido"));
+        erroTamanho.erroKey = "bookring.erroTamanhoExcedido";
+        throw erroTamanho;
+      }
+      bruto = JSON.parse(texto);
+    } else {
+      bruto = await resposta.json();
+    }
+
+    const catalogo = normalizarCatalogo(limitarCatalogoBruto(bruto));
     const baseUrl = deduzirBaseUrlDeCatalogo(urlSegura, catalogo.store.url);
 
     // Enriquecemos cada item com URLs absolutas resolvidas contra a estante de origem
-    const items = catalogo.items.map((item) => ({
-      ...item,
-      resolvedImage: resolverRecursoRemoto(item.image, baseUrl),
-      remoteUrl: resolverRecursoRemoto(`./livros/${item.slug}.html`, baseUrl),
-      sourceStore: catalogo.store,
-      sourceCatalogUrl: urlSegura,
-      sourceBaseUrl: baseUrl,
-      sourceOrigin: origem,
-    }));
+    const items = catalogo.items
+      .slice(0, BOOKRING_LIMITES.maxItensPorEstante)
+      .map((item) => ({
+        ...item,
+        resolvedImage: resolverRecursoRemoto(item.image, baseUrl),
+        remoteUrl: resolverRecursoRemoto(`./livros/${item.slug}.html`, baseUrl),
+        sourceStore: catalogo.store,
+        sourceCatalogUrl: urlSegura,
+        sourceBaseUrl: baseUrl,
+        sourceOrigin: origem,
+      }));
 
     return {
       ok: true,
@@ -151,17 +204,18 @@ export async function carregarEstanteRemota(catalogUrl, { origem = "seguida", ti
       baseUrl,
       origem,
       store: catalogo.store,
-      following: catalogo.following,
+      following: catalogo.following.slice(0, BOOKRING_LIMITES.maxFollowingPorEstante),
       items,
       erro: "",
     };
   } catch (erro) {
     const erroKey =
-      erro?.name === "AbortError"
+      erro?.erroKey ||
+      (erro?.name === "AbortError"
         ? "bookring.erroTimeout"
         : erro?.message
         ? ""
-        : "bookring.erroIndisponivel";
+        : "bookring.erroIndisponivel");
     const mensagem = erroKey ? t(erroKey) : erro.message;
     return {
       ok: false,
@@ -192,6 +246,7 @@ export async function carregarRedeBookring({
   const vistas = new Set();
 
   const registrar = (url, origem) => {
+    if (entradas.length >= BOOKRING_LIMITES.maxEstantesRemotas) return;
     const chave = normalizarUrlCatalogo(url);
     if (!chave || vistas.has(chave)) return;
     vistas.add(chave);
@@ -244,9 +299,12 @@ export async function carregarRedeBookring({
   }
 
   for (const estante of resultadosRemotos) {
+    if (descobertas.length >= BOOKRING_LIMITES.maxDescobertas) break;
     if (!estante.ok) continue;
     for (const urlIndicada of estante.following) {
-      const urlExternaSegura = sanitizarUrlExterna(urlIndicada, { permitirHttpLocal: true });
+      if (descobertas.length >= BOOKRING_LIMITES.maxDescobertas) break;
+      const urlNorm = normalizarUrlCatalogo(urlIndicada);
+      const urlExternaSegura = sanitizarUrlExterna(urlNorm, { permitirHttpLocal: true });
       if (!urlExternaSegura || urlsJaConhecidas.has(urlExternaSegura)) continue;
       urlsJaConhecidas.add(urlExternaSegura);
       descobertas.push({

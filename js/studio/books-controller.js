@@ -16,7 +16,13 @@ import {
   obterSimboloMoeda,
 } from "../lib/utils.js";
 import { pedirConfirmacao } from "./confirm-dialog.js";
-import { estado, obterSrcCapa, persistirEstado, registrarObjectUrl } from "./state.js";
+import {
+  estado,
+  limparCapasLocaisOrfas,
+  obterSrcCapa,
+  persistirEstado,
+  registrarObjectUrl,
+} from "./state.js";
 
 function gerarProximoIdItem(items) {
   let maior = 0;
@@ -432,6 +438,7 @@ export function inicializarControladorLivros({ aoAbrirArteLivro, ativarAba }) {
       estado.catalogo.items.unshift(novoItem);
     }
 
+    await limparCapasLocaisOrfas();
     await persistirEstado({ dirty: true });
     renderizarListaLivros();
     document.getElementById("modal-livro")?.close();
@@ -468,6 +475,7 @@ export function inicializarControladorLivros({ aoAbrirArteLivro, ativarAba }) {
     if (!confirmou) return;
 
     estado.catalogo.items = estado.catalogo.items.filter((i) => i.id !== item.id);
+    await limparCapasLocaisOrfas();
     await persistirEstado({ dirty: true });
     renderizarListaLivros();
     mostrarToast(t("livroModal.toastRemovido", { titulo: item.title }), "aviso");
@@ -594,6 +602,7 @@ export function inicializarControladorLivros({ aoAbrirArteLivro, ativarAba }) {
     renderizarLista: renderizarListaLivros,
     abrirEditor: abrirEditorLivro,
     atualizarRotuloPreco,
+    limparRecursos: limparCapaPendente,
     atualizarIdioma() {
       renderizarListaLivros();
       atualizarTextosModal();

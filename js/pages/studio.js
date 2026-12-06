@@ -16,6 +16,7 @@ import {
   obterSrcCapa,
   registrarOuvinteEstado,
   restaurarCatalogoPublicado,
+  revogarTodasObjectUrls,
 } from "../studio/state.js";
 
 let geradorArtes = null;
@@ -185,6 +186,14 @@ async function iniciar() {
     publishController?.atualizarIdioma();
     booksController?.atualizarIdioma();
     profileController?.atualizarIdioma();
+  });
+
+  window.addEventListener("pagehide", (evento) => {
+    if (!evento.persisted) {
+      booksController?.limparRecursos?.();
+      geradorArtes?.limparCache?.();
+      revogarTodasObjectUrls();
+    }
   });
 
   try {

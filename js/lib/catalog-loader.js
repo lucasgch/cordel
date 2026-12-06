@@ -16,7 +16,9 @@ export async function carregarCatalogo(basePrefix = "./", { forcarRecarga = fals
   }
 
   const urlFetch = forcarRecarga ? `${url}?t=${Date.now()}` : url;
-  const resposta = await fetch(urlFetch, { cache: "no-store" });
+  const resposta = await fetch(urlFetch, {
+    cache: forcarRecarga ? "no-store" : "no-cache",
+  });
   if (!resposta.ok) {
     throw new Error(t("catalogo.erroCarregarHttp", { status: resposta.status }));
   }

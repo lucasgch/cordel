@@ -554,6 +554,7 @@ export const DICIONARIOS = Object.freeze({
     "bookring.erroUrlInvalida": "URL de estante inválida.",
     "bookring.erroTimeout": "Tempo esgotado ao carregar a estante.",
     "bookring.erroIndisponivel": "Estante indisponível ou bloqueada por CORS.",
+    "bookring.erroTamanhoExcedido": "Catálogo remoto excede o limite de tamanho permitido.",
 
     "exportar.erroCaminhoInvalido": "Caminho de arquivo inválido.",
     "exportar.erroFsNaoSuportado": "Seu navegador não suporta gravação direta em pasta local. Use a exportação em .zip.",
@@ -1139,6 +1140,7 @@ export const DICIONARIOS = Object.freeze({
     "bookring.erroUrlInvalida": "Invalid shelf URL.",
     "bookring.erroTimeout": "Timed out while loading the shelf.",
     "bookring.erroIndisponivel": "Shelf unavailable or blocked by CORS.",
+    "bookring.erroTamanhoExcedido": "Remote catalog exceeds the allowed size limit.",
 
     "exportar.erroCaminhoInvalido": "Invalid file path.",
     "exportar.erroFsNaoSuportado": "Your browser does not support writing directly to a local folder. Use the .zip export instead.",
