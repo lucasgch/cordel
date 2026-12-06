@@ -235,8 +235,10 @@ export function inicializarControladorLivros({ aoAbrirArteLivro, ativarAba }) {
 
   function renderizarListaLivros() {
     const ul = document.getElementById("lista-studio-livros");
+    const contador = document.getElementById("studio-contador-livros");
     if (!ul || !estado.catalogo) return;
 
+    const total = estado.catalogo.items.length;
     const termo = normalizarTexto(uiEstado.filtroBusca);
     const filtrados = estado.catalogo.items.filter((item) => {
       if (uiEstado.filtroStatus && item.status !== uiEstado.filtroStatus) return false;
@@ -248,6 +250,13 @@ export function inicializarControladorLivros({ aoAbrirArteLivro, ativarAba }) {
       }
       return true;
     });
+
+    if (contador) {
+      const temFiltro = Boolean(termo || uiEstado.filtroStatus);
+      contador.textContent = temFiltro
+        ? t("studio.contadorFiltrado", { visiveis: filtrados.length, total })
+        : t("studio.contadorTotal", { total });
+    }
 
     ul.replaceChildren();
     if (filtrados.length === 0) {

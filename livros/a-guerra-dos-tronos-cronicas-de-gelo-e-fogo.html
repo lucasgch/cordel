@@ -34,6 +34,8 @@
   <link rel="stylesheet" href="../css/livro.css">
 </head>
 <body data-base-prefix="../" data-book-slug="a-guerra-dos-tronos-cronicas-de-gelo-e-fogo">
+  <a href="#conteudo-principal" class="skip-link" data-i18n="nav.pularConteudo">Pular para o conteúdo principal</a>
+
   <header class="container site-header">
     <a href="../index.html" class="site-logo">
       <img src="../assets/favicon.svg" alt="" width="30" height="30">
@@ -43,13 +45,19 @@
       </span>
     </a>
 
-    <input type="checkbox" id="menu-toggle" class="menu-toggle">
-    <label for="menu-toggle" class="botao-menu">
-      <span class="sr-only" data-i18n="nav.menuAria">Abrir ou fechar menu</span>
+    <button
+      type="button"
+      id="btn-menu-mobile"
+      class="botao-menu"
+      aria-expanded="false"
+      aria-controls="nav-principal"
+      data-i18n-aria="nav.menuAbrirAria"
+      aria-label="Abrir menu de navegação"
+    >
       <span aria-hidden="true">&#9776;</span>
-    </label>
+    </button>
 
-    <nav class="site-nav" aria-label="Principal">
+    <nav id="nav-principal" class="site-nav" data-i18n-aria="nav.principalAria" aria-label="Principal">
       <ul>
         <li><a href="../index.html" data-i18n="nav.vitrine">Vitrine</a></li>
         <li><a href="../comunidade.html" data-i18n="nav.comunidade">Comunidade</a></li>
@@ -61,8 +69,8 @@
     </nav>
   </header>
 
-  <main class="container">
-    <nav class="trilha-navegacao" aria-label="Breadcrumb">
+  <main id="conteudo-principal" class="container" tabindex="-1">
+    <nav class="trilha-navegacao" data-i18n-aria="livro.trilhaAria" aria-label="Navegação estrutural">
       <a href="../index.html" data-i18n="nav.vitrine">Vitrine</a>
       <span aria-hidden="true">/</span>
       <span id="trilha-livro-titulo">A Guerra dos Tronos: As Crônicas de Gelo e Fogo</span>
@@ -76,7 +84,7 @@
 
       <div class="ficha-conteudo">
         <header class="ficha-cabecalho">
-          <ul id="livro-modalidades" class="lista-badges">
+          <ul id="livro-modalidades" class="lista-badges" data-i18n-aria="livro.modalidadesAria" aria-label="Modalidades de oferta">
             <li class="badge badge-venda">Venda</li>
             <li class="badge badge-troca">Troca</li>
           </ul>
@@ -84,7 +92,7 @@
           <p id="livro-autor" class="ficha-autor">George R. R. Martin</p>
         </header>
 
-        <section class="ficha-oferta-card">
+        <section class="ficha-oferta-card" data-i18n-aria="livro.ofertaAria" aria-label="Condições da oferta">
           <div class="ficha-preco-destaque">
             <span id="livro-preco" class="ficha-preco">R$ 89,90 · ou troca</span>
             <span id="livro-status" class="status-pill status-disponivel">Disponível</span>
@@ -129,7 +137,7 @@
             <div><dt>Ano</dt><dd>2019</dd></div>
             <div><dt>ISBN</dt><dd>9788556510785</dd></div>
           </dl>
-          <ul id="livro-tags" class="lista-badges" style="margin-top: 0.85rem;">
+          <ul id="livro-tags" class="lista-badges" style="margin-top: 0.85rem;" data-i18n-aria="livro.tagsAria" aria-label="Etiquetas">
             <li class="badge badge-neutro p-category">Fantasia</li>
             <li class="badge badge-neutro p-category">Épico</li>
           </ul>
@@ -153,7 +161,7 @@
   <dialog id="modal-fediverso" class="modal-cordel" aria-labelledby="modal-fedi-titulo">
     <div class="modal-header">
       <h2 id="modal-fedi-titulo" data-i18n="livro.modalInteresseTitulo">Demonstrar interesse via Fediverso</h2>
-      <button type="button" id="btn-fechar-modal-fedi" class="modal-fechar" aria-label="Close">&times;</button>
+      <button type="button" id="btn-fechar-modal-fedi" class="modal-fechar" data-i18n-aria="comum.fechar" aria-label="Fechar">&times;</button>
     </div>
     <div class="modal-body">
       <p id="modal-fedi-subtitulo" class="campo-ajuda"></p>

@@ -15,6 +15,34 @@ main {
   flex: 1;
 }
 
+main[tabindex="-1"]:focus {
+  outline: none;
+}
+
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 1100;
+  padding: 0.65rem 1rem;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--shadow-md);
+  transform: translateY(-200%);
+  transition: transform 0.15s ease;
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  transform: translateY(0);
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
 .container {
   width: 100%;
   max-width: var(--content-width);
@@ -44,6 +72,15 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.btn-arquivo {
+  position: relative;
+}
+
+.btn-arquivo:focus-within {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -82,10 +119,6 @@ summary:focus-visible {
   color: var(--text-muted);
   display: block;
   line-height: 1.1;
-}
-
-.menu-toggle {
-  display: none;
 }
 
 .botao-menu {
@@ -371,10 +404,23 @@ summary:focus-visible {
   gap: 0.35rem;
 }
 
-.campo-grupo label {
+.fieldset-grupo {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+
+.campo-grupo label,
+.fieldset-grupo > legend {
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--text-primary);
+}
+
+.fieldset-grupo > legend {
+  padding: 0;
+  margin-bottom: 0.35rem;
 }
 
 .campo-grupo input:not([type="checkbox"]):not([type="radio"]),
@@ -580,6 +626,11 @@ summary:focus-visible {
   color: var(--accent);
 }
 
+.radio-pill-publica:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .radio-pill-publica input {
   accent-color: var(--accent);
 }
@@ -630,7 +681,7 @@ summary:focus-visible {
     box-shadow: var(--shadow-md);
   }
 
-  .menu-toggle:checked ~ .site-nav {
+  .site-nav.menu-aberto {
     display: block;
   }
 
@@ -645,6 +696,10 @@ summary:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   *, *::before, *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;

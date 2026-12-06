@@ -148,3 +148,75 @@ export function configurarFecharDialogBackdrop(dialog) {
     }
   });
 }
+
+/**
+ * Controla o menu de navegação mobile com botão acessível (aria-expanded, aria-controls,
+ * fechamento por Escape, clique fora, clique em link e redimensionamento para desktop).
+ */
+export function inicializarMenuMobile() {
+  const btn = document.getElementById("btn-menu-mobile");
+  if (!btn || btn.dataset.vinculado) return;
+
+  const navId = btn.getAttribute("aria-controls") || "nav-principal";
+  const nav = document.getElementById(navId) || document.querySelector(".site-nav");
+  if (!nav) return;
+
+  btn.dataset.vinculado = "true";
+  const icone = btn.querySelector("[aria-hidden='true']");
+  const header = btn.closest(".site-header");
+
+  const atualizarRotulo = (aberto) => {
+    btn.setAttribute("aria-expanded", String(aberto));
+    btn.setAttribute("aria-label", aberto ? t("nav.menuFecharAria") : t("nav.menuAbrirAria"));
+    if (icone) icone.textContent = aberto ? "✕" : "☰";
+  };
+
+  const definirAberto = (abrir, { retornarFoco = false } = {}) => {
+    const aberto = Boolean(abrir);
+    nav.classList.toggle("menu-aberto", aberto);
+    atualizarRotulo(aberto);
+    if (!aberto && retornarFoco) {
+      btn.focus();
+    }
+  };
+
+  atualizarRotulo(false);
+
+  btn.addEventListener("click", () => {
+    const abertoAtual = btn.getAttribute("aria-expanded") === "true";
+    definirAberto(!abertoAtual);
+  });
+
+  document.addEventListener("keydown", (evento) => {
+    if (evento.key !== "Escape") return;
+    if (btn.getAttribute("aria-expanded") !== "true") return;
+    evento.preventDefault();
+    definirAberto(false, { retornarFoco: true });
+  });
+
+  document.addEventListener("click", (evento) => {
+    if (btn.getAttribute("aria-expanded") !== "true") return;
+    const alvo = evento.target;
+    if (header?.contains(alvo) || btn.contains(alvo) || nav.contains(alvo)) return;
+    definirAberto(false);
+  });
+
+  nav.addEventListener("click", (evento) => {
+    if (btn.getAttribute("aria-expanded") !== "true") return;
+    if (evento.target.closest("a")) {
+      definirAberto(false);
+    }
+  });
+
+  const mediaDesktop = window.matchMedia?.("(min-width: 721px)");
+  mediaDesktop?.addEventListener?.("change", (evento) => {
+    if (evento.matches && btn.getAttribute("aria-expanded") === "true") {
+      definirAberto(false);
+    }
+  });
+
+  window.addEventListener("cordel:idioma-alterado", () => {
+    const abertoAtual = btn.getAttribute("aria-expanded") === "true";
+    atualizarRotulo(abertoAtual);
+  });
+}

@@ -1,6 +1,11 @@
 import { inicializarGeradorArtes } from "../canvas/generator-ui.js";
 import { inicializarIdioma, t } from "../lib/i18n.js";
-import { aplicarIdentidadeLoja, inicializarTema, mostrarToast } from "../lib/ui.js";
+import {
+  aplicarIdentidadeLoja,
+  inicializarMenuMobile,
+  inicializarTema,
+  mostrarToast,
+} from "../lib/ui.js";
 import { inicializarControladorLivros } from "../studio/books-controller.js";
 import { configurarDialogConfirmacao, pedirConfirmacao } from "../studio/confirm-dialog.js";
 import { inicializarControladorPerfil } from "../studio/profile-controller.js";
@@ -55,10 +60,12 @@ function atualizarResumoTopo() {
   if (badgeTab) badgeTab.textContent = String(items.length);
 }
 
-function ativarAba(nomeAba) {
+function ativarAba(nomeAba, { focar = false } = {}) {
   document.querySelectorAll(".tab-btn").forEach((btn) => {
     const ativa = btn.dataset.tab === nomeAba;
     btn.setAttribute("aria-selected", String(ativa));
+    btn.tabIndex = ativa ? 0 : -1;
+    if (ativa && focar) btn.focus();
   });
   document.querySelectorAll(".tab-painel").forEach((painel) => {
     painel.hidden = painel.id !== `painel-${nomeAba}`;
@@ -72,8 +79,28 @@ function ativarAba(nomeAba) {
 }
 
 function configurarAbas() {
-  document.querySelectorAll(".tab-btn").forEach((btn) => {
+  const botoes = [...document.querySelectorAll(".tab-btn")];
+  botoes.forEach((btn, indice) => {
+    const selecionada = btn.getAttribute("aria-selected") === "true";
+    btn.tabIndex = selecionada ? 0 : -1;
     btn.addEventListener("click", () => ativarAba(btn.dataset.tab));
+    btn.addEventListener("keydown", (evento) => {
+      if (botoes.length === 0) return;
+      let proximoIndice = -1;
+      if (evento.key === "ArrowRight") {
+        proximoIndice = (indice + 1) % botoes.length;
+      } else if (evento.key === "ArrowLeft") {
+        proximoIndice = (indice - 1 + botoes.length) % botoes.length;
+      } else if (evento.key === "Home") {
+        proximoIndice = 0;
+      } else if (evento.key === "End") {
+        proximoIndice = botoes.length - 1;
+      }
+      if (proximoIndice >= 0) {
+        evento.preventDefault();
+        ativarAba(botoes[proximoIndice].dataset.tab, { focar: true });
+      }
+    });
   });
   document.getElementById("btn-atalho-exportar")?.addEventListener("click", () => ativarAba("exportar"));
 }
@@ -105,6 +132,7 @@ function configurarBotaoRestaurar() {
 async function iniciar() {
   inicializarIdioma("pt-BR");
   inicializarTema("claro");
+  inicializarMenuMobile();
   configurarDialogConfirmacao();
   configurarAbas();
   configurarBotaoRestaurar();

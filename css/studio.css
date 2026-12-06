@@ -126,6 +126,10 @@
   flex: 1 1 14rem;
 }
 
+.studio-contador-livros {
+  margin: -0.65rem 0 0.9rem;
+}
+
 /* === Lista de livros no Estúdio === */
 .lista-studio-livros {
   list-style: none;
@@ -288,6 +292,11 @@
   font-weight: 600;
 }
 
+.pill-check:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 /* === Lista de lojas seguidas (following) === */
 .linha-adicionar-rede {
   display: flex;
@@ -403,6 +412,7 @@
 .modal-livro-editor {
   width: min(95vw, 48rem);
   max-height: 92dvh;
+  overflow: hidden;
 }
 
 .modal-livro-editor .modal-body {

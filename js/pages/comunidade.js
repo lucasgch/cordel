@@ -25,6 +25,7 @@ import {
 } from "../lib/schema.js";
 import {
   aplicarIdentidadeLoja,
+  inicializarMenuMobile,
   inicializarTema,
   mostrarToast,
 } from "../lib/ui.js";
@@ -557,6 +558,7 @@ function configurarEventos() {
 async function iniciar() {
   inicializarIdioma("pt-BR");
   inicializarTema("claro");
+  inicializarMenuMobile();
   configurarEventos();
 
   const atualizarTitulo = () => {

@@ -13,6 +13,8 @@
   <link rel="stylesheet" href="./css/studio.css">
 </head>
 <body>
+  <a href="#conteudo-principal" class="skip-link" data-i18n="nav.pularConteudo">Pular para o conteúdo principal</a>
+
   <header class="container site-header">
     <a href="./index.html" class="site-logo">
       <img src="./assets/favicon.svg" alt="" width="30" height="30">
@@ -22,13 +24,19 @@
       </span>
     </a>
 
-    <input type="checkbox" id="menu-toggle" class="menu-toggle">
-    <label for="menu-toggle" class="botao-menu">
-      <span class="sr-only" data-i18n="nav.menuAria">Abrir ou fechar menu</span>
+    <button
+      type="button"
+      id="btn-menu-mobile"
+      class="botao-menu"
+      aria-expanded="false"
+      aria-controls="nav-principal"
+      data-i18n-aria="nav.menuAbrirAria"
+      aria-label="Abrir menu de navegação"
+    >
       <span aria-hidden="true">&#9776;</span>
-    </label>
+    </button>
 
-    <nav class="site-nav" data-i18n-aria="nav.principalAria" aria-label="Principal">
+    <nav id="nav-principal" class="site-nav" data-i18n-aria="nav.principalAria" aria-label="Principal">
       <ul>
         <li><a href="./index.html" data-i18n="nav.vitrine">Vitrine</a></li>
         <li><a href="./comunidade.html" data-i18n="nav.comunidade">Comunidade</a></li>
@@ -40,7 +48,7 @@
     </nav>
   </header>
 
-  <main class="container">
+  <main id="conteudo-principal" class="container" tabindex="-1">
     <section class="studio-topo" aria-labelledby="titulo-studio">
       <div class="studio-topo-info">
         <h1 id="titulo-studio" data-i18n="studio.titulo">Estúdio do Curador</h1>
@@ -80,16 +88,16 @@
     </aside>
 
     <div class="studio-tabs" role="tablist" data-i18n-aria="studio.tabsAria" aria-label="Seções do Estúdio">
-      <button type="button" class="tab-btn" role="tab" id="tab-livros" aria-controls="painel-livros" aria-selected="true" data-tab="livros">
+      <button type="button" class="tab-btn" role="tab" id="tab-livros" aria-controls="painel-livros" aria-selected="true" tabindex="0" data-tab="livros">
         <span data-i18n="studio.tabAcervo">Acervo</span> (<span id="badge-tab-livros">0</span>)
       </button>
-      <button type="button" class="tab-btn" role="tab" id="tab-perfil" aria-controls="painel-perfil" aria-selected="false" data-tab="perfil" data-i18n="studio.tabPerfil">
+      <button type="button" class="tab-btn" role="tab" id="tab-perfil" aria-controls="painel-perfil" aria-selected="false" tabindex="-1" data-tab="perfil" data-i18n="studio.tabPerfil">
         Perfil &amp; Fediverso
       </button>
-      <button type="button" class="tab-btn" role="tab" id="tab-exportar" aria-controls="painel-exportar" aria-selected="false" data-tab="exportar" data-i18n="studio.tabExportar">
+      <button type="button" class="tab-btn" role="tab" id="tab-exportar" aria-controls="painel-exportar" aria-selected="false" tabindex="-1" data-tab="exportar" data-i18n="studio.tabExportar">
         Exportar &amp; Publicar
       </button>
-      <button type="button" class="tab-btn" role="tab" id="tab-artes" aria-controls="painel-artes" aria-selected="false" data-tab="artes" data-i18n="studio.tabArtes">
+      <button type="button" class="tab-btn" role="tab" id="tab-artes" aria-controls="painel-artes" aria-selected="false" tabindex="-1" data-tab="artes" data-i18n="studio.tabArtes">
         Posts &amp; Stories
       </button>
     </div>
@@ -113,7 +121,8 @@
         <button type="button" id="btn-novo-livro" class="btn btn-primario" data-i18n="studio.cadastrarLivro">+ Cadastrar livro</button>
       </div>
 
-      <ul id="lista-studio-livros" class="lista-studio-livros" aria-live="polite"></ul>
+      <p id="studio-contador-livros" class="campo-ajuda studio-contador-livros" aria-live="polite"></p>
+      <ul id="lista-studio-livros" class="lista-studio-livros"></ul>
     </section>
 
     <!-- ABA 2: PERFIL & FEDIVERSO -->
@@ -228,7 +237,7 @@
           <button type="button" id="btn-adicionar-following" class="btn btn-secundario" data-i18n="studio.followingAdicionar">Adicionar loja</button>
         </div>
 
-        <ul id="lista-following" class="lista-following" aria-live="polite"></ul>
+        <ul id="lista-following" class="lista-following"></ul>
       </section>
     </section>
 
@@ -289,8 +298,10 @@
             </p>
             <div class="modal-acoes">
               <button type="button" id="btn-exportar-json" class="btn btn-secundario" data-i18n="studio.expMetodo3Baixar">Baixar catalog.json</button>
-              <label for="input-importar-json" class="btn btn-sutil" data-i18n="studio.expMetodo3Importar">Importar catalog.json</label>
-              <input id="input-importar-json" type="file" accept="application/json,.json" hidden>
+              <label class="btn btn-sutil btn-arquivo">
+                <span data-i18n="studio.expMetodo3Importar">Importar catalog.json</span>
+                <input id="input-importar-json" type="file" accept="application/json,.json" class="sr-only">
+              </label>
             </div>
           </article>
         </div>
@@ -372,8 +383,8 @@
           <section class="card-secao">
             <h2 data-i18n="arte.secao1">1. Conteúdo da Arte</h2>
 
-            <div class="campo-grupo">
-              <label data-i18n="arte.oqAnunciar">O que você quer anunciar?</label>
+            <fieldset class="campo-grupo fieldset-grupo">
+              <legend data-i18n="arte.oqAnunciar">O que você quer anunciar?</legend>
               <div class="grupo-opcoes-radio">
                 <label class="radio-pill">
                   <input type="radio" name="arte-modo" value="unico" checked>
@@ -384,15 +395,15 @@
                   <span data-i18n="arte.modoLista">Lista de livros (slides)</span>
                 </label>
               </div>
-            </div>
+            </fieldset>
 
             <div id="arte-grupo-unico" class="campo-grupo">
               <label for="arte-select-livro" data-i18n="arte.escolhaLivro">Escolha o livro</label>
               <select id="arte-select-livro"></select>
             </div>
 
-            <div id="arte-grupo-lista" class="campo-grupo" hidden>
-              <label data-i18n="arte.livrosLista">Livros incluídos na lista</label>
+            <fieldset id="arte-grupo-lista" class="campo-grupo fieldset-grupo" hidden>
+              <legend data-i18n="arte.livrosLista">Livros incluídos na lista</legend>
               <div class="arte-presets">
                 <button type="button" id="btn-preset-disponiveis" class="btn btn-sutil btn-compacto" data-i18n="arte.presetDisponiveis">Todos disponíveis</button>
                 <button type="button" id="btn-preset-destaques" class="btn btn-sutil btn-compacto" data-i18n="arte.presetDestaques">Destaques</button>
@@ -401,14 +412,14 @@
               </div>
               <ul id="arte-checklist-livros" class="arte-checklist"></ul>
               <span id="arte-info-selecao" class="campo-ajuda"></span>
-            </div>
+            </fieldset>
           </section>
 
           <section class="card-secao">
             <h2 data-i18n="arte.secao2">2. Formato e Estilo</h2>
 
-            <div class="campo-grupo">
-              <label data-i18n="arte.formatoLabel">Formato da imagem</label>
+            <fieldset class="campo-grupo fieldset-grupo">
+              <legend data-i18n="arte.formatoLabel">Formato da imagem</legend>
               <div class="grupo-opcoes-radio">
                 <label class="radio-pill">
                   <input type="radio" name="arte-formato" value="feed-1x1" checked>
@@ -423,10 +434,10 @@
                   Stories 9:16 (1080×1920)
                 </label>
               </div>
-            </div>
+            </fieldset>
 
-            <div class="campo-grupo">
-              <label data-i18n="arte.temaLabel">Tema visual</label>
+            <fieldset class="campo-grupo fieldset-grupo">
+              <legend data-i18n="arte.temaLabel">Tema visual</legend>
               <div class="grupo-opcoes-radio">
                 <label class="radio-pill">
                   <input type="radio" name="arte-tema" value="claro" checked>
@@ -449,7 +460,7 @@
                   <span data-i18n="arte.temaContraste">Alto Contraste</span>
                 </label>
               </div>
-            </div>
+            </fieldset>
 
             <div id="arte-grupo-titulo-lista" class="campo-grupo" hidden>
               <label for="arte-titulo-lista" data-i18n="arte.tituloListaLabel">Título da lista na imagem</label>
@@ -461,7 +472,8 @@
               <input id="arte-cta" type="text" maxlength="90" data-i18n-placeholder="arte.ctaPadrao" placeholder="Chama no Fediverso para reservar, comprar ou trocar!">
             </div>
 
-            <div class="campo-grupo">
+            <fieldset class="campo-grupo fieldset-grupo">
+              <legend class="sr-only" data-i18n="arte.opcoesExibicaoLegend">Opções de exibição</legend>
               <label class="checkbox-inline">
                 <input type="checkbox" id="arte-mostrar-preco" checked>
                 <span data-i18n="arte.mostrarPreco">Exibir preços nas ofertas de venda</span>
@@ -474,7 +486,7 @@
                 <input type="checkbox" id="arte-mostrar-local" checked>
                 <span data-i18n="arte.mostrarLocal">Exibir cidade/região no cabeçalho</span>
               </label>
-            </div>
+            </fieldset>
           </section>
         </div>
 
@@ -486,7 +498,7 @@
             </div>
 
             <div class="canvas-palco">
-              <canvas id="canvas-preview-arte" width="1080" height="1080" data-i18n-aria="arte.previewAria" aria-label="Pré-visualização da imagem"></canvas>
+              <canvas id="canvas-preview-arte" width="1080" height="1080" role="img" aria-label="Pré-visualização da imagem"></canvas>
             </div>
 
             <div id="arte-controles-slide" class="controles-slide" hidden>
@@ -603,8 +615,10 @@
             Arraste uma imagem aqui ou selecione um arquivo. A capa é redimensionada e otimizada para WebP automaticamente no navegador.
           </p>
           <div class="upload-capa-botoes">
-            <label for="input-arquivo-capa" class="btn btn-secundario btn-compacto" data-i18n="livroModal.selecionarImagem">Selecionar imagem</label>
-            <input id="input-arquivo-capa" type="file" accept="image/*" hidden>
+            <label class="btn btn-secundario btn-compacto btn-arquivo">
+              <span data-i18n="livroModal.selecionarImagem">Selecionar imagem</span>
+              <input id="input-arquivo-capa" type="file" accept="image/*" class="sr-only">
+            </label>
             <span id="info-caminho-capa" class="campo-ajuda"></span>
           </div>
         </div>
@@ -643,15 +657,15 @@
         </div>
       </div>
 
-      <div class="campo-grupo">
-        <label data-i18n="livroModal.modalidadesLabel">Modalidades de oferta solidária * (marque pelo menos uma)</label>
+      <fieldset class="campo-grupo fieldset-grupo">
+        <legend data-i18n="livroModal.modalidadesLabel">Modalidades de oferta solidária * (marque pelo menos uma)</legend>
         <div class="grupo-checkboxes">
           <label class="pill-check"><input type="checkbox" name="offerTypes" value="venda" checked> <span data-i18n="oferta.venda">Venda</span></label>
           <label class="pill-check"><input type="checkbox" name="offerTypes" value="troca"> <span data-i18n="oferta.troca">Troca</span></label>
           <label class="pill-check"><input type="checkbox" name="offerTypes" value="doacao"> <span data-i18n="oferta.doacao">Doação</span></label>
           <label class="pill-check"><input type="checkbox" name="offerTypes" value="emprestimo"> <span data-i18n="oferta.emprestimo">Empréstimo</span></label>
         </div>
-      </div>
+      </fieldset>
 
       <div class="grid-form-3">
         <div class="campo-grupo" id="grupo-preco-livro">
