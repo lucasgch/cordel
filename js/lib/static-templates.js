@@ -62,7 +62,7 @@ export function gerarHtmlPaginaLivro(item, store) {
   const resumoOferta = formatarResumoOferta(itemSeguro, lang);
   const tituloCompleto = `${item.title}${autor ? ` — ${autor}` : ""} | ${store.name}`;
   const descricaoCurta = [
-    `${resumoOferta} (${obterRotuloConservacao(item.condition, lang)}).`,
+    `${resumoOferta} (${obterRotuloConservacao(item.condition || "bom", lang)}).`,
     item.curatorNote || item.description,
   ]
     .filter(Boolean)
@@ -106,7 +106,8 @@ export function gerarHtmlPaginaLivro(item, store) {
 
   const tagsUnicas = [];
   const tagsVistas = new Set();
-  for (const tag of [obterRotuloCategoria(item.category, lang), ...(item.tags || [])]) {
+  const tagsLista = Array.isArray(item.tags) ? item.tags : [];
+  for (const tag of [obterRotuloCategoria(item.category, lang), ...tagsLista]) {
     const chave = String(tag || "").trim().toLowerCase();
     if (!chave || tagsVistas.has(chave)) continue;
     tagsVistas.add(chave);
@@ -346,7 +347,10 @@ function normalizarTimestampAtom(valor) {
 }
 
 export function gerarFeedAtom(catalogo) {
-  const { store, items } = catalogo;
+  const store = catalogo?.store && typeof catalogo.store === "object" ? catalogo.store : {};
+  const items = Array.isArray(catalogo?.items)
+    ? catalogo.items.filter((item) => item && typeof item === "object")
+    : [];
   const lang = store.language === "en" ? "en" : "pt-BR";
   const permitirHttpLocal = ehAmbienteLocal();
   const baseUrl =
@@ -373,24 +377,42 @@ export function gerarFeedAtom(catalogo) {
 
   const entries = items
     .map((item) => {
-      const slugSeguro = gerarSlug(item.slug || item.title);
+      const tituloItem = String(item.title ?? "").trim();
+      const slugSeguro = gerarSlug(item.slug || tituloItem);
       const imagemSegura =
         sanitizarCaminhoRelativoSeguro(item.image, ["capas/", "assets/"]) ||
         sanitizarUrlExterna(item.image, { permitirHttpLocal }) ||
         "./assets/hero.jpg";
       const urlItem = resolverUrlAbsoluta(`./livros/${slugSeguro}.html`, baseUrl);
       const urlImg = resolverUrlAbsoluta(imagemSegura, baseUrl);
-      const oferta = formatarResumoOferta(item, lang);
+      const offerTypesSeguros = [
+        ...new Set(
+          (Array.isArray(item.offerTypes) ? item.offerTypes : []).filter((tipo) =>
+            Object.hasOwn(ROTULOS_OFERTA, tipo)
+          )
+        ),
+      ];
+      const tagsSeguras = Array.isArray(item.tags)
+        ? [...new Set(item.tags.map((tag) => String(tag ?? "").trim()).filter(Boolean))]
+        : [];
+      const itemSeguro = {
+        ...item,
+        offerTypes: offerTypesSeguros,
+        tags: tagsSeguras,
+      };
+      const oferta = formatarResumoOferta(itemSeguro, lang);
       const autor = item.details?.author ? ` — ${item.details.author}` : "";
-      const resumo = `${oferta} (${obterRotuloConservacao(item.condition, lang)}). ${item.curatorNote || item.description}`;
-      const categoriasXml = [item.category, ...(item.offerTypes || []), ...(item.tags || [])]
+      const notaOuDesc = String(item.curatorNote || item.description || "");
+      const conservacao = obterRotuloConservacao(item.condition || "bom", lang) || "";
+      const resumo = `${oferta}${conservacao ? ` (${conservacao})` : ""}. ${notaOuDesc}`;
+      const categoriasXml = [item.category, ...offerTypesSeguros, ...tagsSeguras]
         .filter(Boolean)
         .map((cat) => `    <category term="${escaparXml(cat)}" />`)
         .join("\n");
 
       const conteudoHtml = [
-        `<p><img src="${escaparXml(urlImg)}" alt="${escaparXml(item.alt || item.title)}" /></p>`,
-        `<p><strong>${escaparXml(item.title)}${escaparXml(autor)}</strong> — ${escaparXml(oferta)}</p>`,
+        `<p><img src="${escaparXml(urlImg)}" alt="${escaparXml(item.alt || tituloItem)}" /></p>`,
+        `<p><strong>${escaparXml(tituloItem)}${escaparXml(autor)}</strong> — ${escaparXml(oferta)}</p>`,
         item.curatorNote ? `<p><em>${escaparXml(t("livro.notaCuradoria", {}, lang))}:</em> ${escaparXml(item.curatorNote)}</p>` : "",
         item.description ? `<p>${escaparXml(item.description)}</p>` : "",
         `<p><a href="${escaparXml(urlItem)}">${escaparXml(t("card.verExemplar", {}, lang))}</a></p>`,
@@ -399,15 +421,15 @@ export function gerarFeedAtom(catalogo) {
         .join("");
 
       const updatedItem = normalizarTimestampAtom(item.createdAt);
+      const blocoCategorias = categoriasXml ? `\n${categoriasXml}` : "";
 
       return `  <entry>
     <id>${escaparXml(urlItem)}</id>
-    <title>${escaparXml(`${item.title}${autor} (${oferta})`)}</title>
+    <title>${escaparXml(`${tituloItem}${autor} (${oferta})`)}</title>
     <link href="${escaparXml(urlItem)}" rel="alternate" type="text/html" />
     <updated>${escaparXml(updatedItem)}</updated>
     <summary>${escaparXml(resumo)}</summary>
-    <content type="html">${escaparXml(conteudoHtml)}</content>
-${categoriasXml}
+    <content type="html">${escaparXml(conteudoHtml)}</content>${blocoCategorias}
   </entry>`;
     })
     .join("\n");
@@ -415,13 +437,13 @@ ${categoriasXml}
   return `<?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom" xml:lang="${escaparXml(lang)}">
   <id>${escaparXml(`${baseUrl}/`)}</id>
-  <title>${escaparXml(store.name)}</title>
-  <subtitle>${escaparXml(store.tagline)}</subtitle>
+  <title>${escaparXml(store.name || "")}</title>
+  <subtitle>${escaparXml(store.tagline || "")}</subtitle>
   <link href="${escaparXml(`${baseUrl}/feed.xml`)}" rel="self" type="application/atom+xml" />
   <link href="${escaparXml(`${baseUrl}/`)}" rel="alternate" type="text/html" />
   <updated>${escaparXml(atualizadoEm)}</updated>
   <author>
-    <name>${escaparXml(store.curator)}</name>
+    <name>${escaparXml(store.curator || "")}</name>
     <uri>${escaparXml(authorUri)}</uri>
   </author>
   <generator>Cordel Static Generator v1.0</generator>

@@ -52,23 +52,30 @@ export function formatarMoeda(valor, moeda = "BRL", idioma = obterIdiomaAtual())
 }
 
 export function formatarResumoOferta(item, idioma = obterIdiomaAtual()) {
-  const temVenda = item.offerTypes.includes("venda") && item.price !== null;
-  if (temVenda && item.offerTypes.includes("troca")) {
-    return t("resumo.ouTroca", { preco: formatarMoeda(item.price, item.currency, idioma) }, idioma);
+  const tipos = Array.isArray(item?.offerTypes) ? item.offerTypes : [];
+  const preco = item?.price;
+  const temPrecoValido =
+    preco !== null &&
+    preco !== undefined &&
+    preco !== "" &&
+    Number.isFinite(Number(preco));
+  const temVenda = tipos.includes("venda") && temPrecoValido;
+  if (temVenda && tipos.includes("troca")) {
+    return t("resumo.ouTroca", { preco: formatarMoeda(preco, item?.currency, idioma) }, idioma);
   }
   if (temVenda) {
-    return formatarMoeda(item.price, item.currency, idioma);
+    return formatarMoeda(preco, item?.currency, idioma);
   }
-  if (item.offerTypes.includes("doacao")) {
+  if (tipos.includes("doacao")) {
     return t("resumo.doacao", {}, idioma);
   }
-  if (item.offerTypes.includes("emprestimo") && item.offerTypes.includes("troca")) {
+  if (tipos.includes("emprestimo") && tipos.includes("troca")) {
     return t("resumo.emprestimoOuTroca", {}, idioma);
   }
-  if (item.offerTypes.includes("emprestimo")) {
+  if (tipos.includes("emprestimo")) {
     return t("resumo.emprestimo", {}, idioma);
   }
-  if (item.offerTypes.includes("troca")) {
+  if (tipos.includes("troca")) {
     return t("resumo.troca", {}, idioma);
   }
   return t("resumo.combinar", {}, idioma);

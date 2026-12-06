@@ -65,6 +65,10 @@ describe("utils.js — formatação, escape HTML/XML e fallback de copiarTexto",
       formatarResumoOferta({ offerTypes: ["troca"], price: null, currency: "BRL" }, "en"),
       "Open to swap"
     );
+    assert.equal(formatarResumoOferta(null, "pt-BR"), "A combinar");
+    assert.equal(formatarResumoOferta({ offerTypes: "venda", price: 20 }, "pt-BR"), "A combinar");
+    assert.equal(formatarResumoOferta({ offerTypes: ["venda"], price: "" }, "pt-BR"), "A combinar");
+    assert.equal(formatarResumoOferta({ offerTypes: ["venda"], price: undefined }, "en"), "Let's talk");
   });
 
   it("copiarTexto usa fallback textarea dentro de <dialog open> quando clipboard.writeText rejeita", async () => {

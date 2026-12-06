@@ -228,4 +228,57 @@ describe("static-templates.js — gerarFeedAtom (XML válido e escape seguro)", 
       }
     }
   });
+
+  it("tolera entradas não normalizadas (offerTypes/tags não-array, store parcial ou items inválidos) sem lançar exceção", () => {
+    const xmlBruto = gerarFeedAtom({
+      store: { name: "Estante Bruta", url: "https://sebo.example.org" },
+      items: [
+        null,
+        {
+          id: "cru-1",
+          title: "Sem offerTypes",
+          offerTypes: undefined,
+          tags: "poesia",
+        },
+        {
+          id: "cru-2",
+          title: "offerTypes string e objeto",
+          offerTypes: "venda",
+          price: 25,
+          tags: { invalido: true },
+        },
+        {
+          id: "cru-3",
+          title: "offerTypes com valores desconhecidos e duplicados",
+          offerTypes: ["venda", "venda", "invalido", "__proto__"],
+          price: 40,
+          currency: "BRL",
+          tags: ["clássico", "clássico", ""],
+        },
+      ],
+    });
+
+    assert.ok(xmlBruto.includes("<entry>"));
+    assert.ok(!xmlBruto.includes("undefined"), "Não deve serializar 'undefined' literal no XML");
+    assert.ok(!xmlBruto.includes('<category term="v" />'), "String em offerTypes não pode ser espalhada caractere a caractere");
+    assert.ok(!xmlBruto.includes('<category term="p" />'), "String em tags não pode ser espalhada caractere a caractere");
+    assert.ok(!xmlBruto.includes('term="__proto__"'), "offerTypes desconhecidos devem ser descartados");
+    assert.equal((xmlBruto.match(/<category term="venda" \/>/g) || []).length, 1);
+
+    const xmlVazio = gerarFeedAtom({ store: null, items: "nao-array" });
+    assert.ok(xmlVazio.includes("<feed "));
+    assert.ok(xmlVazio.includes("</feed>"));
+
+    const htmlCru = gerarHtmlPaginaLivro(
+      {
+        title: "Livro Cru",
+        offerTypes: "venda",
+        tags: "poesia",
+        price: null,
+      },
+      { name: "Estante Bruta", url: "https://sebo.example.org" }
+    );
+    assert.ok(htmlCru.includes("Livro Cru"));
+    assert.ok(!htmlCru.includes(">p</li>"), "String em tags não pode virar badges por caractere");
+  });
 });
