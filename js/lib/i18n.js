@@ -363,6 +363,7 @@ export const DICIONARIOS = Object.freeze({
     "arte.visNaoListado": "Não listado (silencioso)",
     "arte.visSeguidores": "Somente seguidores",
     "arte.apiLembrar": "Lembrar token neste dispositivo (se desmarcado, apaga ao fechar a aba)",
+    "arte.apiAvisoEscopo": "Aviso de segurança (*.github.io): em páginas hospedadas em https://usuario.github.io/repositorio, o localStorage é compartilhado entre todos os projetos GitHub Pages da mesma conta. Conceda apenas os escopos mínimos (read:accounts, write:media e write:statuses) ou mantenha esta opção desmarcada se hospedar outros sites no mesmo subdomínio.",
     "arte.apiPublicarBtn": "Publicar slide atual no Fediverso",
     "arte.apiTestarBtn": "Testar conexão",
     "arte.apiLimparBtn": "Limpar token",
@@ -527,6 +528,7 @@ export const DICIONARIOS = Object.freeze({
     "gh.erroTokenAusente": "Informe o Personal Access Token (PAT) do GitHub.",
     "gh.erroSemPush": "O token tem acesso de leitura, mas não permissão de push em {repo}.",
     "gh.erroRepoInvalido": "Repositório GitHub inválido. Use o formato usuario/repositorio.",
+    "gh.erroBranchInvalida": "Nome de branch inválido.",
     "gh.erroTokenPublicar": "Informe o Personal Access Token (PAT) do GitHub para publicar.",
     "gh.erroCommitAtual": "Não foi possível obter o commit atual da branch \"{branch}\".",
     "gh.erroArvoreBase": "Não foi possível obter a árvore Git do commit base.",
@@ -549,6 +551,8 @@ export const DICIONARIOS = Object.freeze({
 
     "imagem.erroDecodificar": "Não foi possível decodificar a imagem selecionada.",
     "imagem.erroFormato": "Selecione um arquivo de imagem válido (JPG, PNG, WebP ou AVIF).",
+    "imagem.erroTamanho": "A imagem selecionada excede o limite máximo de 15 MB.",
+    "imagem.erroDimensoes": "As dimensões da imagem excedem o limite suportado pelo navegador.",
     "imagem.erroConverter": "Falha ao converter a imagem de capa.",
 
     "bookring.erroUrlInvalida": "URL de estante inválida.",
@@ -561,6 +565,7 @@ export const DICIONARIOS = Object.freeze({
     "exportar.erroPermissaoNegada": "Permissão de escrita na pasta local negada pelo navegador.",
     "exportar.erroCancelado": "Gravação cancelada pelo usuário.",
     "exportar.erroSemArquivo": "Nenhum arquivo selecionado.",
+    "exportar.erroTamanhoArquivo": "O arquivo catalog.json excede o limite máximo permitido (10 MB).",
     "exportar.erroJsonInvalido": "O arquivo selecionado não é um JSON válido.",
     "exportar.erroEstruturaJson": "Estrutura do catalog.json inválida.",
     "catalogo.erroCarregarHttp": "Não foi possível carregar o catálogo (HTTP {status}).",
@@ -949,6 +954,7 @@ export const DICIONARIOS = Object.freeze({
     "arte.visNaoListado": "Unlisted (quiet)",
     "arte.visSeguidores": "Followers only",
     "arte.apiLembrar": "Remember token on this device (unchecked clears when closing tab)",
+    "arte.apiAvisoEscopo": "Security notice (*.github.io): on sites hosted under https://user.github.io/repo, localStorage is shared across all GitHub Pages projects under the same account. Grant only the minimum scopes (read:accounts, write:media, and write:statuses), or leave this option unchecked if you host other sites on the same subdomain.",
     "arte.apiPublicarBtn": "Publish current slide to Fediverse",
     "arte.apiTestarBtn": "Test connection",
     "arte.apiLimparBtn": "Clear token",
@@ -1113,6 +1119,7 @@ export const DICIONARIOS = Object.freeze({
     "gh.erroTokenAusente": "Enter your GitHub Personal Access Token (PAT).",
     "gh.erroSemPush": "This token has read access, but no push permission on {repo}.",
     "gh.erroRepoInvalido": "Invalid GitHub repository. Use the owner/repo format.",
+    "gh.erroBranchInvalida": "Invalid branch name.",
     "gh.erroTokenPublicar": "Enter your GitHub Personal Access Token (PAT) to publish.",
     "gh.erroCommitAtual": "Could not fetch the current commit of branch \"{branch}\".",
     "gh.erroArvoreBase": "Could not fetch the base commit Git tree.",
@@ -1135,6 +1142,8 @@ export const DICIONARIOS = Object.freeze({
 
     "imagem.erroDecodificar": "Could not decode the selected image.",
     "imagem.erroFormato": "Select a valid image file (JPG, PNG, WebP, or AVIF).",
+    "imagem.erroTamanho": "The selected image exceeds the 15 MB maximum limit.",
+    "imagem.erroDimensoes": "The image dimensions exceed the browser safety limit.",
     "imagem.erroConverter": "Failed to convert the cover image.",
 
     "bookring.erroUrlInvalida": "Invalid shelf URL.",
@@ -1147,6 +1156,7 @@ export const DICIONARIOS = Object.freeze({
     "exportar.erroPermissaoNegada": "Write permission to the local folder was denied by the browser.",
     "exportar.erroCancelado": "Write canceled by user.",
     "exportar.erroSemArquivo": "No file selected.",
+    "exportar.erroTamanhoArquivo": "The catalog.json file exceeds the maximum allowed limit (10 MB).",
     "exportar.erroJsonInvalido": "The selected file is not valid JSON.",
     "exportar.erroEstruturaJson": "Invalid catalog.json structure.",
     "catalogo.erroCarregarHttp": "Could not load catalog (HTTP {status}).",
@@ -1216,7 +1226,11 @@ export function detectarIdiomaInicial(idiomaPadraoLoja = "") {
 export function t(chave, params = {}, idioma = idiomaAtual) {
   const lang = normalizarIdioma(idioma) || "pt-BR";
   const dict = DICIONARIOS[lang] || DICIONARIOS["pt-BR"];
-  let texto = dict[chave] ?? DICIONARIOS["pt-BR"][chave] ?? chave;
+  let texto = Object.hasOwn(dict, chave)
+    ? dict[chave]
+    : Object.hasOwn(DICIONARIOS["pt-BR"], chave)
+      ? DICIONARIOS["pt-BR"][chave]
+      : chave;
 
   for (const [k, v] of Object.entries(params)) {
     texto = texto.replaceAll(`{${k}}`, v === undefined || v === null ? "" : String(v));

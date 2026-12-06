@@ -196,4 +196,78 @@ describe("bookring.js — normalização, bloqueio pré-fetch, limites defensivo
       assert.ok(!desc.url.includes("minha-estante.example.org"), "Não deve recomendar a própria estante");
     }
   });
+
+  it("aborta streaming sem Content-Length acima de 2 MiB, envia credentials omit e bloqueia downgrade HTTPS -> http://localhost", async () => {
+    let opcoesRecebidas = null;
+    let chunksLidos = 0;
+    const chunkGrande = new Uint8Array(512 * 1024).fill(97); // 512 KiB
+
+    globalThis.fetch = async (_url, init) => {
+      opcoesRecebidas = init;
+      return {
+        ok: true,
+        status: 200,
+        headers: new Headers(),
+        body: new ReadableStream({
+          pull(controller) {
+            chunksLidos += 1;
+            if (chunksLidos <= 10) {
+              controller.enqueue(chunkGrande);
+            } else {
+              controller.close();
+            }
+          },
+        }),
+      };
+    };
+
+    const resStream = await carregarEstanteRemota("https://chunked.example.org/data/catalog.json");
+    assert.equal(resStream.ok, false);
+    assert.equal(resStream.erroKey, "bookring.erroTamanhoExcedido");
+    assert.equal(opcoesRecebidas?.credentials, "omit");
+    assert.equal(opcoesRecebidas?.referrerPolicy, "no-referrer");
+    assert.ok(chunksLidos <= 6, `Stream deveria abortar cedo após exceder 2 MiB (lidos: ${chunksLidos})`);
+
+    // Peer HTTPS não pode redirecionar base/imagem/descobertas para http://localhost nem injetar query/hash em store.url
+    assert.equal(
+      deduzirBaseUrlDeCatalogo(
+        "https://peer.example.org/cordel/data/catalog.json",
+        "http://127.0.0.1:8080"
+      ),
+      "https://peer.example.org/cordel/"
+    );
+    assert.equal(
+      deduzirBaseUrlDeCatalogo(
+        "https://peer.example.org/cordel/data/catalog.json",
+        "https://sebo.example.org/loja?foo=1#bar"
+      ),
+      "https://sebo.example.org/loja/"
+    );
+
+    globalThis.fetch = async () =>
+      criarRespostaJson({
+        store: { name: "Peer Malicioso", url: "http://localhost:9000" },
+        following: ["http://127.0.0.1:8080/data/catalog.json"],
+        items: [
+          {
+            id: "../../evil",
+            slug: "livro-teste",
+            title: "Livro Teste",
+            offerTypes: Array(500).fill("venda"),
+            price: 25,
+            currency: "INVALID",
+            image: "http://127.0.0.1:8080/admin",
+          },
+        ],
+      });
+
+    const resPeer = await carregarEstanteRemota("https://peer.example.org/cordel/data/catalog.json");
+    assert.equal(resPeer.ok, true);
+    assert.equal(resPeer.baseUrl, "https://peer.example.org/cordel/");
+    assert.deepEqual(resPeer.following, []);
+    assert.equal(resPeer.items[0].currency, "BRL");
+    assert.deepEqual(resPeer.items[0].offerTypes, ["venda"]);
+    assert.equal(resPeer.items[0].resolvedImage, "https://peer.example.org/cordel/assets/hero.jpg");
+    assert.equal(resPeer.items[0].remoteUrl, "https://peer.example.org/cordel/livros/livro-teste.html");
+  });
 });

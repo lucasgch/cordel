@@ -1,4 +1,5 @@
 import { t } from "./i18n.js";
+import { sanitizarUrlExterna } from "./sanitize.js";
 
 /**
  * Consulta assistida de metadados de livros por ISBN usando a API pública da Open Library.
@@ -32,7 +33,7 @@ function sugerirCategoria(subjects = []) {
   return "";
 }
 
-export async function buscarLivroPorIsbn(isbnEntrada) {
+export async function buscarLivroPorIsbn(isbnEntrada, { timeoutMs = 10000 } = {}) {
   const isbn = limparIsbn(isbnEntrada);
   if (!validarFormatoIsbn(isbn)) {
     throw new Error(t("isbn.erroFormato"));
@@ -41,7 +42,20 @@ export async function buscarLivroPorIsbn(isbnEntrada) {
   const key = `ISBN:${isbn}`;
   const url = `https://openlibrary.org/api/books?bibkeys=${encodeURIComponent(key)}&format=json&jscmd=data`;
 
-  const resposta = await fetch(url, { headers: { Accept: "application/json" } });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  let resposta;
+  try {
+    resposta = await fetch(url, {
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      signal: controller.signal,
+      headers: { Accept: "application/json" },
+    });
+  } finally {
+    clearTimeout(timer);
+  }
   if (!resposta.ok) {
     throw new Error(t("isbn.erroHttp", { status: resposta.status }));
   }
@@ -73,7 +87,7 @@ export async function buscarLivroPorIsbn(isbnEntrada) {
       ? livro.notes
       : livro.excerpts?.[0]?.text || "";
 
-  const capaUrl = livro.cover?.large || livro.cover?.medium || "";
+  const capaUrl = sanitizarUrlExterna(livro.cover?.large || livro.cover?.medium || "");
 
   return {
     isbn,

@@ -388,7 +388,9 @@ export function inicializarControladorLivros({ aoAbrirArteLivro, ativarAba }) {
     let caminhoCapa = uiEstado.caminhoCapaAtual || "./assets/hero.jpg";
 
     if (uiEstado.capaPendente?.blob) {
-      caminhoCapa = `./capas/${id}.${uiEstado.capaPendente.ext}`;
+      const idCapa = gerarSlug(id);
+      const extCapa = uiEstado.capaPendente.ext === "jpg" ? "jpg" : "webp";
+      caminhoCapa = `./capas/${idCapa}.${extCapa}`;
       const registroCapa = await salvarCapaLocal(caminhoCapa, uiEstado.capaPendente.blob, {
         width: uiEstado.capaPendente.width,
         height: uiEstado.capaPendente.height,

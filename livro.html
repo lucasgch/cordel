@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Exemplar | Cordel</title>
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
   <link rel="alternate" type="application/atom+xml" title="Cordel — Feed de Livros" href="./feed.xml">
@@ -99,7 +101,7 @@
         <section class="ficha-detalhes">
           <h2 data-i18n="livro.detalhes">Detalhes</h2>
           <dl id="livro-metadados" class="lista-metadados"></dl>
-          <ul id="livro-tags" class="lista-badges" style="margin-top: 0.85rem;" data-i18n-aria="livro.tagsAria" aria-label="Etiquetas"></ul>
+          <ul id="livro-tags" class="lista-badges ficha-tags" data-i18n-aria="livro.tagsAria" aria-label="Etiquetas"></ul>
         </section>
       </div>
     </article>

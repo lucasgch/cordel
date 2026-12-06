@@ -604,7 +604,7 @@ export function inicializarGeradorArtes({ obterCatalogo, obterSrcCapa }) {
     if (!elApiStatus) return;
     elApiStatus.replaceChildren();
     elApiStatus.append(document.createTextNode(texto));
-    const urlPostSegura = sanitizarUrlExterna(linkUrl, { permitirHttpLocal: true });
+    const urlPostSegura = sanitizarUrlExterna(linkUrl);
     if (urlPostSegura) {
       elApiStatus.append(document.createTextNode(" "));
       const a = document.createElement("a");

@@ -1,4 +1,5 @@
 import { obterIdiomaAtual, obterRotuloOferta, t } from "./i18n.js";
+import { sanitizarUrlExterna } from "./sanitize.js";
 import { formatarResumoOferta, resolverUrlAbsoluta } from "./utils.js";
 
 const CHAVE_INSTANCIA = "cordel:instanciaFediverso";
@@ -126,9 +127,23 @@ export function gerarTextoCompartilhamento(item, store, idioma = obterIdiomaAtua
 export function carregarCredenciaisApiFedi() {
   try {
     const sessao = sessionStorage.getItem(CHAVE_API_SESSION);
-    if (sessao) return { ...JSON.parse(sessao), persistente: false };
+    if (sessao) {
+      const parsed = JSON.parse(sessao);
+      return {
+        instancia: normalizarDominioInstancia(parsed?.instancia || ""),
+        token: String(parsed?.token || "").trim(),
+        persistente: false,
+      };
+    }
     const local = localStorage.getItem(CHAVE_API_LOCAL);
-    if (local) return { ...JSON.parse(local), persistente: true };
+    if (local) {
+      const parsed = JSON.parse(local);
+      return {
+        instancia: normalizarDominioInstancia(parsed?.instancia || ""),
+        token: String(parsed?.token || "").trim(),
+        persistente: true,
+      };
+    }
   } catch {
     // Ignora storage corrompido ou bloqueado
   }
@@ -171,6 +186,21 @@ async function lerErroApi(resposta) {
   return `HTTP ${resposta.status}`;
 }
 
+async function fetchFediComTimeout(url, opcoes = {}, timeoutMs = 15000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, {
+      ...opcoes,
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Verifica credenciais pessoais na instância (Mastodon / Pleroma / Akkoma / GoToSocial).
  */
@@ -182,7 +212,7 @@ export async function verificarCredenciaisInstancia(dominioEntrada, token) {
 
   let resposta;
   try {
-    resposta = await fetch(`https://${dominio}/api/v1/accounts/verify_credentials`, {
+    resposta = await fetchFediComTimeout(`https://${dominio}/api/v1/accounts/verify_credentials`, {
       headers: { Authorization: `Bearer ${tokenLimpo}` },
     });
   } catch {
@@ -198,7 +228,7 @@ export async function verificarCredenciaisInstancia(dominioEntrada, token) {
     username: conta.username || conta.acct || "",
     displayName: conta.display_name || conta.username || "",
     handle: `@${conta.username || conta.acct}@${dominio}`,
-    url: conta.url || `https://${dominio}/@${conta.username || ""}`,
+    url: sanitizarUrlExterna(conta.url) || `https://${dominio}/@${encodeURIComponent(conta.username || "")}`,
   };
 }
 
@@ -231,17 +261,25 @@ export async function publicarArteNaInstancia({
 
   let respMidia;
   try {
-    respMidia = await fetch(`https://${dominio}/api/v2/media`, {
-      method: "POST",
-      headers: headersAuth,
-      body: formData,
-    });
-    if (respMidia.status === 404) {
-      respMidia = await fetch(`https://${dominio}/api/v1/media`, {
+    respMidia = await fetchFediComTimeout(
+      `https://${dominio}/api/v2/media`,
+      {
         method: "POST",
         headers: headersAuth,
         body: formData,
-      });
+      },
+      25000
+    );
+    if (respMidia.status === 404) {
+      respMidia = await fetchFediComTimeout(
+        `https://${dominio}/api/v1/media`,
+        {
+          method: "POST",
+          headers: headersAuth,
+          body: formData,
+        },
+        25000
+      );
     }
   } catch {
     throw new Error(t("fedi.erroCorsMidia", { dominio }));
@@ -261,15 +299,16 @@ export async function publicarArteNaInstancia({
   if (respMidia.status === 202) {
     for (let tentativa = 0; tentativa < 6; tentativa++) {
       await new Promise((r) => setTimeout(r, 900));
-      const check = await fetch(`https://${dominio}/api/v1/media/${encodeURIComponent(mediaId)}`, {
-        headers: headersAuth,
-      });
+      const check = await fetchFediComTimeout(
+        `https://${dominio}/api/v1/media/${encodeURIComponent(mediaId)}`,
+        { headers: headersAuth }
+      );
       if (check.status === 200) break;
     }
   }
 
   // 2. Publica o status anexando a imagem
-  const respStatus = await fetch(`https://${dominio}/api/v1/statuses`, {
+  const respStatus = await fetchFediComTimeout(`https://${dominio}/api/v1/statuses`, {
     method: "POST",
     headers: {
       ...headersAuth,
@@ -289,6 +328,6 @@ export async function publicarArteNaInstancia({
   const post = await respStatus.json();
   return {
     id: post.id,
-    url: post.url || `https://${dominio}`,
+    url: sanitizarUrlExterna(post.url) || `https://${dominio}`,
   };
 }

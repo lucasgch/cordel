@@ -14,8 +14,10 @@ import {
   appendFileSync,
   cpSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
 } from "node:fs";
@@ -23,28 +25,45 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
 const ROOT = resolve(__dirname, "..");
 const MANIFEST_REL_PATH = "scripts/engine-manifest.json";
 
-const RE_UPSTREAM_REPO = /^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/;
+const RE_UPSTREAM_OWNER = /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,38})$/;
+const RE_UPSTREAM_REPO_NAME = /^[a-zA-Z0-9_.-]{1,100}$/;
 const RE_UPSTREAM_REF = /^[a-zA-Z0-9._/-]+$/;
 const RE_GIT_SHA = /^[0-9a-f]{4,40}$/i;
 const CAMINHOS_PROTEGIDOS = new Set(["data", "capas", "CNAME", ".git"]);
 
-function validarRepo(repo) {
-  if (!RE_UPSTREAM_REPO.test(repo) || repo.includes("..")) {
+export function validarRepo(repo) {
+  const bruto = String(repo || "").trim();
+  const partes = bruto.split("/");
+  if (partes.length !== 2) {
+    throw new Error(`Repositório inválido: "${repo}". Use o formato usuario/repositorio.`);
+  }
+  const [owner, nome] = partes;
+  if (
+    owner === "." ||
+    owner === ".." ||
+    nome === "." ||
+    nome === ".." ||
+    bruto.includes("..") ||
+    !RE_UPSTREAM_OWNER.test(owner) ||
+    !RE_UPSTREAM_REPO_NAME.test(nome)
+  ) {
     throw new Error(`Repositório inválido: "${repo}". Use o formato usuario/repositorio.`);
   }
 }
 
-function validarRef(ref) {
+export function validarRef(ref) {
+  const limpa = String(ref || "");
   if (
-    !RE_UPSTREAM_REF.test(ref) ||
-    ref.startsWith("-") ||
-    ref.includes("..") ||
-    ref.startsWith("/") ||
-    ref.endsWith("/")
+    !RE_UPSTREAM_REF.test(limpa) ||
+    limpa.startsWith("-") ||
+    limpa.includes("..") ||
+    limpa.startsWith("/") ||
+    limpa.endsWith("/")
   ) {
     throw new Error(
       `Referência inválida: "${ref}". Informe uma branch ou tag válida (sem ".." nem "-" inicial).`
@@ -52,7 +71,7 @@ function validarRef(ref) {
   }
 }
 
-function validarCaminhoManifesto(caminho) {
+export function validarCaminhoManifesto(caminho, { permitirGithub = false } = {}) {
   const limpo = String(caminho || "").trim();
   if (
     !limpo ||
@@ -71,6 +90,13 @@ function validarCaminhoManifesto(caminho) {
       `Caminho protegido de conteúdo do usuário não pode constar no manifesto do motor: "${caminho}".`
     );
   }
+  if (segmentos[0] === ".github") {
+    if (!permitirGithub || segmentos[1] !== "workflows" || segmentos.length !== 3) {
+      throw new Error(
+        `Caminho em .github/ só é permitido em workflowFiles (.github/workflows/<arquivo>): "${caminho}".`
+      );
+    }
+  }
   const destino = resolve(ROOT, limpo);
   if (!destino.startsWith(`${ROOT}${sep}`)) {
     throw new Error(`Caminho fora da raiz do projeto bloqueado: "${caminho}".`);
@@ -78,21 +104,40 @@ function validarCaminhoManifesto(caminho) {
   return limpo;
 }
 
+export function garantirSemSymlinks(caminhoOrigem) {
+  if (!existsSync(caminhoOrigem)) return;
+  const stat = lstatSync(caminhoOrigem);
+  if (stat.isSymbolicLink()) {
+    throw new Error(`Symlink bloqueado por segurança na origem: "${caminhoOrigem}".`);
+  }
+  if (stat.isDirectory()) {
+    for (const entrada of readdirSync(caminhoOrigem, { withFileTypes: true })) {
+      const filho = join(caminhoOrigem, entrada.name);
+      if (entrada.isSymbolicLink()) {
+        throw new Error(`Symlink bloqueado por segurança na origem: "${filho}".`);
+      }
+      if (entrada.isDirectory()) {
+        garantirSemSymlinks(filho);
+      }
+    }
+  }
+}
+
 function carregarManifesto(baseDir = ROOT) {
   const caminhoManifesto = join(baseDir, MANIFEST_REL_PATH);
   const bruto = JSON.parse(readFileSync(caminhoManifesto, "utf8"));
 
-  const lerLista = (chave) => {
+  const lerLista = (chave, { permitirGithub = false } = {}) => {
     const lista = bruto?.[chave];
     if (!Array.isArray(lista)) {
       throw new Error(`Manifesto inválido (${MANIFEST_REL_PATH}): campo "${chave}" deve ser um array.`);
     }
-    return lista.map(validarCaminhoManifesto);
+    return lista.map((item) => validarCaminhoManifesto(item, { permitirGithub }));
   };
 
   return {
     files: lerLista("files"),
-    workflowFiles: lerLista("workflowFiles"),
+    workflowFiles: lerLista("workflowFiles", { permitirGithub: true }),
     directories: lerLista("directories"),
     assetDirectories: lerLista("assetDirectories"),
     assetFiles: lerLista("assetFiles"),
@@ -183,22 +228,24 @@ function obterOriginUrl() {
 
 function sincronizarDiretorio(origem, destino, dryRun) {
   if (!existsSync(origem)) return;
+  garantirSemSymlinks(origem);
   if (dryRun) {
     console.log(`  [dry-run] sincronizaria diretório: ${destino.replace(`${ROOT}/`, "")}/`);
     return;
   }
   rmSync(destino, { recursive: true, force: true });
-  cpSync(origem, destino, { recursive: true });
+  cpSync(origem, destino, { recursive: true, verbatimSymlinks: true });
 }
 
 function copiarArquivo(origem, destino, dryRun) {
   if (!existsSync(origem)) return;
+  garantirSemSymlinks(origem);
   if (dryRun) {
     console.log(`  [dry-run] atualizaria arquivo: ${destino.replace(`${ROOT}/`, "")}`);
     return;
   }
   mkdirSync(dirname(destino), { recursive: true });
-  cpSync(origem, destino);
+  cpSync(origem, destino, { verbatimSymlinks: true });
 }
 
 function main() {
@@ -231,9 +278,13 @@ function main() {
 
   try {
     console.log(`[Cordel] Baixando ${opts.repo}@${opts.ref}…`);
-    execFileSync("git", ["clone", "--depth", "1", "--branch", opts.ref, "--", repoUrl, dirTemp], {
-      stdio: ["ignore", "pipe", "pipe"],
-    });
+    execFileSync(
+      "git",
+      ["clone", "-c", "core.symlinks=false", "--depth", "1", "--branch", opts.ref, "--", repoUrl, dirTemp],
+      {
+        stdio: ["ignore", "pipe", "pipe"],
+      }
+    );
 
     const sha = execFileSync("git", ["-C", dirTemp, "rev-parse", "--short", "HEAD"], {
       encoding: "utf8",
@@ -314,9 +365,11 @@ Próximos passos:
   }
 }
 
-try {
-  main();
-} catch (erro) {
-  console.error(`[Cordel] Erro: ${erro?.message || erro}`);
-  process.exit(1);
+if (process.argv[1] && resolve(process.argv[1]) === __filename) {
+  try {
+    main();
+  } catch (erro) {
+    console.error(`[Cordel] Erro: ${erro?.message || erro}`);
+    process.exit(1);
+  }
 }

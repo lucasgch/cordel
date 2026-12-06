@@ -1,10 +1,12 @@
 import {
+  ehAmbienteLocal,
   sanitizarCaminhoRelativoSeguro,
   sanitizarEmail,
   sanitizarUrlExterna,
 } from "./sanitize.js";
 
 export {
+  ehAmbienteLocal,
   sanitizarCaminhoRelativoSeguro,
   sanitizarEmail,
   sanitizarUrlExterna,
@@ -61,9 +63,45 @@ export function gerarSlug(texto = "") {
 const CHAVES_BLOQUEADAS_DETAILS = new Set(["__proto__", "constructor", "prototype"]);
 const CHAVES_LIVRO_DETAILS = new Set(["author", "isbn", "publisher", "year", "language"]);
 const MAX_CAMPOS_EXTRAS_DETAILS = 32;
+const MAX_TAGS_POR_ITEM = 24;
+const MAX_COMPRIMENTO_TAG = 64;
+
+function sanitizarIdItem(valor, indice = 0) {
+  const bruto = String(valor ?? "").trim();
+  if (
+    bruto &&
+    bruto.length <= 80 &&
+    !bruto.includes("..") &&
+    /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(bruto)
+  ) {
+    return bruto;
+  }
+  return `item-${String(indice + 1).padStart(3, "0")}`;
+}
+
+function normalizarMoedaItem(valor, fallback = "BRL") {
+  const codigo = String(valor ?? "").trim().toUpperCase();
+  if (/^[A-Z]{3}$/.test(codigo)) {
+    return codigo;
+  }
+  return fallback;
+}
+
+function normalizarDataIso(valor) {
+  const bruto = String(valor ?? "").trim();
+  if (
+    bruto &&
+    bruto.length <= 40 &&
+    !/[\u0000-\u001f\u007f]/.test(bruto) &&
+    !Number.isNaN(Date.parse(bruto))
+  ) {
+    return bruto;
+  }
+  return new Date().toISOString();
+}
 
 function extrairCamposExtrasDetails(details) {
-  const extras = {};
+  const extras = Object.create(null);
   let contagem = 0;
 
   for (const [chave, valor] of Object.entries(details)) {
@@ -83,7 +121,7 @@ function extrairCamposExtrasDetails(details) {
       valor === null ||
       (typeof valor === "number" && Number.isFinite(valor))
     ) {
-      extras[chave] = typeof valor === "string" ? valor.trim() : valor;
+      extras[chave] = typeof valor === "string" ? valor.trim().slice(0, 500) : valor;
       contagem += 1;
     } else if (Array.isArray(valor)) {
       extras[chave] = valor
@@ -94,7 +132,7 @@ function extrairCamposExtrasDetails(details) {
             (typeof v === "number" && Number.isFinite(v)),
         )
         .slice(0, 32)
-        .map((v) => (typeof v === "string" ? v.trim() : v));
+        .map((v) => (typeof v === "string" ? v.trim().slice(0, 200) : v));
       contagem += 1;
     }
   }
@@ -102,21 +140,21 @@ function extrairCamposExtrasDetails(details) {
   return extras;
 }
 
-export function normalizarItem(item, indice = 0) {
+export function normalizarItem(item, indice = 0, { permitirHttpLocal = ehAmbienteLocal() } = {}) {
   const details =
     item?.details && typeof item.details === "object" && !Array.isArray(item.details)
       ? item.details
       : {};
-  const id = String(item?.id || `item-${String(indice + 1).padStart(3, "0")}`);
+  const id = sanitizarIdItem(item?.id, indice);
   const title = String(item?.title || item?.nome || "Sem título").trim();
   // Sanitizado para [a-z0-9-], nunca aceita "/" nem ".."
   const slug = gerarSlug(item?.slug || title);
   const offerTypesRaw = Array.isArray(item?.offerTypes)
     ? item.offerTypes
     : ["venda"];
-  const offerTypes = offerTypesRaw.filter((t) =>
-    Object.hasOwn(ROTULOS_OFERTA, t),
-  );
+  const offerTypes = [
+    ...new Set(offerTypesRaw.filter((t) => Object.hasOwn(ROTULOS_OFERTA, t))),
+  ];
   if (offerTypes.length === 0) offerTypes.push("venda");
 
   const price =
@@ -126,8 +164,15 @@ export function normalizarItem(item, indice = 0) {
 
   const image =
     sanitizarCaminhoRelativoSeguro(item?.image, ["capas/", "assets/"]) ||
-    sanitizarUrlExterna(item?.image, { permitirHttpLocal: true }) ||
+    sanitizarUrlExterna(item?.image, { permitirHttpLocal }) ||
     "./assets/hero.jpg";
+
+  const tags = Array.isArray(item?.tags)
+    ? item.tags
+        .map((tag) => String(tag ?? "").trim().slice(0, MAX_COMPRIMENTO_TAG))
+        .filter(Boolean)
+        .slice(0, MAX_TAGS_POR_ITEM)
+    : [];
 
   const extrasDetails = extrairCamposExtrasDetails(details);
 
@@ -137,15 +182,13 @@ export function normalizarItem(item, indice = 0) {
     slug,
     title,
     category: String(item?.category || "outros"),
-    tags: Array.isArray(item?.tags)
-      ? item.tags.map(String).filter(Boolean)
-      : [],
+    tags,
     condition: Object.hasOwn(ROTULOS_CONSERVACAO, item?.condition)
       ? item.condition
       : "seminovo",
     offerTypes,
     price: Number.isFinite(price) && price >= 0 ? price : null,
-    currency: String(item?.currency || "BRL"),
+    currency: normalizarMoedaItem(item?.currency, "BRL"),
     exchangeFor: String(item?.exchangeFor || "").trim(),
     status: Object.hasOwn(ROTULOS_STATUS, item?.status)
       ? item.status
@@ -155,7 +198,7 @@ export function normalizarItem(item, indice = 0) {
     description: String(item?.description || "").trim(),
     curatorNote: String(item?.curatorNote || "").trim(),
     featured: Boolean(item?.featured),
-    createdAt: String(item?.createdAt || new Date().toISOString()),
+    createdAt: normalizarDataIso(item?.createdAt),
     details: {
       author: String(
         details.author || item?.author || "Autor não informado",
@@ -169,7 +212,7 @@ export function normalizarItem(item, indice = 0) {
   };
 }
 
-export function normalizarCatalogo(dados) {
+export function normalizarCatalogo(dados, { permitirHttpLocal = ehAmbienteLocal() } = {}) {
   const storeRaw =
     dados?.store && typeof dados.store === "object" ? dados.store : {};
   const locRaw =
@@ -203,7 +246,7 @@ export function normalizarCatalogo(dados) {
       },
       fediverse: String(storeRaw.fediverse || "").trim(),
       url: sanitizarUrlExterna(storeRaw.url, {
-        permitirHttpLocal: true,
+        permitirHttpLocal,
       }).replace(/\/+$/, ""),
       contacts: {
         fediverse: sanitizarUrlExterna(contactsRaw.fediverse),
@@ -227,12 +270,14 @@ export function normalizarCatalogo(dados) {
       ? dados.following
           .map(
             (u) =>
-              sanitizarUrlExterna(u, { permitirHttpLocal: true }) ||
+              sanitizarUrlExterna(u, { permitirHttpLocal }) ||
               sanitizarCaminhoRelativoSeguro(u, ["data/"]),
           )
           .filter(Boolean)
       : [],
-    items: itensBrutos.map((item, idx) => normalizarItem(item, idx)),
+    items: itensBrutos.map((item, idx) =>
+      normalizarItem(item, idx, { permitirHttpLocal }),
+    ),
   };
 }
 

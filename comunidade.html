@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https: blob:; font-src 'self'; connect-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Comunidade (Bookring) | Cordel</title>
   <meta name="description" content="Rede descentralizada de estantes Cordel conectadas diretamente via data/catalog.json, sem servidor central.">
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
@@ -53,7 +55,7 @@
   <main id="conteudo-principal" class="container" tabindex="-1">
     <section class="comunidade-hero" aria-labelledby="titulo-comunidade">
       <div class="comunidade-hero-texto">
-        <span class="badge badge-troca" style="align-self: flex-start;" data-i18n="comunidade.badge">Bookring · Federação Client-Side</span>
+        <span class="badge badge-troca comunidade-hero-badge" data-i18n="comunidade.badge">Bookring · Federação Client-Side</span>
         <h1 id="titulo-comunidade" data-i18n="comunidade.titulo">Rede de Estantes Comunitárias</h1>
         <p data-i18n="comunidade.subtitulo">
           Explore e pesquise livros diretamente nos arquivos data/catalog.json de outras pessoas e coletivos
@@ -160,7 +162,7 @@
           </div>
 
           <div class="filtros-rodape">
-            <div style="display: flex; flex-wrap: wrap; gap: 1rem;">
+            <div class="filtros-checkbox-grupo">
               <label class="checkbox-inline">
                 <input type="checkbox" id="rede-apenas-disponiveis" checked>
                 <span data-i18n="comunidade.apenasDisponiveis">Apenas disponíveis</span>

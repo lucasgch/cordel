@@ -87,6 +87,11 @@ describe("schema.js — sanitização e segurança anti-XSS / anti-path-traversa
       "./capas/foto.jpg#hash",
       './capas/foto"onerror=1.jpg',
       "./capas/<script>.jpg",
+      "./capas/malicioso.svg",
+      "./capas/pagina.html",
+      "./capas/script.js",
+      "./capas/sub/pasta/capa.webp",
+      "./capas/%3cscript%3e.jpg",
       "./js/pages/vitrine.js",
       "javascript:alert(1)",
     ];

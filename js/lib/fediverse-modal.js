@@ -4,7 +4,12 @@ import {
   salvarInstanciaUsuario,
 } from "./fediverse.js";
 import { t } from "./i18n.js";
-import { sanitizarEmail, sanitizarUrlExterna } from "./sanitize.js";
+import {
+  ehAmbienteLocal,
+  sanitizarCaminhoRelativoSeguro,
+  sanitizarEmail,
+  sanitizarUrlExterna,
+} from "./sanitize.js";
 import { configurarFecharDialogBackdrop, mostrarToast } from "./ui.js";
 import { copiarTexto } from "./utils.js";
 
@@ -102,8 +107,11 @@ export function criarControladorModalFediverso({
       }
     }
     if (elLinkPagina && urlPagina !== undefined) {
-      elLinkPagina.href = urlPagina || "#";
-      elLinkPagina.hidden = !urlPagina;
+      const urlPaginaSegura =
+        sanitizarCaminhoRelativoSeguro(urlPagina, ["livros/"]) ||
+        sanitizarUrlExterna(urlPagina, { permitirHttpLocal: ehAmbienteLocal() });
+      elLinkPagina.href = urlPaginaSegura || "#";
+      elLinkPagina.hidden = !urlPaginaSegura;
     }
 
     modal.showModal();

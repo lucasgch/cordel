@@ -7,7 +7,7 @@ const API_BASE = "https://api.github.com";
 
 /**
  * Aceita "owner/repo" ou URL completa "https://github.com/owner/repo(.git)".
- * Retorna { owner, repo, fullName } ou null.
+ * Retorna { owner, repo, fullName } ou null, bloqueando segmentos "." e "..".
  */
 export function analisarRepositorioGitHub(valor) {
   const limpo = String(valor || "")
@@ -20,10 +20,39 @@ export function analisarRepositorioGitHub(valor) {
   if (partes.length < 2) return null;
 
   const [owner, repo] = partes;
-  if (!/^[a-zA-Z0-9_.-]+$/.test(owner) || !/^[a-zA-Z0-9_.-]+$/.test(repo)) {
+  if (
+    owner === "." ||
+    owner === ".." ||
+    repo === "." ||
+    repo === ".." ||
+    !/^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,38})$/.test(owner) ||
+    !/^[a-zA-Z0-9_.-]{1,100}$/.test(repo)
+  ) {
     return null;
   }
   return { owner, repo, fullName: `${owner}/${repo}` };
+}
+
+export function validarBranchGitHub(branch) {
+  const limpa = String(branch ?? "").trim();
+  if (
+    !limpa ||
+    limpa.length > 120 ||
+    limpa.startsWith("-") ||
+    limpa.startsWith("/") ||
+    limpa.endsWith("/") ||
+    limpa.endsWith(".") ||
+    limpa.includes("..") ||
+    limpa.includes("@{") ||
+    /[\u0000-\u0020\u007f~^:?*[\]\\]/.test(limpa)
+  ) {
+    return "";
+  }
+  const segmentos = limpa.split("/");
+  if (segmentos.some((seg) => !seg || seg === "." || seg === "..")) {
+    return "";
+  }
+  return limpa;
 }
 
 /**
@@ -57,7 +86,7 @@ export function carregarConfigGitHub() {
       const parsed = JSON.parse(bruto);
       if (parsed && typeof parsed === "object") {
         padrao.repo = String(parsed.repo || "").trim();
-        padrao.branch = String(parsed.branch || "main").trim() || "main";
+        padrao.branch = validarBranchGitHub(parsed.branch) || "main";
         padrao.rememberToken = Boolean(parsed.rememberToken);
       }
     }
@@ -80,7 +109,7 @@ export function salvarConfigGitHub({ repo = "", branch = "main", token = "", rem
   const analisado = analisarRepositorioGitHub(repo);
   const configLimpa = {
     repo: analisado ? analisado.fullName : String(repo || "").trim(),
-    branch: String(branch || "main").trim() || "main",
+    branch: validarBranchGitHub(branch) || "main",
     rememberToken: Boolean(rememberToken),
   };
 
@@ -130,7 +159,11 @@ export function limparTokenGitHub() {
 
 export function possuiConfigGitHubCompleta(config) {
   if (!config) return false;
-  return Boolean(analisarRepositorioGitHub(config.repo) && String(config.branch || "").trim() && String(config.token || "").trim());
+  return Boolean(
+    analisarRepositorioGitHub(config.repo) &&
+      validarBranchGitHub(config.branch) &&
+      String(config.token || "").trim()
+  );
 }
 
 async function blobParaBase64(blob) {
@@ -145,7 +178,7 @@ async function blobParaBase64(blob) {
   return btoa(binario);
 }
 
-async function requisitarGitHub(caminho, { method = "GET", token, body = null } = {}) {
+async function requisitarGitHub(caminho, { method = "GET", token, body = null, timeoutMs = 20000 } = {}) {
   const headers = {
     Accept: "application/vnd.github+json",
     Authorization: `Bearer ${token}`,
@@ -155,11 +188,22 @@ async function requisitarGitHub(caminho, { method = "GET", token, body = null } 
     headers["Content-Type"] = "application/json";
   }
 
-  const resposta = await fetch(`${API_BASE}${caminho}`, {
-    method,
-    headers,
-    body: body !== null ? JSON.stringify(body) : undefined,
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  let resposta;
+  try {
+    resposta = await fetch(`${API_BASE}${caminho}`, {
+      method,
+      headers,
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      signal: controller.signal,
+      body: body !== null ? JSON.stringify(body) : undefined,
+    });
+  } finally {
+    clearTimeout(timer);
+  }
 
   if (!resposta.ok) {
     let detalhe = "";
@@ -201,7 +245,10 @@ export async function testarConexaoGitHub({ repo, branch = "main", token }) {
   if (!tokenLimpo) {
     throw new Error(t("gh.erroTokenAusente"));
   }
-  const branchLimpa = String(branch || "main").trim() || "main";
+  const branchLimpa = validarBranchGitHub(branch || "main");
+  if (!branchLimpa) {
+    throw new Error(t("gh.erroBranchInvalida"));
+  }
 
   const infoRepo = await requisitarGitHub(`/repos/${analisado.owner}/${analisado.repo}`, {
     token: tokenLimpo,
@@ -241,7 +288,10 @@ export async function publicarNoGitHub(
   if (!tokenLimpo) {
     throw new Error(t("gh.erroTokenPublicar"));
   }
-  const branchLimpa = String(branch || "main").trim() || "main";
+  const branchLimpa = validarBranchGitHub(branch || "main");
+  if (!branchLimpa) {
+    throw new Error(t("gh.erroBranchInvalida"));
+  }
   const basePath = `/repos/${analisado.owner}/${analisado.repo}`;
 
   const { entradas, slugsAtivos, resumo } = montarArquivosPublicacao(catalogo, capasMap);

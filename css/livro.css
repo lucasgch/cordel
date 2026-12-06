@@ -158,6 +158,10 @@
   margin-top: 0.15rem;
 }
 
+.ficha-tags {
+  margin-top: 0.85rem;
+}
+
 .ficha-curador-rodape {
   display: flex;
   flex-wrap: wrap;

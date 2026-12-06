@@ -8,6 +8,11 @@ import {
   removerCapaLocal,
   salvarRascunho,
 } from "../lib/idb.js";
+import {
+  EXTENSOES_IMAGEM_SEGURAS,
+  ehBlobImagemSeguro,
+  sanitizarCaminhoRelativoSeguro,
+} from "../lib/sanitize.js";
 import { catalogosIguais, normalizarCatalogo } from "../lib/schema.js";
 import { resolverCaminho } from "../lib/utils.js";
 
@@ -128,8 +133,13 @@ export async function carregarEstadoInicial() {
     carregarDiretorioLocal(),
   ]);
   for (const reg of capasSalvas) {
-    estado.capasLocais.set(reg.path, reg);
-    if (reg.blob) registrarObjectUrl(reg.path, reg.blob);
+    const caminhoSeguro = sanitizarCaminhoRelativoSeguro(reg?.path, ["capas/"], {
+      extensoesPermitidas: EXTENSOES_IMAGEM_SEGURAS,
+      permitirSubdiretorios: false,
+    });
+    if (!caminhoSeguro || !ehBlobImagemSeguro(reg?.blob)) continue;
+    estado.capasLocais.set(caminhoSeguro, { ...reg, path: caminhoSeguro });
+    registrarObjectUrl(caminhoSeguro, reg.blob);
   }
   estado.pastaLocal = dirSalvo;
 

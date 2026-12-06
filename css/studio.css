@@ -565,6 +565,22 @@
   display: inline-block;
 }
 
+.swatch-tema-claro {
+  background: #fafaf9;
+}
+
+.swatch-tema-escuro {
+  background: #141210;
+}
+
+.swatch-tema-cordel {
+  background: #f4ede0;
+}
+
+.swatch-tema-contraste {
+  background: #facc15;
+}
+
 .arte-presets {
   display: flex;
   flex-wrap: wrap;
@@ -806,4 +822,13 @@
 .acoes-modal-pub .btn {
   width: 100%;
   justify-content: center;
+}
+
+.upload-capa-titulo {
+  font-size: var(--text-sm);
+}
+
+.modal-conf-texto {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
 }

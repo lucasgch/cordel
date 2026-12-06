@@ -132,4 +132,26 @@ describe("zip.js — geração de arquivos PKZIP válidos com integridade CRC-32
       /não suportado/i
     );
   });
+
+  it("bloqueia caminhos inseguros (Zip Slip / traversal / drive / caracteres de controle)", async () => {
+    const caminhosInseguros = [
+      "",
+      ".",
+      "..",
+      "../evil.txt",
+      "capas/../../index.html",
+      "\\..\\..\\evil.txt",
+      "C:\\Windows\\evil.txt",
+      "C:/evil.txt",
+      "capas/a\x00b.txt",
+      "capas//dupla.txt",
+    ];
+    for (const path of caminhosInseguros) {
+      await assert.rejects(
+        () => criarZipBytes([{ path, data: "x" }]),
+        /inválido|Zip Slip/i,
+        `Deveria rejeitar caminho ZIP inseguro: ${JSON.stringify(path)}`
+      );
+    }
+  });
 });

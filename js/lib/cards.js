@@ -4,10 +4,30 @@ import {
   obterRotuloStatus,
   t,
 } from "./i18n.js";
+import {
+  ehAmbienteLocal,
+  sanitizarCaminhoRelativoSeguro,
+  sanitizarUrlExterna,
+} from "./sanitize.js";
 import { formatarResumoOferta, resolverCaminho } from "./utils.js";
 
+function sanitizarHrefCard(href) {
+  const bruto = String(href ?? "").trim();
+  if (!bruto) return "";
+  if (bruto.startsWith("../")) {
+    const seguro = sanitizarCaminhoRelativoSeguro(bruto.slice(3), ["livros/"]);
+    return seguro ? `../${seguro.slice(2)}` : "";
+  }
+  return (
+    sanitizarCaminhoRelativoSeguro(bruto, ["livros/"]) ||
+    sanitizarUrlExterna(bruto, { permitirHttpLocal: ehAmbienteLocal() })
+  );
+}
+
 function configurarLink(elemento, href, abrirEmNovaAba) {
-  elemento.href = href;
+  const hrefSeguro = sanitizarHrefCard(href);
+  if (!hrefSeguro) return;
+  elemento.href = hrefSeguro;
   if (abrirEmNovaAba) {
     elemento.target = "_blank";
     elemento.rel = "noopener noreferrer";
@@ -50,8 +70,9 @@ export function criarCardLivro(
     article.appendChild(faixaOrigem);
   }
 
-  const urlLivro =
-    url === undefined ? resolverCaminho(`./livros/${item.slug}.html`, basePrefix) : url;
+  const urlLivro = sanitizarHrefCard(
+    url === undefined ? resolverCaminho(`./livros/${item.slug}.html`, basePrefix) : url
+  );
   const textoLink = rotuloLink || t("card.verExemplar");
 
   const linkCapa = document.createElement(urlLivro ? "a" : "div");

@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https: blob:; font-src 'self'; connect-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="no-referrer">
   <title>Estúdio do Curador | Cordel</title>
   <meta name="description" content="Painel local-first do Cordel para cadastrar livros, otimizar capas e exportar o pacote estático completo.">
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
@@ -327,7 +329,7 @@
         <div class="grid-form-2">
           <div class="campo-grupo">
             <label for="gh-token" data-i18n="studio.ghTokenLabel">Personal Access Token (Fine-grained PAT)</label>
-            <input id="gh-token" type="password" placeholder="github_pat_…" autocomplete="off">
+            <input id="gh-token" type="password" placeholder="github_pat_…" autocomplete="new-password" spellcheck="false" autocapitalize="off">
             <span class="campo-ajuda" data-i18n="studio.ghTokenAjuda">Crie um Fine-grained PAT restrito apenas a este repositório com permissão "Contents: Read and write".</span>
           </div>
           <div class="campo-grupo">
@@ -441,22 +443,22 @@
               <div class="grupo-opcoes-radio">
                 <label class="radio-pill">
                   <input type="radio" name="arte-tema" value="claro" checked>
-                  <span class="swatch-tema" style="background: #fafaf9;"></span>
+                  <span class="swatch-tema swatch-tema-claro"></span>
                   <span data-i18n="arte.temaClaro">Editorial Claro</span>
                 </label>
                 <label class="radio-pill">
                   <input type="radio" name="arte-tema" value="escuro">
-                  <span class="swatch-tema" style="background: #141210;"></span>
+                  <span class="swatch-tema swatch-tema-escuro"></span>
                   <span data-i18n="arte.temaEscuro">Noturno</span>
                 </label>
                 <label class="radio-pill">
                   <input type="radio" name="arte-tema" value="cordel">
-                  <span class="swatch-tema" style="background: #f4ede0;"></span>
+                  <span class="swatch-tema swatch-tema-cordel"></span>
                   <span data-i18n="arte.temaCordel">Papel Cordel</span>
                 </label>
                 <label class="radio-pill">
                   <input type="radio" name="arte-tema" value="contraste">
-                  <span class="swatch-tema" style="background: #facc15;"></span>
+                  <span class="swatch-tema swatch-tema-contraste"></span>
                   <span data-i18n="arte.temaContraste">Alto Contraste</span>
                 </label>
               </div>
@@ -555,7 +557,7 @@
                 <div class="grid-form-2">
                   <div class="campo-grupo">
                     <label for="arte-api-token" data-i18n="arte.apiTokenLabel">Token pessoal de acesso</label>
-                    <input id="arte-api-token" type="password" autocomplete="off">
+                    <input id="arte-api-token" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off">
                   </div>
                   <div class="campo-grupo">
                     <label for="arte-api-visibilidade" data-i18n="arte.apiVisLabel">Visibilidade do post</label>
@@ -568,9 +570,12 @@
                 </div>
 
                 <label class="checkbox-inline">
-                  <input type="checkbox" id="arte-api-lembrar">
+                  <input type="checkbox" id="arte-api-lembrar" aria-describedby="arte-aviso-escopo">
                   <span data-i18n="arte.apiLembrar">Lembrar token neste dispositivo (se desmarcado, apaga ao fechar a aba)</span>
                 </label>
+                <p id="arte-aviso-escopo" class="aviso-seguranca-token" role="note" data-i18n="arte.apiAvisoEscopo">
+                  Aviso de segurança (*.github.io): em páginas hospedadas em https://usuario.github.io/repositorio, o localStorage é compartilhado entre todos os projetos GitHub Pages da mesma conta. Conceda apenas os escopos mínimos (read:accounts, write:media e write:statuses) ou mantenha esta opção desmarcada se hospedar outros sites no mesmo subdomínio.
+                </p>
 
                 <div class="modal-acoes">
                   <button type="button" id="btn-api-publicar-arte" class="btn btn-primario btn-compacto" data-i18n="arte.apiPublicarBtn">Publicar slide atual no Fediverso</button>
@@ -610,14 +615,14 @@
       <div id="zona-upload-capa" class="upload-capa-area">
         <img id="preview-capa-livro" class="upload-capa-preview" src="./assets/hero.jpg" data-i18n-alt="livroModal.capaPreviewAlt" alt="Pré-visualização da capa">
         <div class="upload-capa-controles">
-          <strong style="font-size: var(--text-sm);" data-i18n="livroModal.capaTitulo">Capa do exemplar</strong>
+          <strong class="upload-capa-titulo" data-i18n="livroModal.capaTitulo">Capa do exemplar</strong>
           <p id="status-capa-livro" class="campo-ajuda" data-i18n="livroModal.capaAjuda">
             Arraste uma imagem aqui ou selecione um arquivo. A capa é redimensionada e otimizada para WebP automaticamente no navegador.
           </p>
           <div class="upload-capa-botoes">
             <label class="btn btn-secundario btn-compacto btn-arquivo">
               <span data-i18n="livroModal.selecionarImagem">Selecionar imagem</span>
-              <input id="input-arquivo-capa" type="file" accept="image/*" class="sr-only">
+              <input id="input-arquivo-capa" type="file" accept="image/jpeg,image/png,image/webp,image/avif" class="sr-only">
             </label>
             <span id="info-caminho-capa" class="campo-ajuda"></span>
           </div>
@@ -740,7 +745,7 @@
       <button type="button" id="btn-fechar-conf" class="modal-fechar" data-i18n-aria="confirmacao.fecharAria" aria-label="Fechar confirmação">&times;</button>
     </div>
     <div class="modal-body">
-      <p id="modal-conf-texto" style="font-size: var(--text-sm); color: var(--text-muted);"></p>
+      <p id="modal-conf-texto" class="modal-conf-texto"></p>
       <div class="modal-acoes">
         <button type="button" id="btn-conf-confirmar" class="btn btn-primario" data-i18n="comum.confirmar">Confirmar</button>
         <button type="button" id="btn-conf-cancelar" class="btn btn-sutil" data-i18n="comum.cancelar">Cancelar</button>

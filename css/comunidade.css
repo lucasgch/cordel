@@ -214,3 +214,13 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+.comunidade-hero-badge {
+  align-self: flex-start;
+}
+
+.filtros-checkbox-grupo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}

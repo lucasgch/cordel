@@ -48,20 +48,43 @@ async function paraUint8Array(conteudo) {
   throw new Error("Tipo de conteúdo não suportado para empacotamento ZIP.");
 }
 
+function normalizarCaminhoZipSeguro(caminho) {
+  const bruto = String(caminho ?? "");
+  if (!bruto || /[\u0000-\u001f\u007f:]/.test(bruto)) {
+    throw new Error(`Caminho inválido para entrada ZIP: "${bruto}".`);
+  }
+  const normalizado = bruto.replace(/\\/g, "/").replace(/^\/+/, "");
+  const segmentos = normalizado.split("/");
+  if (
+    !normalizado ||
+    segmentos.some((seg) => !seg || seg === "." || seg === "..")
+  ) {
+    throw new Error(`Caminho inseguro (Zip Slip) bloqueado no ZIP: "${bruto}".`);
+  }
+  return normalizado;
+}
+
 /**
  * Cria um arquivo ZIP em memória a partir de uma lista de entradas `{ path, data }`.
  * @param {Array<{ path: string, data: string | Uint8Array | Blob }>} entradas
  * @returns {Promise<Uint8Array>}
  */
 export async function criarZipBytes(entradas) {
+  if (!Array.isArray(entradas) || entradas.length > 0xffff) {
+    throw new Error("Quantidade de entradas ZIP inválida ou excede o limite PKZIP.");
+  }
+
   const partes = [];
   const diretorioCentral = [];
   let offset = 0;
   const { dosTime, dosDate } = dataParaDos(new Date());
 
   for (const entrada of entradas) {
-    const caminhoLimpo = String(entrada.path).replace(/^\/+/, "").replace(/\\/g, "/");
+    const caminhoLimpo = normalizarCaminhoZipSeguro(entrada?.path);
     const nomeBytes = encoder.encode(caminhoLimpo);
+    if (nomeBytes.length > 0xffff) {
+      throw new Error(`Nome de arquivo muito longo para o formato ZIP: "${caminhoLimpo}".`);
+    }
     const dadosBytes = await paraUint8Array(entrada.data);
     const crc = calcularCrc32(dadosBytes);
     const tamanho = dadosBytes.length;

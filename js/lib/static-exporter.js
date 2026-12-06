@@ -1,11 +1,17 @@
 import { t } from "./i18n.js";
 import {
+  EXTENSOES_IMAGEM_SEGURAS,
+  ehBlobImagemSeguro,
+} from "./sanitize.js";
+import {
   normalizarCatalogo,
   sanitizarCaminhoRelativoSeguro,
 } from "./schema.js";
 import { gerarFeedAtom, gerarHtmlPaginaLivro } from "./static-templates.js";
 import { dispararDownload } from "./utils.js";
 import { criarZipBlob } from "./zip.js";
+
+const MAX_BYTES_IMPORTACAO_JSON = 10 * 1024 * 1024; // 10 MiB
 
 /**
  * Monta todos os arquivos estáticos que compõem uma publicação do Cordel.
@@ -47,8 +53,17 @@ export function montarArquivosPublicacao(catalogo, capasMap = new Map()) {
   let totalCapasNovas = 0;
 
   for (const [caminho, registro] of capasMap.entries()) {
-    const caminhoSeguro = sanitizarCaminhoRelativoSeguro(caminho, ["capas/"]);
-    if (!caminhoSeguro || !caminhosUsados.has(caminhoSeguro) || !registro?.blob) continue;
+    const caminhoSeguro = sanitizarCaminhoRelativoSeguro(caminho, ["capas/"], {
+      extensoesPermitidas: EXTENSOES_IMAGEM_SEGURAS,
+      permitirSubdiretorios: false,
+    });
+    if (
+      !caminhoSeguro ||
+      !caminhosUsados.has(caminhoSeguro) ||
+      !ehBlobImagemSeguro(registro?.blob)
+    ) {
+      continue;
+    }
     const caminhoLimpo = caminhoSeguro.replace(/^\.\//, "");
     entradas.push({
       path: caminhoLimpo,
@@ -244,14 +259,20 @@ export async function salvarNaPastaLocal(
 
 export async function importarCatalogoDeArquivo(arquivo) {
   if (!arquivo) throw new Error(t("exportar.erroSemArquivo"));
+  if (typeof arquivo.size === "number" && arquivo.size > MAX_BYTES_IMPORTACAO_JSON) {
+    throw new Error(t("exportar.erroTamanhoArquivo"));
+  }
   const texto = await arquivo.text();
+  if (new TextEncoder().encode(texto).byteLength > MAX_BYTES_IMPORTACAO_JSON) {
+    throw new Error(t("exportar.erroTamanhoArquivo"));
+  }
   let json;
   try {
     json = JSON.parse(texto);
   } catch {
     throw new Error(t("exportar.erroJsonInvalido"));
   }
-  if (!json || typeof json !== "object") {
+  if (!json || typeof json !== "object" || Array.isArray(json)) {
     throw new Error(t("exportar.erroEstruturaJson"));
   }
   return normalizarCatalogo(json);

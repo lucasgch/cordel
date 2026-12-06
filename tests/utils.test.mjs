@@ -5,6 +5,7 @@ import { carregarCatalogo } from "../js/lib/catalog-loader.js";
 import {
   copiarTexto,
   escaparHtml,
+  escaparXml,
   formatarMoeda,
   formatarResumoOferta,
   normalizarTexto,
@@ -30,19 +31,31 @@ afterEach(() => {
   }
 });
 
-describe("utils.js — formatação, escape HTML e fallback de copiarTexto", () => {
-  it("escapa entidades HTML críticas e normaliza texto sem diacríticos", () => {
+describe("utils.js — formatação, escape HTML/XML e fallback de copiarTexto", () => {
+  it("escapa entidades HTML/XML críticas, remove controles XML 1.0 e bloqueia esquemas perigosos em resolverCaminho", () => {
     assert.equal(
       escaparHtml(`<a href="x" title='y'>a & b</a>`),
       "&lt;a href=&quot;x&quot; title=&#39;y&#39;&gt;a &amp; b&lt;/a&gt;"
     );
+    assert.equal(
+      escaparXml("Texto\u0000\u0007\u000B\u000C\u001F\uFFFE & <ok>\n\t"),
+      "Texto &amp; &lt;ok&gt;\n\t"
+    );
     assert.equal(normalizarTexto("  Crônicas de Ação  "), "cronicas de acao");
     assert.equal(resolverCaminho("./capas/a.jpg", "../"), "../capas/a.jpg");
+    assert.equal(resolverCaminho("https://sebo.example.org/capa.jpg", "./"), "https://sebo.example.org/capa.jpg");
+    assert.equal(resolverCaminho("blob:https://sebo.example.org/1234", "./"), "blob:https://sebo.example.org/1234");
+    assert.equal(resolverCaminho("javascript:alert(1)", "./"), "");
+    assert.equal(resolverCaminho("data:text/html,<svg>", "./"), "");
+    assert.equal(resolverCaminho("vbscript:msgbox(1)", "./"), "");
+    assert.equal(resolverCaminho("//evil.example/a.js", "./"), "");
     assert.equal(resolverUrlAbsoluta("./livros/x.html", "https://sebo.org/cordel/"), "https://sebo.org/cordel/livros/x.html");
   });
 
-  it("formata moeda e resumo de oferta em pt-BR e en", () => {
+  it("formata moeda e resumo de oferta em pt-BR e en sem lançar RangeError com moeda inválida", () => {
     assert.match(formatarMoeda(35, "BRL", "pt-BR"), /35,00/);
+    assert.match(formatarMoeda(35, "INVALID", "pt-BR"), /35,00/);
+    assert.match(formatarMoeda(35, "123", "en"), /35\.00/);
     assert.equal(formatarMoeda(null, "BRL", "pt-BR"), "");
     assert.equal(
       formatarResumoOferta({ offerTypes: ["doacao"], price: null, currency: "BRL" }, "pt-BR"),

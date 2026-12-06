@@ -19,6 +19,7 @@ import {
   t,
 } from "../lib/i18n.js";
 import {
+  ehAmbienteLocal,
   formatarLocalizacao,
   sanitizarCaminhoRelativoSeguro,
   sanitizarUrlExterna,
@@ -285,10 +286,11 @@ function abrirModalInteresseRemoto(item) {
 }
 
 function criarCardFederado(item) {
+  const permitirLocal = ehAmbienteLocal();
   const urlRemota =
     item.sourceOrigin === "propria"
       ? sanitizarCaminhoRelativoSeguro(item.remoteUrl, ["livros/"])
-      : sanitizarUrlExterna(item.remoteUrl, { permitirHttpLocal: true });
+      : sanitizarUrlExterna(item.remoteUrl, { permitirHttpLocal: permitirLocal });
   const abrirEmNovaAba = Boolean(urlRemota) && item.sourceOrigin !== "propria";
 
   return criarCardLivro(item, {
@@ -303,7 +305,7 @@ function criarCardFederado(item) {
         "",
     },
     resolverImagem: () =>
-      sanitizarUrlExterna(item.resolvedImage, { permitirHttpLocal: true }) ||
+      sanitizarUrlExterna(item.resolvedImage, { permitirHttpLocal: permitirLocal }) ||
       "./assets/hero.jpg",
     rotuloLink: t("card.verFicha"),
     acaoPrincipal: {

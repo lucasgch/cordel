@@ -136,4 +136,32 @@ describe("static-templates.js — gerarFeedAtom (XML válido e escape seguro)", 
     assert.ok(!xml.includes("javascript:"));
     assert.ok(xml.includes("<id>https://example.org/</id>"));
   });
+
+  it("remove caracteres de controle inválidos no XML 1.0, normaliza createdAt e inclui CSP/Referrer sem style inline", () => {
+    const catalogo = normalizarCatalogo({
+      store: { name: "Loja\u0000\u000BTeste", url: "https://sebo.example.org" },
+      items: [
+        {
+          id: "1",
+          title: "Livro\u0007\u001F <!-- comentario -->",
+          description: "Texto\u000C\uFFFE válido",
+          createdAt: "zzzz-data-invalida",
+          offerTypes: ["venda"],
+          price: 20,
+          currency: "INVALID",
+        },
+      ],
+    });
+    const xml = gerarFeedAtom(catalogo);
+    assert.equal(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/.test(xml), false);
+    assert.ok(!xml.includes("<updated>zzzz-data-invalida</updated>"));
+
+    const html = gerarHtmlPaginaLivro(catalogo.items[0], catalogo.store);
+    assert.ok(html.includes('http-equiv="Content-Security-Policy"'));
+    assert.ok(html.includes('name="referrer"'));
+    assert.ok(!html.includes('style="'));
+    const matchLd = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+    assert.ok(matchLd);
+    assert.ok(!matchLd[1].includes("<!--") && !matchLd[1].includes("-->"));
+  });
 });

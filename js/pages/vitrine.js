@@ -9,6 +9,11 @@ import {
 import { inicializarIdioma, obterIdiomaAtual, obterRotuloCategoria, t } from "../lib/i18n.js";
 import { carregarRascunho, limparCapasLocais, limparRascunho, listarCapasLocais } from "../lib/idb.js";
 import {
+  EXTENSOES_IMAGEM_SEGURAS,
+  ehBlobImagemSeguro,
+  sanitizarCaminhoRelativoSeguro,
+} from "../lib/sanitize.js";
+import {
   catalogosIguais,
   formatarLocalizacao,
   normalizarCatalogo,
@@ -444,8 +449,12 @@ async function sincronizarEstadoRascunho() {
 
     if (estado.rascunhoLocal) {
       for (const reg of capasLocais || []) {
-        if (reg?.path && reg?.blob) {
-          estado.capasPreviewUrls.set(reg.path, URL.createObjectURL(reg.blob));
+        const caminhoSeguro = sanitizarCaminhoRelativoSeguro(reg?.path, ["capas/"], {
+          extensoesPermitidas: EXTENSOES_IMAGEM_SEGURAS,
+          permitirSubdiretorios: false,
+        });
+        if (caminhoSeguro && ehBlobImagemSeguro(reg?.blob)) {
+          estado.capasPreviewUrls.set(caminhoSeguro, URL.createObjectURL(reg.blob));
         }
       }
     }

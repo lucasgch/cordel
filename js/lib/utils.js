@@ -1,11 +1,14 @@
 import { obterIdiomaAtual, t } from "./i18n.js";
+import { ehAmbienteLocal, sanitizarUrlExterna } from "./sanitize.js";
 export {
+  ehAmbienteLocal,
   sanitizarCaminhoRelativoSeguro,
   sanitizarEmail,
   sanitizarUrlExterna,
 } from "./sanitize.js";
 
 const formatadoresMoeda = new Map();
+const MAX_FORMATADORES_MOEDA = 64;
 
 const SIMBOLOS_MOEDA = Object.freeze({
   BRL: "R$",
@@ -16,7 +19,7 @@ const SIMBOLOS_MOEDA = Object.freeze({
 
 export function obterSimboloMoeda(moeda = "BRL") {
   const codigo = String(moeda || "BRL").trim().toUpperCase();
-  return SIMBOLOS_MOEDA[codigo] || codigo;
+  return Object.hasOwn(SIMBOLOS_MOEDA, codigo) ? SIMBOLOS_MOEDA[codigo] : codigo;
 }
 
 export function formatarMoeda(valor, moeda = "BRL", idioma = obterIdiomaAtual()) {
@@ -24,15 +27,26 @@ export function formatarMoeda(valor, moeda = "BRL", idioma = obterIdiomaAtual())
     return "";
   }
   const locale = idioma === "en" ? "en-US" : "pt-BR";
-  const chave = `${locale}:${moeda}`;
+  const codigoBruto = String(moeda || "BRL").trim().toUpperCase();
+  const codigo = /^[A-Z]{3}$/.test(codigoBruto) ? codigoBruto : "BRL";
+  const chave = `${locale}:${codigo}`;
   if (!formatadoresMoeda.has(chave)) {
-    formatadoresMoeda.set(
-      chave,
-      new Intl.NumberFormat(locale, {
+    let formatador;
+    try {
+      formatador = new Intl.NumberFormat(locale, {
         style: "currency",
-        currency: moeda,
-      })
-    );
+        currency: codigo,
+      });
+    } catch {
+      formatador = new Intl.NumberFormat(locale, {
+        style: "currency",
+        currency: "BRL",
+      });
+    }
+    if (formatadoresMoeda.size >= MAX_FORMATADORES_MOEDA) {
+      formatadoresMoeda.clear();
+    }
+    formatadoresMoeda.set(chave, formatador);
   }
   return formatadoresMoeda.get(chave).format(Number(valor));
 }
@@ -91,14 +105,26 @@ export function debounce(fn, atrasoMs = 200) {
 /**
  * Resolve um caminho de ativo relativo à raiz do projeto (ex: "./capas/produto-01.jpg")
  * considerando o prefixo da página atual ("./" na raiz, "../" dentro de "/livros/").
+ * Rejeita esquemas perigosos (javascript:, data:, vbscript:) e URLs protocol-relative (//).
  */
 export function resolverCaminho(caminho, basePrefix = "./") {
   if (!caminho) return "";
-  if (/^(https?:|data:|blob:|\/)/i.test(caminho)) {
-    return caminho;
+  const limpo = String(caminho).trim();
+  if (!limpo || /[\u0000-\u001f\u007f]/.test(limpo)) return "";
+  if (/^blob:/i.test(limpo)) {
+    return limpo;
   }
-  const limpo = caminho.replace(/^\.\//, "");
-  return `${basePrefix}${limpo}`;
+  if (/^https?:/i.test(limpo)) {
+    return sanitizarUrlExterna(limpo, { permitirHttpLocal: ehAmbienteLocal() });
+  }
+  if (limpo.startsWith("//") || /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(limpo)) {
+    return "";
+  }
+  if (limpo.startsWith("/")) {
+    return limpo;
+  }
+  const semPrefixo = limpo.replace(/^\.\//, "");
+  return `${basePrefix}${semPrefixo}`;
 }
 
 export function resolverUrlAbsoluta(caminho, baseUrl = "") {
@@ -116,6 +142,17 @@ export function escaparHtml(texto = "") {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
+}
+
+/**
+ * Remove caracteres ilegais no XML 1.0 (controles C0 exceto TAB/LF/CR, U+FFFE, U+FFFF e surrogates isolados)
+ * antes de aplicar o escape de entidades XML.
+ */
+export function escaparXml(texto = "") {
+  const limpo = String(texto)
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "")
+    .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "");
+  return escaparHtml(limpo);
 }
 
 export async function copiarTexto(texto) {
