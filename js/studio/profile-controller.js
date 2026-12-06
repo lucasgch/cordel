@@ -15,13 +15,13 @@ export function inicializarControladorPerfil({ aoSalvarPerfil } = {}) {
 
     const valor = input.value.trim();
     if (!valor) {
-      preview.textContent = 'Formato: @usuario@instancia.tld (ativa verificação rel="me").';
+      preview.textContent = t("studio.perfilHandleAjuda");
       return;
     }
     const analisado = analisarHandleFediverso(valor);
     preview.textContent = analisado
-      ? `Perfil válido: ${analisado.url}`
-      : "Formato inválido — use @usuario@instancia.tld (ex.: @lucas@mastodon.social).";
+      ? t("studio.perfilHandleValido", { url: analisado.url })
+      : t("studio.perfilHandleInvalido");
   }
 
   function renderizarListaFollowing() {
@@ -87,7 +87,7 @@ export function inicializarControladorPerfil({ aoSalvarPerfil } = {}) {
     const handleBruto = document.getElementById("perfil-fediverso").value.trim();
     const analisado = handleBruto ? analisarHandleFediverso(handleBruto) : null;
     if (handleBruto && !analisado) {
-      mostrarToast("Verifique o formato do handle do Fediverso (@usuario@instancia.tld).", "aviso");
+      mostrarToast(t("studio.toastHandleInvalido"), "aviso");
       document.getElementById("perfil-fediverso")?.focus();
       return;
     }
@@ -98,7 +98,7 @@ export function inicializarControladorPerfil({ aoSalvarPerfil } = {}) {
       ? sanitizarUrlExterna(urlBruta, { permitirHttpLocal: true }).replace(/\/+$/, "")
       : "";
     if (urlBruta && !urlSegura) {
-      mostrarToast("Informe uma URL pública válida começando com https:// (sem credenciais embutidas).", "aviso");
+      mostrarToast(t("studio.toastUrlInvalida"), "aviso");
       inputUrl?.focus();
       return;
     }
@@ -107,7 +107,7 @@ export function inicializarControladorPerfil({ aoSalvarPerfil } = {}) {
     const emailBruto = inputEmail.value.trim();
     const emailSeguro = emailBruto ? sanitizarEmail(emailBruto) : "";
     if (emailBruto && !emailSeguro) {
-      mostrarToast("Informe um endereço de e-mail válido.", "aviso");
+      mostrarToast(t("studio.toastEmailInvalido"), "aviso");
       inputEmail?.focus();
       return;
     }
@@ -149,23 +149,27 @@ export function inicializarControladorPerfil({ aoSalvarPerfil } = {}) {
     const valorBruto = input?.value.trim() || "";
     const valor = sanitizarUrlExterna(valorBruto, { permitirHttpLocal: true });
     if (!valor) {
-      mostrarToast("Informe uma URL completa e segura começando com https:// (ex.: .../data/catalog.json).", "aviso");
+      mostrarToast(t("studio.toastFollowingUrlInvalida"), "aviso");
       input?.focus();
       return;
     }
     if (estado.catalogo.following.includes(valor)) {
-      mostrarToast("Esta estante já está na sua lista.", "info");
+      mostrarToast(t("studio.toastFollowingDuplicada"), "info");
       return;
     }
     estado.catalogo.following.push(valor);
     input.value = "";
     await persistirEstado({ dirty: true });
     renderizarListaFollowing();
-    mostrarToast("Estante adicionada à sua rede!", "sucesso");
+    mostrarToast(t("studio.toastFollowingAdicionada"), "sucesso");
   });
 
   return {
     preencherFormulario: preencherFormularioPerfil,
     renderizarFollowing: renderizarListaFollowing,
+    atualizarIdioma() {
+      atualizarPreviewHandle();
+      renderizarListaFollowing();
+    },
   };
 }

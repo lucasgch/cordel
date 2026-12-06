@@ -176,9 +176,9 @@ async function lerErroApi(resposta) {
  */
 export async function verificarCredenciaisInstancia(dominioEntrada, token) {
   const dominio = normalizarDominioInstancia(dominioEntrada);
-  if (!dominio) throw new Error("Informe o domínio da instância (ex.: mastodon.social).");
+  if (!dominio) throw new Error(t("modalShare.erroInstancia"));
   const tokenLimpo = String(token || "").trim();
-  if (!tokenLimpo) throw new Error("Informe o token pessoal de acesso da sua instância.");
+  if (!tokenLimpo) throw new Error(t("fedi.erroTokenAusente"));
 
   let resposta;
   try {
@@ -186,13 +186,11 @@ export async function verificarCredenciaisInstancia(dominioEntrada, token) {
       headers: { Authorization: `Bearer ${tokenLimpo}` },
     });
   } catch {
-    throw new Error(
-      `Não foi possível conectar a https://${dominio} a partir do navegador (verifique domínio ou política CORS da instância).`
-    );
+    throw new Error(t("fedi.erroConexaoInstancia", { dominio }));
   }
 
   if (!resposta.ok) {
-    throw new Error(`Token rejeitado por ${dominio} (${await lerErroApi(resposta)}).`);
+    throw new Error(t("fedi.erroTokenRejeitado", { dominio, erro: await lerErroApi(resposta) }));
   }
 
   const conta = await resposta.json();
@@ -217,10 +215,10 @@ export async function publicarArteNaInstancia({
   visibilidade = "public",
 }) {
   const dominio = normalizarDominioInstancia(dominioEntrada);
-  if (!dominio) throw new Error("Informe o domínio da sua instância.");
+  if (!dominio) throw new Error(t("fedi.erroDominioAusente"));
   const tokenLimpo = String(token || "").trim();
-  if (!tokenLimpo) throw new Error("Informe o token pessoal de acesso.");
-  if (!imagemBlob) throw new Error("Nenhuma imagem pronta para enviar.");
+  if (!tokenLimpo) throw new Error(t("fedi.erroTokenAusente"));
+  if (!imagemBlob) throw new Error(t("fedi.erroImagemAusente"));
 
   const headersAuth = { Authorization: `Bearer ${tokenLimpo}` };
 
@@ -246,19 +244,17 @@ export async function publicarArteNaInstancia({
       });
     }
   } catch {
-    throw new Error(
-      `A instância ${dominio} bloqueou a requisição direta (CORS) ou está inacessível. Baixe o PNG e use o botão "Abrir no Fediverso".`
-    );
+    throw new Error(t("fedi.erroCorsMidia", { dominio }));
   }
 
   if (!respMidia.ok) {
-    throw new Error(`Falha ao enviar imagem para ${dominio} (${await lerErroApi(respMidia)}).`);
+    throw new Error(t("fedi.erroEnviarMidia", { dominio, erro: await lerErroApi(respMidia) }));
   }
 
   const midia = await respMidia.json();
   const mediaId = midia?.id;
   if (!mediaId) {
-    throw new Error("A instância não retornou o ID da imagem enviada.");
+    throw new Error(t("fedi.erroIdMidia"));
   }
 
   // Se v2/media retornou 202 (processando assíncrono), aguarda brevemente antes de publicar
@@ -280,14 +276,14 @@ export async function publicarArteNaInstancia({
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      status: statusTexto.trim() || "Confira minha estante no Cordel!",
+      status: statusTexto.trim() || t("fedi.statusPadrao"),
       media_ids: [mediaId],
       visibility: ["public", "unlisted", "private"].includes(visibilidade) ? visibilidade : "public",
     }),
   });
 
   if (!respStatus.ok) {
-    throw new Error(`Falha ao publicar post em ${dominio} (${await lerErroApi(respStatus)}).`);
+    throw new Error(t("fedi.erroPublicarPost", { dominio, erro: await lerErroApi(respStatus) }));
   }
 
   const post = await respStatus.json();

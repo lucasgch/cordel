@@ -59,7 +59,7 @@ function garantirModalDom() {
   const btnFechar = document.createElement("button");
   btnFechar.type = "button";
   btnFechar.className = "modal-fechar";
-  btnFechar.setAttribute("aria-label", "Fechar");
+  btnFechar.setAttribute("aria-label", t("comum.fechar"));
   btnFechar.textContent = "×";
   btnFechar.addEventListener("click", () => dialog.close());
 
@@ -250,6 +250,7 @@ function garantirModalDom() {
     } else {
       titulo.textContent = t("artePublica.titulo");
     }
+    btnFechar.setAttribute("aria-label", t("comum.fechar"));
     intro.textContent = t("artePublica.desc");
     labelFormato.textContent = t("arte.formatoLabel");
     labelTema.textContent = t("arte.temaLabel");

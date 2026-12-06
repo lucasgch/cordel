@@ -378,7 +378,7 @@ export function canvasParaBlobPng(canvas) {
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => {
       if (blob) resolve(blob);
-      else reject(new Error("Não foi possível exportar a imagem PNG."));
+      else reject(new Error(t("arte.erroExportarPng")));
     }, "image/png");
   });
 }

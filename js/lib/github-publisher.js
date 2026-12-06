@@ -1,3 +1,4 @@
+import { t } from "./i18n.js";
 import { montarArquivosPublicacao } from "./static-exporter.js";
 
 const CHAVE_GH_CONFIG = "cordel:github-config";
@@ -170,22 +171,22 @@ async function requisitarGitHub(caminho, { method = "GET", token, body = null } 
     }
 
     if (resposta.status === 401) {
-      throw new Error("Token do GitHub inválido ou expirado (HTTP 401). Verifique seu Personal Access Token.");
+      throw new Error(t("gh.erro401"));
     }
     if (resposta.status === 403) {
-      throw new Error(
-        `Sem permissão de escrita no repositório (HTTP 403). Confirme que o token tem permissão "Contents: Read and write".${detalhe ? ` (${detalhe})` : ""}`
-      );
+      throw new Error(t("gh.erro403", { detalhe: detalhe ? ` (${detalhe})` : "" }));
     }
     if (resposta.status === 404) {
-      throw new Error(
-        `Repositório ou branch não encontrado (HTTP 404). Verifique "usuario/repositorio" e o nome da branch.${detalhe ? ` (${detalhe})` : ""}`
-      );
+      throw new Error(t("gh.erro404", { detalhe: detalhe ? ` (${detalhe})` : "" }));
     }
     if (resposta.status === 409 || resposta.status === 422) {
-      throw new Error(`Conflito ao atualizar a branch no GitHub (HTTP ${resposta.status}). Tente novamente.${detalhe ? ` (${detalhe})` : ""}`);
+      throw new Error(
+        t("gh.erroConflito", { status: resposta.status, detalhe: detalhe ? ` (${detalhe})` : "" })
+      );
     }
-    throw new Error(`Erro na API do GitHub (HTTP ${resposta.status})${detalhe ? `: ${detalhe}` : "."}`);
+    throw new Error(
+      t("gh.erroApi", { status: resposta.status, detalhe: detalhe ? `: ${detalhe}` : "." })
+    );
   }
 
   return resposta.json();
@@ -194,11 +195,11 @@ async function requisitarGitHub(caminho, { method = "GET", token, body = null } 
 export async function testarConexaoGitHub({ repo, branch = "main", token }) {
   const analisado = analisarRepositorioGitHub(repo);
   if (!analisado) {
-    throw new Error("Informe o repositório no formato usuario/repositorio (ex.: lucasgch/cordel).");
+    throw new Error(t("gh.erroRepoFormato"));
   }
   const tokenLimpo = String(token || "").trim();
   if (!tokenLimpo) {
-    throw new Error("Informe o Personal Access Token (PAT) do GitHub.");
+    throw new Error(t("gh.erroTokenAusente"));
   }
   const branchLimpa = String(branch || "main").trim() || "main";
 
@@ -207,7 +208,7 @@ export async function testarConexaoGitHub({ repo, branch = "main", token }) {
   });
 
   if (infoRepo.permissions && infoRepo.permissions.push === false) {
-    throw new Error(`O token tem acesso de leitura, mas não permissão de push em ${analisado.fullName}.`);
+    throw new Error(t("gh.erroSemPush", { repo: analisado.fullName }));
   }
 
   const infoBranch = await requisitarGitHub(
@@ -234,11 +235,11 @@ export async function publicarNoGitHub(
 ) {
   const analisado = analisarRepositorioGitHub(repo);
   if (!analisado) {
-    throw new Error("Repositório GitHub inválido. Use o formato usuario/repositorio.");
+    throw new Error(t("gh.erroRepoInvalido"));
   }
   const tokenLimpo = String(token || "").trim();
   if (!tokenLimpo) {
-    throw new Error("Informe o Personal Access Token (PAT) do GitHub para publicar.");
+    throw new Error(t("gh.erroTokenPublicar"));
   }
   const branchLimpa = String(branch || "main").trim() || "main";
   const basePath = `/repos/${analisado.owner}/${analisado.repo}`;
@@ -251,7 +252,7 @@ export async function publicarNoGitHub(
   });
   const baseCommitSha = refData?.object?.sha;
   if (!baseCommitSha) {
-    throw new Error(`Não foi possível obter o commit atual da branch "${branchLimpa}".`);
+    throw new Error(t("gh.erroCommitAtual", { branch: branchLimpa }));
   }
 
   // 2. Commit base e árvore base
@@ -260,7 +261,7 @@ export async function publicarNoGitHub(
   });
   const baseTreeSha = commitBase?.tree?.sha;
   if (!baseTreeSha) {
-    throw new Error("Não foi possível obter a árvore Git do commit base.");
+    throw new Error(t("gh.erroArvoreBase"));
   }
 
   // 3. Inspeciona livros/*.html existentes para remover páginas de livros excluídos
@@ -332,7 +333,7 @@ export async function publicarNoGitHub(
   // 6. Cria commit único apontando para a nova árvore
   const mensagemFinal =
     String(commitMessage || "").trim() ||
-    `Atualiza estante via Cordel Estúdio (${resumo.paginasLivros} livros)`;
+    t("gh.commitPadrao", { total: resumo.paginasLivros });
 
   const novoCommit = await requisitarGitHub(`${basePath}/git/commits`, {
     method: "POST",

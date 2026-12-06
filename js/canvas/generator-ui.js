@@ -326,9 +326,9 @@ export function inicializarGeradorArtes({ obterCatalogo, obterSrcCapa }) {
           ? `cordel-${itensSlide[0].slug}-${formato.id}.png`
           : `cordel-lista-${formato.id}-slide-${String(estadoArte.slideIndex + 1).padStart(2, "0")}.png`;
       dispararDownload(blob, nome);
-      mostrarToast(`Imagem ${nome} baixada!`, "sucesso");
+      mostrarToast(t("arte.toastPngBaixada", { arquivo: nome }), "sucesso");
     } catch (erro) {
-      mostrarToast(erro.message || "Erro ao baixar PNG.", "erro");
+      mostrarToast(erro.message || t("arte.toastErroPng"), "erro");
     }
   }
 
@@ -338,10 +338,9 @@ export function inicializarGeradorArtes({ obterCatalogo, obterSrcCapa }) {
     if (slides.length <= 1 || !catalogo) return;
 
     const formato = FORMATOS_ARTE[estadoArte.formatoId];
-    const textoOriginal = elBtnBaixarZip?.textContent;
     if (elBtnBaixarZip) {
       elBtnBaixarZip.disabled = true;
-      elBtnBaixarZip.textContent = "Gerando slides…";
+      elBtnBaixarZip.textContent = t("arte.gerandoSlides");
     }
 
     try {
@@ -396,13 +395,13 @@ export function inicializarGeradorArtes({ obterCatalogo, obterSrcCapa }) {
       const blobZip = await criarZipBlob(entradasZip);
       const nomeZip = `cordel-${formato.id}-${slides.length}-slides.zip`;
       dispararDownload(blobZip, nomeZip);
-      mostrarToast(`Pacote ${nomeZip} baixado (inclui PNGs + alt-texts.txt + legenda)!`, "sucesso", 4500);
+      mostrarToast(t("arte.toastZipBaixado", { arquivo: nomeZip }), "sucesso", 4500);
     } catch (erro) {
-      mostrarToast(erro.message || "Erro ao gerar pacote .zip dos slides.", "erro");
+      mostrarToast(erro.message || t("arte.toastErroZip"), "erro");
     } finally {
       if (elBtnBaixarZip) {
         elBtnBaixarZip.disabled = false;
-        elBtnBaixarZip.textContent = textoOriginal || "Baixar todos os slides (.zip)";
+        elBtnBaixarZip.textContent = t("arte.baixarZip", { n: obterSlidesAtuais().length });
       }
     }
   }
@@ -520,19 +519,19 @@ export function inicializarGeradorArtes({ obterCatalogo, obterSrcCapa }) {
   document.getElementById("btn-copiar-alt-text")?.addEventListener("click", async () => {
     if (!elAltText?.value) return;
     await copiarTexto(elAltText.value);
-    mostrarToast("Alt Text acessível copiado!", "sucesso");
+    mostrarToast(t("artePublica.toastAltCopiado"), "sucesso");
   });
 
   document.getElementById("btn-copiar-legenda-arte")?.addEventListener("click", async () => {
     if (!elLegenda?.value) return;
     await copiarTexto(elLegenda.value);
-    mostrarToast("Legenda copiada para a área de transferência!", "sucesso");
+    mostrarToast(t("arte.toastLegendaCopiada"), "sucesso");
   });
 
   document.getElementById("btn-arte-abrir-fediverso")?.addEventListener("click", () => {
     const dominio = salvarInstanciaUsuario(elInstancia?.value || "");
     if (!dominio) {
-      mostrarToast("Informe o domínio da sua instância (ex.: mastodon.social).", "aviso");
+      mostrarToast(t("modalShare.erroInstancia"), "aviso");
       elInstancia?.focus();
       return;
     }
@@ -567,7 +566,7 @@ export function inicializarGeradorArtes({ obterCatalogo, obterSrcCapa }) {
       a.href = urlPostSegura;
       a.target = "_blank";
       a.rel = "noopener noreferrer";
-      a.textContent = "Abrir post";
+      a.textContent = t("arte.apiAbrirPost");
       elApiStatus.append(a);
     }
   };
@@ -576,7 +575,7 @@ export function inicializarGeradorArtes({ obterCatalogo, obterSrcCapa }) {
     const dominio = elInstancia?.value || "";
     const token = elApiToken?.value || "";
     btnApiTestar.disabled = true;
-    atualizarStatusApi("Verificando credenciais na instância…");
+    atualizarStatusApi(t("arte.apiVerificando"));
     try {
       const conta = await verificarCredenciaisInstancia(dominio, token);
       salvarCredenciaisApiFedi({
@@ -584,11 +583,11 @@ export function inicializarGeradorArtes({ obterCatalogo, obterSrcCapa }) {
         token,
         persistente: Boolean(elApiLembrar?.checked),
       });
-      atualizarStatusApi(`Conectado como ${conta.displayName} (${conta.handle}).`);
-      mostrarToast(`Conexão confirmada: ${conta.handle}`, "sucesso");
+      atualizarStatusApi(t("arte.apiConectado", { nome: conta.displayName, handle: conta.handle }));
+      mostrarToast(t("arte.apiToastConectado", { handle: conta.handle }), "sucesso");
     } catch (erro) {
-      atualizarStatusApi(erro.message || "Falha ao verificar credenciais.");
-      mostrarToast(erro.message || "Falha na verificação.", "erro", 5000);
+      atualizarStatusApi(erro.message || t("arte.apiErroVerificar"));
+      mostrarToast(erro.message || t("arte.apiToastErroVerificar"), "erro", 5000);
     } finally {
       btnApiTestar.disabled = false;
     }
@@ -597,7 +596,7 @@ export function inicializarGeradorArtes({ obterCatalogo, obterSrcCapa }) {
   btnApiPublicar?.addEventListener("click", async () => {
     const slides = obterSlidesAtuais();
     if (!slides.length || !elCanvas) {
-      mostrarToast("Selecione pelo menos um livro antes de publicar.", "aviso");
+      mostrarToast(t("arte.apiErroSemLivro"), "aviso");
       return;
     }
     const dominio = elInstancia?.value || "";
@@ -605,7 +604,7 @@ export function inicializarGeradorArtes({ obterCatalogo, obterSrcCapa }) {
     const visibilidade = elApiVisibilidade?.value || "public";
 
     btnApiPublicar.disabled = true;
-    atualizarStatusApi("Enviando imagem + Alt Text e publicando no Fediverso…");
+    atualizarStatusApi(t("arte.apiPublicando"));
     try {
       const blobPng = await canvasParaBlobPng(elCanvas);
       const formato = FORMATOS_ARTE[estadoArte.formatoId];
@@ -623,11 +622,11 @@ export function inicializarGeradorArtes({ obterCatalogo, obterSrcCapa }) {
         token,
         persistente: Boolean(elApiLembrar?.checked),
       });
-      atualizarStatusApi("Publicado com sucesso no Fediverso!", resultado.url);
-      mostrarToast("Arte publicada com Alt Text no Fediverso!", "sucesso", 5000);
+      atualizarStatusApi(t("arte.apiPublicado"), resultado.url);
+      mostrarToast(t("arte.apiToastPublicado"), "sucesso", 5000);
     } catch (erro) {
-      atualizarStatusApi(erro.message || "Erro ao publicar via API.");
-      mostrarToast(erro.message || "Erro ao publicar.", "erro", 5500);
+      atualizarStatusApi(erro.message || t("arte.apiErroPublicar"));
+      mostrarToast(erro.message || t("arte.apiToastErroPublicar"), "erro", 5500);
     } finally {
       btnApiPublicar.disabled = false;
     }
@@ -637,8 +636,8 @@ export function inicializarGeradorArtes({ obterCatalogo, obterSrcCapa }) {
     limparCredenciaisApiFedi();
     if (elApiToken) elApiToken.value = "";
     if (elApiLembrar) elApiLembrar.checked = false;
-    atualizarStatusApi("Token removido deste navegador.");
-    mostrarToast("Token local apagado.", "info");
+    atualizarStatusApi(t("arte.apiTokenRemovido"));
+    mostrarToast(t("arte.apiToastTokenApagado"), "info");
   });
 
   if (elInputTituloLista) {

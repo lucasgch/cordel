@@ -7,6 +7,18 @@ export {
 
 const formatadoresMoeda = new Map();
 
+const SIMBOLOS_MOEDA = Object.freeze({
+  BRL: "R$",
+  USD: "$",
+  EUR: "€",
+  GBP: "£",
+});
+
+export function obterSimboloMoeda(moeda = "BRL") {
+  const codigo = String(moeda || "BRL").trim().toUpperCase();
+  return SIMBOLOS_MOEDA[codigo] || codigo;
+}
+
 export function formatarMoeda(valor, moeda = "BRL", idioma = obterIdiomaAtual()) {
   if (valor === null || valor === undefined || !Number.isFinite(Number(valor))) {
     return "";

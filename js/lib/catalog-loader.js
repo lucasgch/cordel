@@ -1,3 +1,4 @@
+import { t } from "./i18n.js";
 import { normalizarCatalogo } from "./schema.js";
 import { resolverCaminho } from "./utils.js";
 
@@ -17,7 +18,7 @@ export async function carregarCatalogo(basePrefix = "./", { forcarRecarga = fals
   const urlFetch = forcarRecarga ? `${url}?t=${Date.now()}` : url;
   const resposta = await fetch(urlFetch, { cache: "no-store" });
   if (!resposta.ok) {
-    throw new Error(`Não foi possível carregar o catálogo (${resposta.status}).`);
+    throw new Error(t("catalogo.erroCarregarHttp", { status: resposta.status }));
   }
   const bruto = await resposta.json();
   const normalizado = normalizarCatalogo(bruto);

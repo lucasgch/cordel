@@ -81,10 +81,9 @@ function configurarAbas() {
 function configurarBotaoRestaurar() {
   document.getElementById("btn-restaurar-publicado")?.addEventListener("click", async () => {
     const confirmou = await pedirConfirmacao({
-      titulo: "Recarregar catálogo publicado",
-      texto:
-        "Isso descartará as alterações locais não exportadas e as capas temporárias salvas neste navegador, recarregando diretamente o data/catalog.json publicado.",
-      rotuloConfirmar: "Descartar e recarregar",
+      titulo: t("studio.restaurarTitulo"),
+      texto: t("studio.restaurarTexto"),
+      rotuloConfirmar: t("studio.restaurarConfirmar"),
     });
     if (!confirmou) return;
 
@@ -92,12 +91,13 @@ function configurarBotaoRestaurar() {
       await restaurarCatalogoPublicado();
       aplicarIdentidadeLoja(estado.catalogo.store);
       profileController?.preencherFormulario();
+      booksController?.atualizarRotuloPreco(estado.catalogo.store.currency);
       booksController?.renderizarLista();
       ativarAba("livros");
-      mostrarToast("Rascunho restaurado a partir do catálogo publicado.", "info");
+      mostrarToast(t("studio.toastRestaurado"), "info");
     } catch (erro) {
       console.error(erro);
-      mostrarToast(`Não foi possível recarregar data/catalog.json: ${erro?.message || erro}`, "erro", 6000);
+      mostrarToast(t("studio.toastErroRestaurar", { erro: erro?.message || erro }), "erro", 6000);
     }
   });
 }
@@ -119,6 +119,7 @@ async function iniciar() {
 
   profileController = inicializarControladorPerfil({
     aoSalvarPerfil: () => {
+      booksController?.atualizarRotuloPreco(estado.catalogo?.store?.currency);
       publishController?.preencherSugestaoRepoGitHub();
       publishController?.abrirModalPublicarAgora();
     },
@@ -129,6 +130,7 @@ async function iniciar() {
     aoImportarCatalogo: () => {
       aplicarIdentidadeLoja(estado.catalogo.store);
       profileController?.preencherFormulario();
+      booksController?.atualizarRotuloPreco(estado.catalogo.store.currency);
       booksController?.renderizarLista();
     },
   });
@@ -152,10 +154,9 @@ async function iniciar() {
     atualizarTitulo();
     if (!estado.catalogo) return;
     atualizarResumoTopo();
-    publishController?.atualizarUiPastaLocal();
-    publishController?.atualizarBarraSincronizacao();
-    booksController?.renderizarLista();
-    profileController?.renderizarFollowing();
+    publishController?.atualizarIdioma();
+    booksController?.atualizarIdioma();
+    profileController?.atualizarIdioma();
   });
 
   try {
@@ -170,7 +171,7 @@ async function iniciar() {
     publishController.atualizarBarraSincronizacao();
     publishController.atualizarMetricas();
     profileController.preencherFormulario();
-    booksController.renderizarLista();
+    booksController.atualizarIdioma();
 
     if (window.location.hash === "#exportar" || window.location.hash === "#github") {
       ativarAba("exportar");
@@ -186,7 +187,7 @@ async function iniciar() {
     geradorArtes.sincronizarCatalogo();
   } catch (erro) {
     console.error(erro);
-    mostrarToast("Não foi possível inicializar o Estúdio. Verifique se está rodando via servidor HTTP.", "erro", 6000);
+    mostrarToast(t("studio.toastErroIniciar"), "erro", 6000);
   }
 }
 
