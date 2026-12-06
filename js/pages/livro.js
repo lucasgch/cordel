@@ -18,6 +18,7 @@ import {
 } from "../lib/i18n.js";
 import {
   aplicarIdentidadeLoja,
+  inicializarMenuMobile,
   inicializarTema,
   mostrarToast,
 } from "../lib/ui.js";
@@ -207,6 +208,7 @@ async function iniciar() {
   const basePrefix = document.body.dataset.basePrefix || "./";
   inicializarIdioma("pt-BR");
   inicializarTema("claro");
+  inicializarMenuMobile();
 
   window.addEventListener("cordel:idioma-alterado", () => {
     if (catalogoAtual && itemAtual) {

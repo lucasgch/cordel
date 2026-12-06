@@ -73,9 +73,9 @@ function garantirModalDom() {
   intro.id = "modal-arte-pub-desc";
 
   // Controles de formato (somente leitura do livro)
-  const grupoFormato = document.createElement("div");
-  grupoFormato.className = "campo-grupo";
-  const labelFormato = document.createElement("span");
+  const grupoFormato = document.createElement("fieldset");
+  grupoFormato.className = "campo-grupo fieldset-grupo";
+  const labelFormato = document.createElement("legend");
   labelFormato.className = "rotulo-grupo-arte-pub";
   const opcoesFormato = document.createElement("div");
   opcoesFormato.className = "grupo-opcoes-publica";
@@ -89,9 +89,9 @@ function garantirModalDom() {
   grupoFormato.append(labelFormato, opcoesFormato);
 
   // Controles de tema visual
-  const grupoTema = document.createElement("div");
-  grupoTema.className = "campo-grupo";
-  const labelTema = document.createElement("span");
+  const grupoTema = document.createElement("fieldset");
+  grupoTema.className = "campo-grupo fieldset-grupo";
+  const labelTema = document.createElement("legend");
   labelTema.className = "rotulo-grupo-arte-pub";
   const opcoesTema = document.createElement("div");
   opcoesTema.className = "grupo-opcoes-publica";
@@ -112,6 +112,8 @@ function garantirModalDom() {
   canvas.id = "canvas-arte-publica";
   canvas.width = 1080;
   canvas.height = 1920;
+  canvas.setAttribute("role", "img");
+  canvas.setAttribute("aria-label", t("arte.previewAria"));
   palco.appendChild(canvas);
 
   // Ações
@@ -186,6 +188,7 @@ function garantirModalDom() {
       mostrarNota: true,
       cta,
     });
+    canvas.setAttribute("aria-label", estadoModal.altTextAtual || t("arte.previewAria"));
   }
 
   for (const r of radiosFormato) {

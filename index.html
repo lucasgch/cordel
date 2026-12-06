@@ -19,6 +19,8 @@
   <link rel="stylesheet" href="./css/vitrine.css">
 </head>
 <body>
+  <a href="#conteudo-principal" class="skip-link" data-i18n="nav.pularConteudo">Pular para o conteúdo principal</a>
+
   <header class="container site-header">
     <a href="./index.html" class="site-logo">
       <img src="./assets/favicon.svg" alt="" width="30" height="30">
@@ -28,13 +30,19 @@
       </span>
     </a>
 
-    <input type="checkbox" id="menu-toggle" class="menu-toggle">
-    <label for="menu-toggle" class="botao-menu">
-      <span class="sr-only" data-i18n="nav.menuAria">Abrir ou fechar menu</span>
+    <button
+      type="button"
+      id="btn-menu-mobile"
+      class="botao-menu"
+      aria-expanded="false"
+      aria-controls="nav-principal"
+      data-i18n-aria="nav.menuAbrirAria"
+      aria-label="Abrir menu de navegação"
+    >
       <span aria-hidden="true">&#9776;</span>
-    </label>
+    </button>
 
-    <nav class="site-nav" aria-label="Principal">
+    <nav id="nav-principal" class="site-nav" data-i18n-aria="nav.principalAria" aria-label="Principal">
       <ul>
         <li><a href="./index.html" aria-current="page" data-i18n="nav.vitrine">Vitrine</a></li>
         <li><a href="./comunidade.html" data-i18n="nav.comunidade">Comunidade</a></li>
@@ -46,7 +54,7 @@
     </nav>
   </header>
 
-  <main class="container">
+  <main id="conteudo-principal" class="container" tabindex="-1">
     <aside id="banner-rascunho" class="banner-rascunho" aria-live="polite" hidden>
       <div class="banner-rascunho-texto">
         <strong id="banner-rascunho-titulo"></strong>
@@ -55,7 +63,7 @@
       <div class="banner-rascunho-acoes">
         <button type="button" id="btn-alternar-preview" class="btn btn-primario btn-compacto"></button>
         <a href="./studio.html#exportar" class="btn btn-secundario btn-compacto" data-i18n="vitrine.bannerPublicar">Publicar no Estúdio</a>
-        <button type="button" id="btn-fechar-banner-rascunho" class="btn btn-sutil btn-compacto" aria-label="Fechar aviso">&times;</button>
+        <button type="button" id="btn-fechar-banner-rascunho" class="btn btn-sutil btn-compacto" data-i18n-aria="vitrine.fecharAvisoAria" aria-label="Fechar aviso">&times;</button>
       </div>
     </aside>
 
@@ -162,7 +170,7 @@
         </div>
       </form>
 
-      <ul id="grade-livros" class="grade-livros" aria-live="polite"></ul>
+      <ul id="grade-livros" class="grade-livros"></ul>
     </section>
 
     <section class="faixa-sobre">
@@ -184,7 +192,7 @@
   <dialog id="modal-compartilhar" class="modal-cordel" aria-labelledby="modal-share-titulo">
     <div class="modal-header">
       <h2 id="modal-share-titulo" data-i18n="modalShare.titulo">Compartilhar no Fediverso</h2>
-      <button type="button" id="btn-fechar-modal-share" class="modal-fechar" aria-label="Close">&times;</button>
+      <button type="button" id="btn-fechar-modal-share" class="modal-fechar" data-i18n-aria="comum.fechar" aria-label="Fechar">&times;</button>
     </div>
     <div class="modal-body">
       <div class="campo-grupo">

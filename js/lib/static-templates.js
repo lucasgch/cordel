@@ -132,6 +132,8 @@ export function gerarHtmlPaginaLivro(item, store) {
   <link rel="stylesheet" href="../css/livro.css">
 </head>
 <body data-base-prefix="../" data-book-slug="${escaparHtml(slugSeguro)}">
+  <a href="#conteudo-principal" class="skip-link" data-i18n="nav.pularConteudo">${escaparHtml(t("nav.pularConteudo", {}, lang))}</a>
+
   <header class="container site-header">
     <a href="../index.html" class="site-logo">
       <img src="../assets/favicon.svg" alt="" width="30" height="30">
@@ -141,13 +143,19 @@ export function gerarHtmlPaginaLivro(item, store) {
       </span>
     </a>
 
-    <input type="checkbox" id="menu-toggle" class="menu-toggle">
-    <label for="menu-toggle" class="botao-menu">
-      <span class="sr-only" data-i18n="nav.menuAria">${escaparHtml(t("nav.menuAria", {}, lang))}</span>
+    <button
+      type="button"
+      id="btn-menu-mobile"
+      class="botao-menu"
+      aria-expanded="false"
+      aria-controls="nav-principal"
+      data-i18n-aria="nav.menuAbrirAria"
+      aria-label="${escaparHtml(t("nav.menuAbrirAria", {}, lang))}"
+    >
       <span aria-hidden="true">&#9776;</span>
-    </label>
+    </button>
 
-    <nav class="site-nav" aria-label="Principal">
+    <nav id="nav-principal" class="site-nav" data-i18n-aria="nav.principalAria" aria-label="${escaparHtml(t("nav.principalAria", {}, lang))}">
       <ul>
         <li><a href="../index.html" data-i18n="nav.vitrine">${escaparHtml(t("nav.vitrine", {}, lang))}</a></li>
         <li><a href="../comunidade.html" data-i18n="nav.comunidade">${escaparHtml(t("nav.comunidade", {}, lang))}</a></li>
@@ -159,8 +167,8 @@ export function gerarHtmlPaginaLivro(item, store) {
     </nav>
   </header>
 
-  <main class="container">
-    <nav class="trilha-navegacao" aria-label="Breadcrumb">
+  <main id="conteudo-principal" class="container" tabindex="-1">
+    <nav class="trilha-navegacao" data-i18n-aria="livro.trilhaAria" aria-label="${escaparHtml(t("livro.trilhaAria", {}, lang))}">
       <a href="../index.html" data-i18n="nav.vitrine">${escaparHtml(t("nav.vitrine", {}, lang))}</a>
       <span aria-hidden="true">/</span>
       <span id="trilha-livro-titulo">${escaparHtml(item.title)}</span>
@@ -174,14 +182,14 @@ export function gerarHtmlPaginaLivro(item, store) {
 
       <div class="ficha-conteudo">
         <header class="ficha-cabecalho">
-          <ul id="livro-modalidades" class="lista-badges">
+          <ul id="livro-modalidades" class="lista-badges" data-i18n-aria="livro.modalidadesAria" aria-label="${escaparHtml(t("livro.modalidadesAria", {}, lang))}">
             ${badgesModalidadesHtml}
           </ul>
           <h1 id="livro-titulo" class="p-name">${escaparHtml(item.title)}</h1>
           <p id="livro-autor" class="ficha-autor">${escaparHtml(autor)}</p>
         </header>
 
-        <section class="ficha-oferta-card">
+        <section class="ficha-oferta-card" data-i18n-aria="livro.ofertaAria" aria-label="${escaparHtml(t("livro.ofertaAria", {}, lang))}">
           <div class="ficha-preco-destaque">
             <span id="livro-preco" class="ficha-preco">${escaparHtml(resumoOferta)}</span>
             <span id="livro-status" class="status-pill status-${escaparHtml(item.status)}">${escaparHtml(obterRotuloStatus(item.status, lang))}</span>
@@ -226,7 +234,7 @@ export function gerarHtmlPaginaLivro(item, store) {
             ${item.details?.year ? `<div><dt>${escaparHtml(t("livro.ano", {}, lang))}</dt><dd>${escaparHtml(String(item.details.year))}</dd></div>` : ""}
             ${item.details?.isbn ? `<div><dt>ISBN</dt><dd>${escaparHtml(item.details.isbn)}</dd></div>` : ""}
           </dl>
-          <ul id="livro-tags" class="lista-badges" style="margin-top: 0.85rem;">
+          <ul id="livro-tags" class="lista-badges" style="margin-top: 0.85rem;" data-i18n-aria="livro.tagsAria" aria-label="${escaparHtml(t("livro.tagsAria", {}, lang))}">
             ${tagsHtml}
           </ul>
         </section>
@@ -249,7 +257,7 @@ export function gerarHtmlPaginaLivro(item, store) {
   <dialog id="modal-fediverso" class="modal-cordel" aria-labelledby="modal-fedi-titulo">
     <div class="modal-header">
       <h2 id="modal-fedi-titulo" data-i18n="livro.modalInteresseTitulo">${escaparHtml(t("livro.modalInteresseTitulo", {}, lang))}</h2>
-      <button type="button" id="btn-fechar-modal-fedi" class="modal-fechar" aria-label="Close">&times;</button>
+      <button type="button" id="btn-fechar-modal-fedi" class="modal-fechar" data-i18n-aria="comum.fechar" aria-label="${escaparHtml(t("comum.fechar", {}, lang))}">&times;</button>
     </div>
     <div class="modal-body">
       <p id="modal-fedi-subtitulo" class="campo-ajuda"></p>

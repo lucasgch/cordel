@@ -259,6 +259,7 @@ export function inicializarGeradorArtes({ obterCatalogo, obterSrcCapa }) {
       if (elBtnBaixarZip) elBtnBaixarZip.hidden = true;
       if (elAltText) elAltText.value = "";
       if (elLegenda) elLegenda.value = "";
+      elCanvas.setAttribute("aria-label", t("arte.canvasSelecione"));
       return;
     }
 
@@ -288,20 +289,22 @@ export function inicializarGeradorArtes({ obterCatalogo, obterSrcCapa }) {
     await desenharSlideNoCanvas(elCanvas, { itensSlide, slideAtual, totalSlides, mapaImagens });
 
     const todosItensArte = estadoArte.modo === "unico" ? itensSlide : obterItensSelecionadosLista();
+    const altTextGerado = gerarAltTextArte({
+      modo: estadoArte.modo,
+      itensSlide,
+      store: catalogo.store,
+      formato,
+      slideAtual,
+      totalSlides,
+      tituloLista: estadoArte.tituloLista,
+      mostrarPreco: estadoArte.mostrarPreco,
+      mostrarNota: estadoArte.mostrarNota,
+      cta: estadoArte.cta,
+    });
     if (elAltText) {
-      elAltText.value = gerarAltTextArte({
-        modo: estadoArte.modo,
-        itensSlide,
-        store: catalogo.store,
-        formato,
-        slideAtual,
-        totalSlides,
-        tituloLista: estadoArte.tituloLista,
-        mostrarPreco: estadoArte.mostrarPreco,
-        mostrarNota: estadoArte.mostrarNota,
-        cta: estadoArte.cta,
-      });
+      elAltText.value = altTextGerado;
     }
+    elCanvas.setAttribute("aria-label", altTextGerado || t("arte.previewAria"));
     if (elLegenda) {
       elLegenda.value = gerarLegendaArte({
         modo: estadoArte.modo,
@@ -515,6 +518,12 @@ export function inicializarGeradorArtes({ obterCatalogo, obterSrcCapa }) {
 
   elBtnBaixarPng?.addEventListener("click", baixarSlideAtualPng);
   elBtnBaixarZip?.addEventListener("click", baixarTodosSlidesZip);
+
+  elAltText?.addEventListener("input", () => {
+    if (elCanvas) {
+      elCanvas.setAttribute("aria-label", elAltText.value.trim() || t("arte.previewAria"));
+    }
+  });
 
   document.getElementById("btn-copiar-alt-text")?.addEventListener("click", async () => {
     if (!elAltText?.value) return;

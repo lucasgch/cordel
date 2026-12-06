@@ -16,6 +16,7 @@ import {
 } from "../lib/schema.js";
 import {
   aplicarIdentidadeLoja,
+  inicializarMenuMobile,
   inicializarTema,
   mostrarToast,
 } from "../lib/ui.js";
@@ -466,6 +467,7 @@ async function carregarERenderizarVitrine({ forcarRecarga = false } = {}) {
 async function iniciar() {
   inicializarIdioma("pt-BR");
   inicializarTema("claro");
+  inicializarMenuMobile();
   configurarFiltros();
   configurarModalCompartilhar();
   configurarBannerRascunho();
