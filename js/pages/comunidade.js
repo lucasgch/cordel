@@ -116,6 +116,13 @@ function renderizarEstantesConectadas() {
     urlEl.className = "peer-url";
     urlEl.textContent = estante.catalogUrl;
 
+    let destinoEl = null;
+    if (estante.ok && estante.origemDivergente && estante.baseUrl) {
+      destinoEl = document.createElement("span");
+      destinoEl.className = "peer-url";
+      destinoEl.textContent = `→ ${estante.baseUrl}`;
+    }
+
     const rodape = document.createElement("div");
     rodape.className = "peer-rodape";
 
@@ -150,7 +157,11 @@ function renderizarEstantesConectadas() {
       rodape.appendChild(btnRem);
     }
 
-    li.append(topo, meta, urlEl, rodape);
+    if (destinoEl) {
+      li.append(topo, meta, urlEl, destinoEl, rodape);
+    } else {
+      li.append(topo, meta, urlEl, rodape);
+    }
     ul.appendChild(li);
   }
 }
@@ -286,12 +297,17 @@ function abrirModalInteresseRemoto(item) {
 }
 
 function criarCardFederado(item) {
-  const permitirLocal = ehAmbienteLocal();
+  const permitirLocal =
+    ehAmbienteLocal() && !/^https:\/\//i.test(String(item.sourceCatalogUrl || ""));
   const urlRemota =
     item.sourceOrigin === "propria"
       ? sanitizarCaminhoRelativoSeguro(item.remoteUrl, ["livros/"])
       : sanitizarUrlExterna(item.remoteUrl, { permitirHttpLocal: permitirLocal });
   const abrirEmNovaAba = Boolean(urlRemota) && item.sourceOrigin !== "propria";
+  const rotuloLink =
+    abrirEmNovaAba && item.sourceOriginDivergente && item.remoteHost
+      ? `${t("card.verFicha")} (${item.remoteHost})`
+      : t("card.verFicha");
 
   return criarCardLivro(item, {
     url: urlRemota,
@@ -307,7 +323,7 @@ function criarCardFederado(item) {
     resolverImagem: () =>
       sanitizarUrlExterna(item.resolvedImage, { permitirHttpLocal: permitirLocal }) ||
       "./assets/hero.jpg",
-    rotuloLink: t("card.verFicha"),
+    rotuloLink,
     acaoPrincipal: {
       rotulo: t("card.tenhoInteresse"),
       disabled: item.status === "indisponivel",

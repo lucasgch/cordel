@@ -164,4 +164,68 @@ describe("static-templates.js — gerarFeedAtom (XML válido e escape seguro)", 
     assert.ok(matchLd);
     assert.ok(!matchLd[1].includes("<!--") && !matchLd[1].includes("-->"));
   });
+
+  it("rejeita http://localhost em gerarHtmlPaginaLivro e gerarFeedAtom quando executados em produção HTTPS", () => {
+    const catalogoLocal = {
+      store: {
+        name: "Estante Teste",
+        tagline: "",
+        curator: "Curador",
+        location: { city: "", region: "", country: "BR" },
+        fediverse: "",
+        url: "http://localhost:8000/estante",
+        contacts: { fediverse: "", email: "", matrix: "" },
+        language: "pt-BR",
+        currency: "BRL",
+      },
+      items: [
+        {
+          id: "item-local",
+          slug: "livro-local",
+          title: "Livro Local",
+          category: "literatura",
+          tags: [],
+          condition: "bom",
+          offerTypes: ["venda"],
+          price: 30,
+          currency: "BRL",
+          exchangeFor: "",
+          status: "disponivel",
+          image: "http://127.0.0.1:8000/capas/teste.jpg",
+          alt: "Capa local",
+          description: "Descrição",
+          curatorNote: "",
+          createdAt: "2026-06-01T12:00:00.000Z",
+          details: { author: "Autora", publisher: "", year: 2024, isbn: "", language: "pt-BR" },
+        },
+      ],
+    };
+
+    // Em Node/ambiente local, http://localhost continua aceito para desenvolvimento
+    const htmlLocal = gerarHtmlPaginaLivro(catalogoLocal.items[0], catalogoLocal.store);
+    assert.ok(htmlLocal.includes("http://localhost:8000/estante/livros/livro-local.html"));
+    assert.ok(htmlLocal.includes('src="http://127.0.0.1:8000/capas/teste.jpg"'));
+
+    const windowOriginal = globalThis.window;
+    globalThis.window = {
+      location: { protocol: "https:", hostname: "usuario.github.io" },
+    };
+    try {
+      const htmlProd = gerarHtmlPaginaLivro(catalogoLocal.items[0], catalogoLocal.store);
+      assert.ok(!htmlProd.includes("localhost:8000"), "Produção HTTPS não pode emitir store.url http://localhost");
+      assert.ok(!htmlProd.includes("127.0.0.1:8000"), "Produção HTTPS não pode emitir imagem http://127.0.0.1");
+      assert.ok(htmlProd.includes('src="../assets/hero.jpg"'));
+
+      const xmlProd = gerarFeedAtom(catalogoLocal);
+      assert.ok(!xmlProd.includes("localhost:8000"));
+      assert.ok(!xmlProd.includes("127.0.0.1:8000"));
+      assert.ok(xmlProd.includes("<id>https://example.org/</id>"));
+    } finally {
+      if (windowOriginal === undefined) {
+        delete globalThis.window;
+      } else {
+        globalThis.window = windowOriginal;
+      }
+    }
+  });
 });

@@ -314,4 +314,41 @@ describe("bookring.js — normalização, bloqueio pré-fetch, limites defensivo
       assert.equal(rede.estantes[i].store.name, `Peer ${i}`);
     }
   });
+
+  it("sinaliza origemDivergente e destinoHost quando store.url aponta para domínio diferente do catalog.json", async () => {
+    globalThis.fetch = async (url) => {
+      if (String(url).includes("dominio-custom")) {
+        return criarRespostaJson({
+          store: { name: "Sebo Domínio Próprio", url: "https://sebo.ana.org/estante" },
+          following: [],
+          items: [{ id: "1", slug: "livro-a", title: "Livro A", image: "./capas/a.jpg" }],
+        });
+      }
+      return criarRespostaJson({
+        store: { name: "Sebo Mesma Origem", url: "https://mesma-origem.example.org/cordel" },
+        following: [],
+        items: [{ id: "2", slug: "livro-b", title: "Livro B", image: "./capas/b.jpg" }],
+      });
+    };
+
+    const resCross = await carregarEstanteRemota(
+      "https://dominio-custom.github.io/cordel/data/catalog.json"
+    );
+    assert.equal(resCross.ok, true);
+    assert.equal(resCross.baseUrl, "https://sebo.ana.org/estante/");
+    assert.equal(resCross.origemDivergente, true);
+    assert.equal(resCross.destinoHost, "sebo.ana.org");
+    assert.equal(resCross.items[0].sourceOriginDivergente, true);
+    assert.equal(resCross.items[0].remoteHost, "sebo.ana.org");
+    assert.equal(resCross.items[0].remoteUrl, "https://sebo.ana.org/estante/livros/livro-a.html");
+
+    const resSame = await carregarEstanteRemota(
+      "https://mesma-origem.example.org/cordel/data/catalog.json"
+    );
+    assert.equal(resSame.ok, true);
+    assert.equal(resSame.origemDivergente, false);
+    assert.equal(resSame.destinoHost, "mesma-origem.example.org");
+    assert.equal(resSame.items[0].sourceOriginDivergente, false);
+    assert.equal(resSame.items[0].remoteHost, "mesma-origem.example.org");
+  });
 });

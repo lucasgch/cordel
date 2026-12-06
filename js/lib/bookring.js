@@ -136,6 +136,32 @@ function resolverRecursoRemoto(caminho, baseUrl, { permitirHttpLocal = false } =
   }
 }
 
+function extrairHostSeguro(url) {
+  try {
+    const u = new URL(url);
+    return /^https?:$/i.test(u.protocol) ? u.host : "";
+  } catch {
+    return "";
+  }
+}
+
+function ehOrigemDivergente(catalogUrl, baseUrl) {
+  try {
+    const baseAtual = typeof window !== "undefined" ? window.location?.href : undefined;
+    if (!baseAtual && /^\.\//.test(String(catalogUrl || ""))) {
+      return /^https?:\/\//i.test(String(baseUrl || ""));
+    }
+    const uCatalog = new URL(catalogUrl, baseAtual);
+    const uBase = new URL(baseUrl, baseAtual);
+    if (!/^https?:$/i.test(uCatalog.protocol) || !/^https?:$/i.test(uBase.protocol)) {
+      return false;
+    }
+    return uCatalog.origin !== uBase.origin;
+  } catch {
+    return false;
+  }
+}
+
 export function obterUrlsExtrasVisitante() {
   try {
     const bruto = localStorage.getItem(CHAVE_SEGUIDAS_LOCAL);
@@ -208,6 +234,8 @@ export async function carregarEstanteRemota(catalogUrl, { origem = "seguida", ti
       ok: false,
       catalogUrl: String(catalogUrl || ""),
       baseUrl: "",
+      destinoHost: "",
+      origemDivergente: false,
       origem,
       store: null,
       following: [],
@@ -253,28 +281,37 @@ export async function carregarEstanteRemota(catalogUrl, { origem = "seguida", ti
     const baseUrl = deduzirBaseUrlDeCatalogo(urlSegura, catalogo.store.url, {
       permitirHttpLocal: permitirHttpLocalPeer,
     });
+    const origemDivergente = ehOrigemDivergente(urlSegura, baseUrl);
+    const destinoHost = extrairHostSeguro(baseUrl);
 
     // Enriquecemos cada item com URLs absolutas resolvidas contra a estante de origem
     const items = catalogo.items
       .slice(0, BOOKRING_LIMITES.maxItensPorEstante)
-      .map((item) => ({
-        ...item,
-        resolvedImage: resolverRecursoRemoto(item.image, baseUrl, {
+      .map((item) => {
+        const remoteUrl = resolverRecursoRemoto(`./livros/${item.slug}.html`, baseUrl, {
           permitirHttpLocal: permitirHttpLocalPeer,
-        }),
-        remoteUrl: resolverRecursoRemoto(`./livros/${item.slug}.html`, baseUrl, {
-          permitirHttpLocal: permitirHttpLocalPeer,
-        }),
-        sourceStore: catalogo.store,
-        sourceCatalogUrl: urlSegura,
-        sourceBaseUrl: baseUrl,
-        sourceOrigin: origem,
-      }));
+        });
+        return {
+          ...item,
+          resolvedImage: resolverRecursoRemoto(item.image, baseUrl, {
+            permitirHttpLocal: permitirHttpLocalPeer,
+          }),
+          remoteUrl,
+          remoteHost: extrairHostSeguro(remoteUrl) || destinoHost,
+          sourceStore: catalogo.store,
+          sourceCatalogUrl: urlSegura,
+          sourceBaseUrl: baseUrl,
+          sourceOrigin: origem,
+          sourceOriginDivergente: origemDivergente,
+        };
+      });
 
     return {
       ok: true,
       catalogUrl: urlSegura,
       baseUrl,
+      destinoHost,
+      origemDivergente,
       origem,
       store: catalogo.store,
       following: catalogo.following.slice(0, BOOKRING_LIMITES.maxFollowingPorEstante),
@@ -294,6 +331,8 @@ export async function carregarEstanteRemota(catalogUrl, { origem = "seguida", ti
       ok: false,
       catalogUrl: urlSegura,
       baseUrl: "",
+      destinoHost: "",
+      origemDivergente: false,
       origem,
       store: null,
       following: [],
@@ -375,15 +414,19 @@ export async function carregarRedeBookring({
         permitirHttpLocal: ambienteLocal,
       }),
       remoteUrl: `./livros/${item.slug}.html`,
+      remoteHost: "",
       sourceStore: catalogoLocal.store,
       sourceCatalogUrl: "./data/catalog.json",
       sourceBaseUrl: basePropria,
       sourceOrigin: "propria",
+      sourceOriginDivergente: false,
     }));
     estantes.push({
       ok: true,
       catalogUrl: "./data/catalog.json",
       baseUrl: basePropria,
+      destinoHost: "",
+      origemDivergente: false,
       origem: "propria",
       store: catalogoLocal.store,
       following: catalogoLocal.following,

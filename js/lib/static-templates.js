@@ -9,6 +9,7 @@ import {
 import {
   ROTULOS_OFERTA,
   ROTULOS_STATUS,
+  ehAmbienteLocal,
   formatarLocalizacao,
   gerarSlug,
   sanitizarCaminhoRelativoSeguro,
@@ -33,10 +34,11 @@ const CSP_PAGINA_LIVRO =
 export function gerarHtmlPaginaLivro(item, store) {
   const lang = store.language === "en" ? "en" : "pt-BR";
   const slugSeguro = gerarSlug(item.slug || item.title);
-  const baseUrl = sanitizarUrlExterna(store.url, { permitirHttpLocal: true }).replace(/\/+$/, "");
+  const permitirHttpLocal = ehAmbienteLocal();
+  const baseUrl = sanitizarUrlExterna(store.url, { permitirHttpLocal }).replace(/\/+$/, "");
   const imagemSegura =
     sanitizarCaminhoRelativoSeguro(item.image, ["capas/", "assets/"]) ||
-    sanitizarUrlExterna(item.image, { permitirHttpLocal: true }) ||
+    sanitizarUrlExterna(item.image, { permitirHttpLocal }) ||
     "./assets/hero.jpg";
   const urlPagina = resolverUrlAbsoluta(`./livros/${slugSeguro}.html`, baseUrl);
   const urlImagemAbs = resolverUrlAbsoluta(imagemSegura, baseUrl);
@@ -346,8 +348,9 @@ function normalizarTimestampAtom(valor) {
 export function gerarFeedAtom(catalogo) {
   const { store, items } = catalogo;
   const lang = store.language === "en" ? "en" : "pt-BR";
+  const permitirHttpLocal = ehAmbienteLocal();
   const baseUrl =
-    sanitizarUrlExterna(store.url, { permitirHttpLocal: true }).replace(/\/+$/, "") ||
+    sanitizarUrlExterna(store.url, { permitirHttpLocal }).replace(/\/+$/, "") ||
     "https://example.org";
   const authorUri =
     sanitizarUrlExterna(
@@ -373,7 +376,7 @@ export function gerarFeedAtom(catalogo) {
       const slugSeguro = gerarSlug(item.slug || item.title);
       const imagemSegura =
         sanitizarCaminhoRelativoSeguro(item.image, ["capas/", "assets/"]) ||
-        sanitizarUrlExterna(item.image, { permitirHttpLocal: true }) ||
+        sanitizarUrlExterna(item.image, { permitirHttpLocal }) ||
         "./assets/hero.jpg";
       const urlItem = resolverUrlAbsoluta(`./livros/${slugSeguro}.html`, baseUrl);
       const urlImg = resolverUrlAbsoluta(imagemSegura, baseUrl);

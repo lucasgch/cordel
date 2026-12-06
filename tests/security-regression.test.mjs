@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, describe, it } from "node:test";
@@ -253,6 +253,32 @@ describe("Hardening HTML — CSP, Referrer-Policy e ausência de style inline", 
       assert.ok(
         !html.includes('style="'),
         `${pagina} não deve conter atributos style inline`
+      );
+    }
+  });
+
+  it("nenhum módulo em js/ utiliza permitirHttpLocal: true fixo (deve depender de ehAmbienteLocal)", () => {
+    const coletarArquivosJs = (dir) => {
+      const encontrados = [];
+      for (const entrada of readdirSync(dir, { withFileTypes: true })) {
+        const completo = join(dir, entrada.name);
+        if (entrada.isDirectory()) {
+          encontrados.push(...coletarArquivosJs(completo));
+        } else if (entrada.isFile() && /\.(?:m?js)$/.test(entrada.name)) {
+          encontrados.push(completo);
+        }
+      }
+      return encontrados;
+    };
+
+    const arquivosJs = coletarArquivosJs(join(ROOT, "js"));
+    assert.ok(arquivosJs.length > 0);
+    for (const arquivo of arquivosJs) {
+      const conteudo = readFileSync(arquivo, "utf8");
+      assert.equal(
+        /permitirHttpLocal\s*:\s*true\b/.test(conteudo),
+        false,
+        `${arquivo} não deve fixar permitirHttpLocal: true`
       );
     }
   });

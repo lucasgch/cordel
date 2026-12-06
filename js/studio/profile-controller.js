@@ -1,6 +1,6 @@
 import { analisarHandleFediverso } from "../lib/fediverse.js";
 import { t } from "../lib/i18n.js";
-import { sanitizarEmail, sanitizarUrlExterna } from "../lib/sanitize.js";
+import { ehAmbienteLocal, sanitizarEmail, sanitizarUrlExterna } from "../lib/sanitize.js";
 import { aplicarIdentidadeLoja, mostrarToast } from "../lib/ui.js";
 import { estado, persistirEstado } from "./state.js";
 
@@ -95,7 +95,7 @@ export function inicializarControladorPerfil({ aoSalvarPerfil } = {}) {
     const inputUrl = document.getElementById("perfil-url");
     const urlBruta = inputUrl.value.trim();
     const urlSegura = urlBruta
-      ? sanitizarUrlExterna(urlBruta, { permitirHttpLocal: true }).replace(/\/+$/, "")
+      ? sanitizarUrlExterna(urlBruta, { permitirHttpLocal: ehAmbienteLocal() }).replace(/\/+$/, "")
       : "";
     if (urlBruta && !urlSegura) {
       mostrarToast(t("studio.toastUrlInvalida"), "aviso");
@@ -147,7 +147,7 @@ export function inicializarControladorPerfil({ aoSalvarPerfil } = {}) {
   document.getElementById("btn-adicionar-following")?.addEventListener("click", async () => {
     const input = document.getElementById("input-nova-loja-rede");
     const valorBruto = input?.value.trim() || "";
-    const valor = sanitizarUrlExterna(valorBruto, { permitirHttpLocal: true });
+    const valor = sanitizarUrlExterna(valorBruto, { permitirHttpLocal: ehAmbienteLocal() });
     if (!valor) {
       mostrarToast(t("studio.toastFollowingUrlInvalida"), "aviso");
       input?.focus();
