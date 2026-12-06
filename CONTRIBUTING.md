@@ -67,6 +67,7 @@ Acesse `http://localhost:8000` (Vitrine) e `http://localhost:8000/studio.html` (
 Use prefixos claros para organizar o histórico:
 - `feat/...` — nova funcionalidade
 - `fix/...` — correção de bug
+- `test/...` — testes automatizados
 - `docs/...` — documentação
 - `i18n/...` — traduções
 - `style/...` ou `refactor/...` — ajustes visuais ou refatoração
@@ -75,15 +76,25 @@ Use prefixos claros para organizar o histórico:
 git checkout -b fix/melhoria-exemplo
 ```
 
-### 3. Checklist antes de abrir o Pull Request
+### 3. Execute os testes automatizados (sem dependências)
+O Cordel inclui uma suíte de testes unitários em `tests/` usando apenas o runner nativo do Node.js (`node:test` + `node:assert/strict`), sem `package.json` nem `node_modules` (requer **Node.js 22+**):
+
+```bash
+node --test
+```
+
+Os testes cobrem paridade de traduções (`i18n.js`), sanitização e schema (`schema.js`), Fediverso (`fediverse.js`), Bookring (`bookring.js`), templates estáticos HTML/JSON-LD/Atom (`static-templates.js`), empacotamento `.zip` com integridade CRC-32 (`zip.js`) e utilitários (`utils.js` / `catalog-loader.js`). Essa mesma suíte e a validação de sintaxe (`node --check`) rodam automaticamente no CI a cada Pull Request.
+
+### 4. Checklist antes de abrir o Pull Request
 - [ ] A funcionalidade respeita a regra **zero-build / zero dependências**?
+- [ ] Executou `node --test` localmente e todos os testes passaram?
 - [ ] Todas as novas strings foram adicionadas em **`pt-BR` e `en`** em `js/lib/i18n.js`?
 - [ ] Testou nos temas **claro** e **escuro**?
 - [ ] Testou em tela estreita (**mobile**) e **desktop**?
 - [ ] Verificou o console do navegador sem erros de JavaScript?
 - [ ] O PR é focado em um único objetivo (evitando alterações não relacionadas em `data/catalog.json` pessoal)?
 
-### 4. Abra uma Issue antes de mudanças grandes
+### 5. Abra uma Issue antes de mudanças grandes
 Para alterações estruturais no schema (`solidarity-catalog-v1`), novas integrações ou redesenhos amplos, abra primeiro uma Issue para conversarmos sobre a proposta e evitar retrabalho.
 
 Ao relatar um bug, inclua sempre que possível:
