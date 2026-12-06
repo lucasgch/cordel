@@ -68,7 +68,46 @@ Every page footer includes an **Open data (JSON)** link pointing to `data/catalo
 
 - **Data sovereignty & portability:** your entire catalog and profile live in a human- and machine-readable JSON file you can version in Git, back up, or move to any static host with zero vendor lock-in.
 - **Serverless federation (Bookring):** friends and collectives paste your `data/catalog.json` URL into the **Community** tab to connect and search across shelves with no central server.
-- **Extensible schema:** `data/catalog.json` separates generic solidarity-offer fields (`kind`, `offerTypes`, `condition`, `price`, `currency`, `exchangeFor`, `status`) from book-specific metadata (`details`), inspired conceptually by **Valueflows** and **FEP-0837 (Federated Marketplace)** so Cordel can gradually evolve from community bookshelves to broader solidarity-economy catalogs.
+- **Extensible schema ([`docs/SCHEMA.md`](./docs/SCHEMA.md)):** `data/catalog.json` separates generic solidarity-offer fields (`kind`, `offerTypes`, `condition`, `price`, `currency`, `exchangeFor`, `status`) from type-specific metadata (`details`, safely preserving extra fields for non-book items), inspired conceptually by **Valueflows** and **FEP-0837 (Federated Marketplace)** so Cordel can gradually evolve from community bookshelves to broader solidarity-economy catalogs.
+
+---
+
+## Project Structure
+
+```text
+cordel/
+├── index.html                   # Public showcase with search & solidarity filters
+├── livro.html                   # Dynamic fallback book viewer (?slug=...)
+├── comunidade.html              # Decentralized bookshelf network (Bookring)
+├── studio.html                  # Curator Studio + Posts & Stories generator
+├── feed.xml                     # Atom 1.0 feed (RSS & Bridgy Fed)
+├── data/
+│   ├── catalog.json             # Single source of truth (solidarity-catalog-v1)
+│   └── demo-amiga.json          # Demo shelf for testing Bookring
+├── livros/*.html                # Static per-book pages with OpenGraph/JSON-LD/Microformats2
+├── capas/                       # Optimized cover images
+├── assets/                      # SVG favicon, hero image, and self-hosted Inter fonts
+├── css/                         # Modular design system (reset, tokens, layout, vitrine, livro, studio, comunidade)
+├── js/
+│   ├── lib/                     # sanitize, schema, i18n, utils, ui, cards, catalog-loader, idb, isbn, image-utils, zip, static-templates, static-exporter, github-publisher, fediverse, fediverse-modal, bookring
+│   ├── canvas/                  # Canvas 2D engine (engine, templates-single, templates-list, copywriter, generator-ui, public-share-art)
+│   ├── studio/                  # Modular Studio controllers (state, confirm-dialog, books-controller, profile-controller, publish-controller)
+│   └── pages/                   # Page entrypoints (vitrine, livro, studio, comunidade)
+├── scripts/
+│   ├── sync-static.mjs          # Zero-deps CLI to regenerate livros/*.html & feed.xml
+│   ├── update-cordel.mjs        # Safe engine updater (preserves data/ and capas/)
+│   └── engine-manifest.json     # Single source of truth for engine vs. user files
+├── tests/                       # Zero-deps native test suite (node --test)
+├── docs/
+│   └── SCHEMA.md                # Formal solidarity-catalog-v1 (v1.0) contract
+├── SECURITY.md                  # Security policy & private disclosure channel
+├── CONTRIBUTING.en.md           # Contributing guide (Portuguese: CONTRIBUTING.md)
+├── CODE_OF_CONDUCT.en.md        # Code of Conduct (Portuguese: CODE_OF_CONDUCT.md)
+└── .github/
+    ├── workflows/               # pages.yml (deploy), update-cordel.yml (updater), ci.yml (node --test)
+    ├── ISSUE_TEMPLATE/          # Bug report & feature/schema proposal forms
+    └── PULL_REQUEST_TEMPLATE.md # PR review checklist
+```
 
 ---
 
@@ -76,8 +115,10 @@ Every page footer includes an **Open data (JSON)** link pointing to `data/catalo
 
 Contributions of code, translations, accessibility improvements, documentation, and bug reports are warmly welcome!
 
-- Read our **[Contributing Guide](./CONTRIBUTING.md)** for technical guardrails (*zero-build*, i18n, accessibility) and the GNU AGPLv3 Pull Request workflow.
-- By participating in this community, you agree to abide by our **[Code of Conduct](./CODE_OF_CONDUCT.md)**.
+- Read our **[Contributing Guide](./CONTRIBUTING.en.md)** ([Português](./CONTRIBUTING.md)) for technical guardrails (*zero-build*, i18n, accessibility, `node --test`) and the GNU AGPLv3 Pull Request workflow.
+- Review the **[Schema Contract (`docs/SCHEMA.md`)](./docs/SCHEMA.md)** before proposing changes to `data/catalog.json`.
+- To report security vulnerabilities privately, see our **[Security Policy (`SECURITY.md`)](./SECURITY.md)**.
+- By participating in this community, you agree to abide by our **[Code of Conduct](./CODE_OF_CONDUCT.en.md)** ([Português](./CODE_OF_CONDUCT.md)).
 
 ---
 

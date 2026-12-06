@@ -207,4 +207,39 @@ describe("schema.js — normalizarCatalogo e retrocompatibilidade solidarity-cat
     assert.equal(catalogosIguais(a, null), false);
     assert.equal(formatarLocalizacao({ city: "Florianópolis", region: "SC" }), "Florianópolis, SC");
   });
+
+  it("preserva campos extras seguros em details para economia solidária e bloqueia prototype pollution", () => {
+    const detalhesComExtras = JSON.parse(
+      '{"author":"Coletivo Raiz","format":" A5 ","pages":24,"handcrafted":true,"materials":[" papel ",100,{"invalido":1}],"nested":{"drop":true},"__proto__":{"polluted":true},"constructor":"bad","prototype":"bad"}'
+    );
+    const muitosCampos = Object.fromEntries(
+      Array.from({ length: 40 }, (_, i) => [`campo_${i}`, `valor_${i}`])
+    );
+
+    const itemZine = normalizarItem({
+      kind: "zine",
+      title: "Zine Comunitário",
+      details: { ...detalhesComExtras, badNum: Number.NaN, fn: () => {} },
+    });
+
+    assert.equal(itemZine.kind, "zine");
+    assert.equal(itemZine.details.author, "Coletivo Raiz");
+    assert.equal(itemZine.details.format, "A5");
+    assert.equal(itemZine.details.pages, 24);
+    assert.equal(itemZine.details.handcrafted, true);
+    assert.deepEqual(itemZine.details.materials, ["papel", 100]);
+    assert.equal(Object.hasOwn(itemZine.details, "nested"), false);
+    assert.equal(Object.hasOwn(itemZine.details, "badNum"), false);
+    assert.equal(Object.hasOwn(itemZine.details, "fn"), false);
+    assert.equal(Object.hasOwn(itemZine.details, "__proto__"), false);
+    assert.equal(Object.hasOwn(itemZine.details, "constructor"), false);
+    assert.equal(Object.hasOwn(itemZine.details, "prototype"), false);
+    assert.equal(({}).polluted, undefined);
+
+    const itemLimitado = normalizarItem({ title: "Muitos extras", details: muitosCampos });
+    const chavesExtras = Object.keys(itemLimitado.details).filter(
+      (k) => !["author", "isbn", "publisher", "year", "language"].includes(k)
+    );
+    assert.equal(chavesExtras.length, 32);
+  });
 });

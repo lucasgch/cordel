@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: "Reportar vulnerabilidade de segurança / Report a security vulnerability"
+    url: https://github.com/lucasgch/cordel/security/advisories/new
+    about: "Use o canal privado do GitHub Security Advisories — não abra Issues públicas nem envie detalhes por DM no Fediverso."

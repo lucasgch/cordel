@@ -1,5 +1,7 @@
 # Guia para Contribuidores — Cordel
 
+> **Português (Brasil)** · [English](./CONTRIBUTING.en.md)
+
 Que bom ver você por aqui! O **Cordel** é um projeto de software livre sob a licença **[GNU AGPLv3](./LICENSE)**, nascido na disciplina de Front-End 1 do curso de ADS do IFSC e pensado para fortalecer redes autônomas de leitura, **Fediverso** e **economia solidária**.
 
 Todas as formas de contribuição são bem-vindas — você não precisa ser programador(a) para ajudar!
