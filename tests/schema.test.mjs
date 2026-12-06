@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  SCHEMA_LIMITES,
   SCHEMA_VERSION,
   VOCABULARY,
   catalogosIguais,
@@ -246,5 +247,62 @@ describe("schema.js — normalizarCatalogo e retrocompatibilidade solidarity-cat
       (k) => !["author", "isbn", "publisher", "year", "language"].includes(k)
     );
     assert.equal(chavesExtras.length, 32);
+  });
+
+  it("trunca campos textuais excessivamente longos de store, item e details conforme SCHEMA_LIMITES", () => {
+    const gigante = "x".repeat(5000);
+    const cat = normalizarCatalogo({
+      schemaVersion: gigante,
+      vocabulary: gigante,
+      store: {
+        name: gigante,
+        tagline: gigante,
+        curator: gigante,
+        location: { city: gigante, region: gigante, country: gigante },
+        fediverse: gigante,
+        contacts: { matrix: gigante },
+      },
+      items: [
+        {
+          kind: gigante,
+          title: gigante,
+          category: gigante,
+          exchangeFor: gigante,
+          alt: gigante,
+          description: gigante,
+          curatorNote: gigante,
+          details: {
+            author: gigante,
+            isbn: gigante,
+            publisher: gigante,
+            language: gigante,
+          },
+        },
+      ],
+    });
+
+    assert.equal(cat.schemaVersion.length, SCHEMA_LIMITES.maxSchemaVersion);
+    assert.equal(cat.vocabulary.length, SCHEMA_LIMITES.maxVocabulary);
+    assert.equal(cat.store.name.length, SCHEMA_LIMITES.maxNomeLoja);
+    assert.equal(cat.store.tagline.length, SCHEMA_LIMITES.maxTagline);
+    assert.equal(cat.store.curator.length, SCHEMA_LIMITES.maxCurador);
+    assert.equal(cat.store.location.city.length, SCHEMA_LIMITES.maxCidade);
+    assert.equal(cat.store.location.region.length, SCHEMA_LIMITES.maxRegiao);
+    assert.equal(cat.store.location.country.length, SCHEMA_LIMITES.maxPais);
+    assert.equal(cat.store.fediverse.length, SCHEMA_LIMITES.maxFediverse);
+    assert.equal(cat.store.contacts.matrix.length, SCHEMA_LIMITES.maxMatrix);
+
+    const [item] = cat.items;
+    assert.equal(item.kind.length, SCHEMA_LIMITES.maxKind);
+    assert.equal(item.title.length, SCHEMA_LIMITES.maxTitulo);
+    assert.equal(item.category.length, SCHEMA_LIMITES.maxCategoria);
+    assert.equal(item.exchangeFor.length, SCHEMA_LIMITES.maxTroca);
+    assert.equal(item.alt.length, SCHEMA_LIMITES.maxAlt);
+    assert.equal(item.description.length, SCHEMA_LIMITES.maxDescricao);
+    assert.equal(item.curatorNote.length, SCHEMA_LIMITES.maxNotaCuradoria);
+    assert.equal(item.details.author.length, SCHEMA_LIMITES.maxAutor);
+    assert.equal(item.details.isbn.length, SCHEMA_LIMITES.maxIsbn);
+    assert.equal(item.details.publisher.length, SCHEMA_LIMITES.maxEditora);
+    assert.equal(item.details.language.length, SCHEMA_LIMITES.maxIdioma);
   });
 });

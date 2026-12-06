@@ -270,4 +270,48 @@ describe("bookring.js — normalização, bloqueio pré-fetch, limites defensivo
     assert.equal(resPeer.items[0].resolvedImage, "https://peer.example.org/cordel/assets/hero.jpg");
     assert.equal(resPeer.items[0].remoteUrl, "https://peer.example.org/cordel/livros/livro-teste.html");
   });
+
+  it("carregarRedeBookring limita a concorrência simultânea de requisições e preserva a ordem das estantes", async () => {
+    let emVoo = 0;
+    let picoEmVoo = 0;
+
+    globalThis.fetch = async (url) => {
+      emVoo += 1;
+      picoEmVoo = Math.max(picoEmVoo, emVoo);
+      const match = String(url).match(/peer-(\d+)\.example\.org/);
+      const num = match ? Number(match[1]) : 0;
+      await new Promise((resolve) => setTimeout(resolve, (num % 4) * 5 + 2));
+      emVoo -= 1;
+      return criarRespostaJson({
+        store: { name: `Peer ${num}`, url: `https://peer-${num}.example.org/cordel` },
+        following: [],
+        items: [{ id: `id-${num}`, slug: `livro-${num}`, title: `Livro ${num}` }],
+      });
+    };
+
+    const totalPeers = 18;
+    const catalogoLocal = {
+      store: { name: "Minha Estante", url: "https://local.example.org/cordel" },
+      following: Array.from(
+        { length: totalPeers },
+        (_, i) => `https://peer-${i}.example.org/cordel/data/catalog.json`
+      ),
+      items: [],
+    };
+
+    const rede = await carregarRedeBookring({
+      catalogoLocal,
+      incluirPropria: false,
+    });
+
+    assert.equal(rede.estantes.length, totalPeers);
+    assert.ok(
+      picoEmVoo > 1 && picoEmVoo <= BOOKRING_LIMITES.maxConcorrencia,
+      `Concorrência simultânea fora do esperado: pico=${picoEmVoo}, limite=${BOOKRING_LIMITES.maxConcorrencia}`
+    );
+    for (let i = 0; i < totalPeers; i += 1) {
+      assert.equal(rede.estantes[i].ok, true);
+      assert.equal(rede.estantes[i].store.name, `Peer ${i}`);
+    }
+  });
 });

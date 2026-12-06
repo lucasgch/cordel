@@ -60,11 +60,41 @@ export function gerarSlug(texto = "") {
   );
 }
 
+export const SCHEMA_LIMITES = Object.freeze({
+  maxCamposExtrasDetails: 32,
+  maxTagsPorItem: 24,
+  maxComprimentoTag: 64,
+  maxTitulo: 200,
+  maxDescricao: 2000,
+  maxNotaCuradoria: 400,
+  maxTroca: 300,
+  maxAlt: 240,
+  maxAutor: 160,
+  maxEditora: 120,
+  maxIsbn: 32,
+  maxIdioma: 16,
+  maxCategoria: 40,
+  maxKind: 32,
+  maxNomeLoja: 120,
+  maxCurador: 120,
+  maxTagline: 280,
+  maxCidade: 80,
+  maxRegiao: 40,
+  maxPais: 16,
+  maxFediverse: 160,
+  maxMatrix: 160,
+  maxSchemaVersion: 16,
+  maxVocabulary: 64,
+});
+
 const CHAVES_BLOQUEADAS_DETAILS = new Set(["__proto__", "constructor", "prototype"]);
 const CHAVES_LIVRO_DETAILS = new Set(["author", "isbn", "publisher", "year", "language"]);
-const MAX_CAMPOS_EXTRAS_DETAILS = 32;
-const MAX_TAGS_POR_ITEM = 24;
-const MAX_COMPRIMENTO_TAG = 64;
+
+function limitarTexto(valor, maxLen, fallback = "") {
+  const limpo = String(valor ?? "").trim();
+  const base = limpo || fallback;
+  return base.length > maxLen ? base.slice(0, maxLen).trimEnd() : base;
+}
 
 function sanitizarIdItem(valor, indice = 0) {
   const bruto = String(valor ?? "").trim();
@@ -113,7 +143,7 @@ function extrairCamposExtrasDetails(details) {
     ) {
       continue;
     }
-    if (contagem >= MAX_CAMPOS_EXTRAS_DETAILS) break;
+    if (contagem >= SCHEMA_LIMITES.maxCamposExtrasDetails) break;
 
     if (
       typeof valor === "string" ||
@@ -146,7 +176,11 @@ export function normalizarItem(item, indice = 0, { permitirHttpLocal = ehAmbient
       ? item.details
       : {};
   const id = sanitizarIdItem(item?.id, indice);
-  const title = String(item?.title || item?.nome || "Sem título").trim();
+  const title = limitarTexto(
+    item?.title || item?.nome,
+    SCHEMA_LIMITES.maxTitulo,
+    "Sem título",
+  );
   // Sanitizado para [a-z0-9-], nunca aceita "/" nem ".."
   const slug = gerarSlug(item?.slug || title);
   const offerTypesRaw = Array.isArray(item?.offerTypes)
@@ -169,19 +203,19 @@ export function normalizarItem(item, indice = 0, { permitirHttpLocal = ehAmbient
 
   const tags = Array.isArray(item?.tags)
     ? item.tags
-        .map((tag) => String(tag ?? "").trim().slice(0, MAX_COMPRIMENTO_TAG))
+        .map((tag) => limitarTexto(tag, SCHEMA_LIMITES.maxComprimentoTag))
         .filter(Boolean)
-        .slice(0, MAX_TAGS_POR_ITEM)
+        .slice(0, SCHEMA_LIMITES.maxTagsPorItem)
     : [];
 
   const extrasDetails = extrairCamposExtrasDetails(details);
 
   return {
     id,
-    kind: String(item?.kind || "book"),
+    kind: limitarTexto(item?.kind, SCHEMA_LIMITES.maxKind, "book"),
     slug,
     title,
-    category: String(item?.category || "outros"),
+    category: limitarTexto(item?.category, SCHEMA_LIMITES.maxCategoria, "outros"),
     tags,
     condition: Object.hasOwn(ROTULOS_CONSERVACAO, item?.condition)
       ? item.condition
@@ -189,24 +223,26 @@ export function normalizarItem(item, indice = 0, { permitirHttpLocal = ehAmbient
     offerTypes,
     price: Number.isFinite(price) && price >= 0 ? price : null,
     currency: normalizarMoedaItem(item?.currency, "BRL"),
-    exchangeFor: String(item?.exchangeFor || "").trim(),
+    exchangeFor: limitarTexto(item?.exchangeFor, SCHEMA_LIMITES.maxTroca),
     status: Object.hasOwn(ROTULOS_STATUS, item?.status)
       ? item.status
       : "disponivel",
     image,
-    alt: String(item?.alt || `Capa de ${title}`),
-    description: String(item?.description || "").trim(),
-    curatorNote: String(item?.curatorNote || "").trim(),
+    alt: limitarTexto(item?.alt, SCHEMA_LIMITES.maxAlt, `Capa de ${title}`),
+    description: limitarTexto(item?.description, SCHEMA_LIMITES.maxDescricao),
+    curatorNote: limitarTexto(item?.curatorNote, SCHEMA_LIMITES.maxNotaCuradoria),
     featured: Boolean(item?.featured),
     createdAt: normalizarDataIso(item?.createdAt),
     details: {
-      author: String(
-        details.author || item?.author || "Autor não informado",
-      ).trim(),
-      isbn: String(details.isbn || "").trim(),
-      publisher: String(details.publisher || "").trim(),
+      author: limitarTexto(
+        details.author || item?.author,
+        SCHEMA_LIMITES.maxAutor,
+        "Autor não informado",
+      ),
+      isbn: limitarTexto(details.isbn, SCHEMA_LIMITES.maxIsbn),
+      publisher: limitarTexto(details.publisher, SCHEMA_LIMITES.maxEditora),
       year: details.year ? Number(details.year) : null,
-      language: String(details.language || "pt-BR").trim(),
+      language: limitarTexto(details.language, SCHEMA_LIMITES.maxIdioma, "pt-BR"),
       ...extrasDetails,
     },
   };
@@ -230,28 +266,45 @@ export function normalizarCatalogo(dados, { permitirHttpLocal = ehAmbienteLocal(
       : [];
 
   return {
-    schemaVersion: String(dados?.schemaVersion || SCHEMA_VERSION),
-    vocabulary: String(dados?.vocabulary || VOCABULARY),
+    schemaVersion: limitarTexto(
+      dados?.schemaVersion,
+      SCHEMA_LIMITES.maxSchemaVersion,
+      SCHEMA_VERSION,
+    ),
+    vocabulary: limitarTexto(
+      dados?.vocabulary,
+      SCHEMA_LIMITES.maxVocabulary,
+      VOCABULARY,
+    ),
     store: {
-      name: String(storeRaw.name || "Cordel — Estante Comunitária").trim(),
-      tagline: String(
-        storeRaw.tagline ||
-          "Livros cuidados e abertos à venda acessível, troca e circulação no Fediverso.",
-      ).trim(),
-      curator: String(storeRaw.curator || "Curadoria Independente").trim(),
+      name: limitarTexto(
+        storeRaw.name,
+        SCHEMA_LIMITES.maxNomeLoja,
+        "Cordel — Estante Comunitária",
+      ),
+      tagline: limitarTexto(
+        storeRaw.tagline,
+        SCHEMA_LIMITES.maxTagline,
+        "Livros cuidados e abertos à venda acessível, troca e circulação no Fediverso.",
+      ),
+      curator: limitarTexto(
+        storeRaw.curator,
+        SCHEMA_LIMITES.maxCurador,
+        "Curadoria Independente",
+      ),
       location: {
-        city: String(locRaw.city || "").trim(),
-        region: String(locRaw.region || "").trim(),
-        country: String(locRaw.country || "BR").trim(),
+        city: limitarTexto(locRaw.city, SCHEMA_LIMITES.maxCidade),
+        region: limitarTexto(locRaw.region, SCHEMA_LIMITES.maxRegiao),
+        country: limitarTexto(locRaw.country, SCHEMA_LIMITES.maxPais, "BR"),
       },
-      fediverse: String(storeRaw.fediverse || "").trim(),
+      fediverse: limitarTexto(storeRaw.fediverse, SCHEMA_LIMITES.maxFediverse),
       url: sanitizarUrlExterna(storeRaw.url, {
         permitirHttpLocal,
       }).replace(/\/+$/, ""),
       contacts: {
         fediverse: sanitizarUrlExterna(contactsRaw.fediverse),
         email: sanitizarEmail(contactsRaw.email),
-        matrix: String(contactsRaw.matrix || "").trim(),
+        matrix: limitarTexto(contactsRaw.matrix, SCHEMA_LIMITES.maxMatrix),
       },
       theme: storeRaw.theme === "escuro" ? "escuro" : "claro",
       language: String(storeRaw.language || "pt-BR")

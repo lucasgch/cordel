@@ -10,6 +10,7 @@ const CHAVE_SEGUIDAS_LOCAL = "cordel:bookringExtra";
 
 export const BOOKRING_LIMITES = Object.freeze({
   maxEstantesRemotas: 50,
+  maxConcorrencia: 6,
   maxItensPorEstante: 500,
   maxFollowingPorEstante: 100,
   maxDescobertas: 50,
@@ -305,14 +306,33 @@ export async function carregarEstanteRemota(catalogUrl, { origem = "seguida", ti
   }
 }
 
+async function mapearComConcorrencia(itens, limite, worker) {
+  if (!Array.isArray(itens) || itens.length === 0) return [];
+  const maxWorkers = Math.max(1, Math.min(Math.floor(limite) || 1, itens.length));
+  const resultados = new Array(itens.length);
+  let proximoIndice = 0;
+
+  async function executarWorker() {
+    while (proximoIndice < itens.length) {
+      const idx = proximoIndice;
+      proximoIndice += 1;
+      resultados[idx] = await worker(itens[idx], idx);
+    }
+  }
+
+  await Promise.all(Array.from({ length: maxWorkers }, () => executarWorker()));
+  return resultados;
+}
+
 /**
- * Carrega em paralelo todas as estantes da rede (própria opcional + following do catalog.json + extras locais)
+ * Carrega com concorrência limitada todas as estantes da rede (própria opcional + following do catalog.json + extras locais)
  * e calcula descobertas transitivas (estantes seguidas pelos contatos que ainda não estão na sua rede).
  */
 export async function carregarRedeBookring({
   catalogoLocal,
   incluirPropria = true,
   urlsExtras = [],
+  concorrencia = BOOKRING_LIMITES.maxConcorrencia,
 } = {}) {
   const ambienteLocal = ehAmbienteLocal();
   const entradas = [];
@@ -333,8 +353,14 @@ export async function carregarRedeBookring({
     registrar(url, "visitante");
   }
 
-  const resultadosRemotos = await Promise.all(
-    entradas.map(({ url, origem }) => carregarEstanteRemota(url, { origem }))
+  const limiteConcorrencia = Math.max(
+    1,
+    Math.min(Number(concorrencia) || BOOKRING_LIMITES.maxConcorrencia, BOOKRING_LIMITES.maxConcorrencia)
+  );
+  const resultadosRemotos = await mapearComConcorrencia(
+    entradas,
+    limiteConcorrencia,
+    ({ url, origem }) => carregarEstanteRemota(url, { origem })
   );
 
   const estantes = [];
