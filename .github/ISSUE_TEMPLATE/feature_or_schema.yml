@@ -1,0 +1,54 @@
+name: "Proposta de melhoria ou mudança no schema / Feature or schema proposal"
+description: "Sugira uma melhoria de usabilidade, acessibilidade, tradução ou evolução do schema solidarity-catalog-v1."
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Adoramos conversar sobre ideias novas antes de grandes mudanças!
+        Lembre-se dos princípios do **Cordel**: **zero-build / zero `node_modules`**, *local-first*, bilíngue (`pt-BR`/`en`), acessível e alinhado ao Fediverso e à economia solidária.
+
+  - type: dropdown
+    id: tipo
+    attributes:
+      label: "Tipo de proposta / Proposal type"
+      options:
+        - "Nova funcionalidade ou melhoria de UX"
+        - "Mudança ou extensão no schema solidarity-catalog-v1 (docs/SCHEMA.md)"
+        - "Acessibilidade (a11y)"
+        - "Internacionalização / novo idioma (i18n)"
+        - "Performance ou resiliência"
+        - "Documentação"
+    validations:
+      required: true
+
+  - type: textarea
+    id: problema
+    attributes:
+      label: "Qual problema ou necessidade isso resolve? / Problem or motivation"
+      description: "Explique o contexto de uso para curadores, leitores ou coletivos no Fediverso."
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposta
+    attributes:
+      label: "Solução proposta / Proposed solution"
+      description: "Descreva como você imagina a funcionalidade ou a estrutura dos campos no JSON."
+    validations:
+      required: true
+
+  - type: textarea
+    id: compatibilidade
+    attributes:
+      label: "Impacto em retrocompatibilidade e princípios do Cordel (opcional)"
+      description: "Para mudanças no schema (`data/catalog.json`), informe se catálogos antigos (`solidarity-catalog-v1`) continuam funcionando sem quebra."
+
+  - type: checkboxes
+    id: principios
+    attributes:
+      label: "Alinhamento com o projeto / Project alignment"
+      options:
+        - label: "A proposta funciona sem servidor central obrigatório e sem dependências externas (zero-build)."
+        - label: "Tenho interesse em ajudar a implementar ou testar esta proposta (opcional)."

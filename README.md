@@ -112,8 +112,8 @@ No rodapé de todas as páginas da vitrine existe o link **Dados abertos (JSON)*
 
 - **Soberania e portabilidade:** todo o seu acervo e perfil ficam em um arquivo texto aberto, legível por humanos e máquinas, que você pode versionar no Git, fazer backup ou migrar de hospedagem a qualquer momento.
 - **Federação sem servidor (Bookring):** outras pessoas e coletivos colam a URL desse `data/catalog.json` na aba **Comunidade** para conectar e pesquisar os livros da sua estante em rede, sem depender de um servidor central.
-- **Schema `solidarity-catalog-v1` (versão `1.0`):** desenhado com inspiração conceitual em **Valueflows** e **FEP-0837** para evoluir gradualmente dos livros para redes mais amplas de **economia solidária**:
-  - Cada item separa campos genéricos de oferta solidária (`kind`, `offerTypes`: `venda`/`troca`/`doacao`/`emprestimo`, `condition`, `price`, `exchangeFor`, `status`) dos metadados específicos do tipo (`details: { author, isbn, publisher, year, language }`).
+- **Schema [`solidarity-catalog-v1` (versão `1.0`)](./docs/SCHEMA.md):** desenhado com inspiração conceitual em **Valueflows** e **FEP-0837** para evoluir gradualmente dos livros para redes mais amplas de **economia solidária**:
+  - Cada item separa campos genéricos de oferta solidária (`kind`, `offerTypes`: `venda`/`troca`/`doacao`/`emprestimo`, `condition`, `price`, `exchangeFor`, `status`) dos metadados específicos do tipo (`details`, preservando campos extras seguros para itens além de livros).
   - A lista `following` permite formar redes locais e regionais (*Bookrings*) de forma orgânica e autônoma, sem intermediários financeiros.
 
 ---
@@ -122,24 +122,37 @@ No rodapé de todas as páginas da vitrine existe o link **Dados abertos (JSON)*
 
 ```text
 cordel/
-├── index.html                  # Vitrine pública com busca e filtros solidários
-├── livro.html                  # Visualizador dinâmico de fallback (?slug=...)
-├── comunidade.html             # Rede descentralizada de estantes (Bookring)
-├── studio.html                 # Estúdio do Curador + Gerador de Posts e Stories
-├── feed.xml                    # Feed Atom 1.0 (RSS e Bridgy Fed)
+├── index.html                   # Vitrine pública com busca e filtros solidários
+├── livro.html                   # Visualizador dinâmico de fallback (?slug=...)
+├── comunidade.html              # Rede descentralizada de estantes (Bookring)
+├── studio.html                  # Estúdio do Curador + Gerador de Posts e Stories
+├── feed.xml                     # Feed Atom 1.0 (RSS e Bridgy Fed)
 ├── data/
-│   ├── catalog.json            # Fonte única de verdade (solidarity-catalog-v1)
-│   └── demo-amiga.json         # Estante de demonstração para testar o Bookring
-├── livros/*.html               # Páginas individuais estáticas com OpenGraph/JSON-LD/Microformats2
-├── capas/                      # Imagens otimizadas das capas
-├── assets/                     # Favicon SVG, imagem hero e fontes Inter locais
-├── css/                        # Design system modular (reset, tokens, layout, vitrine, livro, studio, comunidade)
+│   ├── catalog.json             # Fonte única de verdade (solidarity-catalog-v1)
+│   └── demo-amiga.json          # Estante de demonstração para testar o Bookring
+├── livros/*.html                # Páginas individuais estáticas com OpenGraph/JSON-LD/Microformats2
+├── capas/                       # Imagens otimizadas das capas
+├── assets/                      # Favicon SVG, imagem hero e fontes Inter locais
+├── css/                         # Design system modular (reset, tokens, layout, vitrine, livro, studio, comunidade)
 ├── js/
-│   ├── lib/                    # schema, utils, ui, idb, isbn, image-utils, zip, static-templates, static-exporter, github-publisher, fediverse, bookring
-│   ├── canvas/                 # Motor Canvas 2D (engine, templates-single, templates-list, copywriter, generator-ui)
-│   └── pages/                  # Controladores (vitrine, livro, studio, comunidade)
-├── scripts/sync-static.mjs     # Utilitário CLI zero-deps para regenerar livros/*.html e feed.xml
-└── .github/workflows/pages.yml # Deploy automático no GitHub Pages
+│   ├── lib/                     # sanitize, schema, i18n, utils, ui, cards, catalog-loader, idb, isbn, image-utils, zip, static-templates, static-exporter, github-publisher, fediverse, fediverse-modal, bookring
+│   ├── canvas/                  # Motor Canvas 2D (engine, templates-single, templates-list, copywriter, generator-ui, public-share-art)
+│   ├── studio/                  # Controladores modulares do Estúdio (state, confirm-dialog, books-controller, profile-controller, publish-controller)
+│   └── pages/                   # Pontos de entrada (vitrine, livro, studio, comunidade)
+├── scripts/
+│   ├── sync-static.mjs          # CLI zero-deps para regenerar livros/*.html e feed.xml
+│   ├── update-cordel.mjs        # Atualizador seguro do motor (preserva data/ e capas/)
+│   └── engine-manifest.json     # Manifesto único de arquivos do motor vs. conteúdo da estante
+├── tests/                       # Suíte zero-deps com node --test (i18n, schema, fediverse, bookring, static-templates, zip, utils)
+├── docs/
+│   └── SCHEMA.md                # Contrato formal do schema solidarity-catalog-v1 (v1.0)
+├── SECURITY.md                  # Política de segurança e canal privado de reporte
+├── CONTRIBUTING.md              # Guia para contribuidores (também em CONTRIBUTING.en.md)
+├── CODE_OF_CONDUCT.md           # Código de Conduta (também em CODE_OF_CONDUCT.en.md)
+└── .github/
+    ├── workflows/               # pages.yml (deploy), update-cordel.yml (atualização) e ci.yml (node --test)
+    ├── ISSUE_TEMPLATE/          # Formulários de bug e proposta de melhoria/schema
+    └── PULL_REQUEST_TEMPLATE.md # Checklist de revisão de PRs
 ```
 
 ---
@@ -148,8 +161,10 @@ cordel/
 
 Contribuições de código, tradução, acessibilidade, documentação e relatos de bugs são muito bem-vindas!
 
-- Leia o **[Guia para Contribuidores](./CONTRIBUTING.md)** para conhecer os princípios técnicos (*zero-build*, i18n, acessibilidade) e o fluxo de Pull Requests sob GNU AGPLv3.
-- Ao participar da comunidade, siga nosso **[Código de Conduta](./CODE_OF_CONDUCT.md)**.
+- Leia o **[Guia para Contribuidores](./CONTRIBUTING.md)** ([English](./CONTRIBUTING.en.md)) para conhecer os princípios técnicos (*zero-build*, i18n, acessibilidade, `node --test`) e o fluxo de Pull Requests sob GNU AGPLv3.
+- Consulte o **[Contrato do Schema (`docs/SCHEMA.md`)](./docs/SCHEMA.md)** antes de propor novos campos em `data/catalog.json`.
+- Para relatar vulnerabilidades de segurança de forma privada, siga a **[Política de Segurança (`SECURITY.md`)](./SECURITY.md)**.
+- Ao participar da comunidade, siga nosso **[Código de Conduta](./CODE_OF_CONDUCT.md)** ([English](./CODE_OF_CONDUCT.en.md)).
 
 ---
 

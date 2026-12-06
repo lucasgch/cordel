@@ -405,7 +405,7 @@ export function inicializarControladorLivros({ aoAbrirArteLivro, ativarAba }) {
     const anoBruto = document.getElementById("livro-ano-input").value.trim();
     const novoItem = normalizarItem({
       id,
-      kind: "book",
+      kind: itemAnterior?.kind || "book",
       slug,
       title,
       category: document.getElementById("livro-categoria-input").value,
@@ -423,6 +423,7 @@ export function inicializarControladorLivros({ aoAbrirArteLivro, ativarAba }) {
       featured: document.getElementById("livro-destaque-input").checked,
       createdAt: itemAnterior?.createdAt || new Date().toISOString(),
       details: {
+        ...(itemAnterior?.details || {}),
         author,
         isbn: limparIsbn(document.getElementById("livro-isbn").value),
         publisher: document.getElementById("livro-editora-input").value.trim(),

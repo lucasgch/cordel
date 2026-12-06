@@ -1,0 +1,67 @@
+name: "Relato de bug / Bug report"
+description: "Reporte um comportamento inesperado na Vitrine, Estúdio, Bookring, Canvas 2D ou scripts."
+title: "fix: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por ajudar a melhorar o **Cordel**!
+        > **Vulnerabilidade de segurança?** Não use este formulário — reporte de forma privada via [GitHub Security Advisories](https://github.com/lucasgch/cordel/security/advisories/new) (veja `SECURITY.md`).
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: "Área afetada / Affected area"
+      options:
+        - "Vitrine pública (index.html)"
+        - "Página do livro (livro.html / livros/*.html)"
+        - "Estúdio do Curador (studio.html)"
+        - "Gerador de Posts & Stories (Canvas 2D)"
+        - "Comunidade / Bookring (comunidade.html)"
+        - "Feed Atom / OpenGraph / Bridgy Fed"
+        - "Scripts CLI / GitHub Actions (sync-static / update-cordel)"
+        - "Outro"
+    validations:
+      required: true
+
+  - type: textarea
+    id: descricao
+    attributes:
+      label: "O que aconteceu? / What happened?"
+      description: "Descreva o problema de forma clara."
+      placeholder: "Ao tentar exportar o pacote .zip no Estúdio..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: passos
+    attributes:
+      label: "Passos para reproduzir / Steps to reproduce"
+      placeholder: |
+        1. Abrir `studio.html`
+        2. Clicar em '...'
+        3. Observar o erro '...'
+    validations:
+      required: true
+
+  - type: textarea
+    id: esperado
+    attributes:
+      label: "Comportamento esperado vs. observado / Expected vs. observed"
+    validations:
+      required: true
+
+  - type: input
+    id: ambiente
+    attributes:
+      label: "Navegador, sistema operacional e dispositivo / Browser, OS & device"
+      placeholder: "Ex.: Firefox 135 no Linux (desktop) / Safari iOS 18 (mobile)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidencias
+    attributes:
+      label: "Mensagens do console ou capturas de tela (opcional) / Console logs or screenshots"
+      description: "Se houver erros no console do navegador (F12), cole aqui. Evite colar tokens pessoais (PAT/API)."

@@ -1,5 +1,7 @@
 # Código de Conduta (Contributor Covenant)
 
+> **Português (Brasil)** · [English](./CODE_OF_CONDUCT.en.md)
+
 ## Nosso compromisso
 
 Nós, como membros, contribuidores e mantenedores do **Cordel**, nos comprometemos a fazer da participação em nossa comunidade uma experiência livre de assédio para todas as pessoas — independentemente de idade, porte físico, deficiência visível ou invisível, etnia, características sexuais, identidade e expressão de gênero, nível de experiência, escolaridade, situação socioeconômica, nacionalidade, aparência pessoal, raça, religião ou identidade e orientação sexual.
@@ -45,7 +47,10 @@ Este Código de Conduta aplica-se a todos os espaços da comunidade do Cordel (r
 
 ## Como reportar violações
 
-Casos de comportamento abusivo, assédio ou qualquer conduta inaceitável podem ser reportados diretamente à manutenção do projeto por meio de mensagem privada no Fediverso (handle indicado no perfil do mantenedor em `README.md` / repositório) ou abrindo contato privado com o mantenedor do repositório.
+Casos de comportamento abusivo, assédio ou qualquer conduta inaceitável podem ser reportados diretamente à manutenção do projeto por **e-mail privado** (endereço listado no perfil do mantenedor do repositório) ou pelo handle do Fediverso indicado no repositório.
+
+> [!NOTE]
+> **Aviso de privacidade sobre DMs no Fediverso:** mensagens diretas ("somente pessoas mencionadas") no Mastodon, Pleroma e demais servidores ActivityPub **não possuem criptografia ponta a ponta (E2EE)** — elas podem ser legíveis por administradores de instância ou expostas acidentalmente se outra conta for mencionada em uma resposta. Para relatos sensíveis, prefira **e-mail privado** (e, para vulnerabilidades de segurança de código, utilize o canal privado descrito em **[SECURITY.md](./SECURITY.md)** via *GitHub Security Advisories*).
 
 Todas as denúncias serão analisadas e investigadas com seriedade, prontidão e confidencialidade. Os mantenedores comprometem-se a proteger a privacidade e a segurança de quem reportar um incidente.
 

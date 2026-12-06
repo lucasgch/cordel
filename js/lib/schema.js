@@ -58,9 +58,55 @@ export function gerarSlug(texto = "") {
   );
 }
 
+const CHAVES_BLOQUEADAS_DETAILS = new Set(["__proto__", "constructor", "prototype"]);
+const CHAVES_LIVRO_DETAILS = new Set(["author", "isbn", "publisher", "year", "language"]);
+const MAX_CAMPOS_EXTRAS_DETAILS = 32;
+
+function extrairCamposExtrasDetails(details) {
+  const extras = {};
+  let contagem = 0;
+
+  for (const [chave, valor] of Object.entries(details)) {
+    if (
+      !chave ||
+      chave.length > 64 ||
+      CHAVES_BLOQUEADAS_DETAILS.has(chave) ||
+      CHAVES_LIVRO_DETAILS.has(chave)
+    ) {
+      continue;
+    }
+    if (contagem >= MAX_CAMPOS_EXTRAS_DETAILS) break;
+
+    if (
+      typeof valor === "string" ||
+      typeof valor === "boolean" ||
+      valor === null ||
+      (typeof valor === "number" && Number.isFinite(valor))
+    ) {
+      extras[chave] = typeof valor === "string" ? valor.trim() : valor;
+      contagem += 1;
+    } else if (Array.isArray(valor)) {
+      extras[chave] = valor
+        .filter(
+          (v) =>
+            typeof v === "string" ||
+            typeof v === "boolean" ||
+            (typeof v === "number" && Number.isFinite(v)),
+        )
+        .slice(0, 32)
+        .map((v) => (typeof v === "string" ? v.trim() : v));
+      contagem += 1;
+    }
+  }
+
+  return extras;
+}
+
 export function normalizarItem(item, indice = 0) {
   const details =
-    item?.details && typeof item.details === "object" ? item.details : {};
+    item?.details && typeof item.details === "object" && !Array.isArray(item.details)
+      ? item.details
+      : {};
   const id = String(item?.id || `item-${String(indice + 1).padStart(3, "0")}`);
   const title = String(item?.title || item?.nome || "Sem título").trim();
   // Sanitizado para [a-z0-9-], nunca aceita "/" nem ".."
@@ -82,6 +128,8 @@ export function normalizarItem(item, indice = 0) {
     sanitizarCaminhoRelativoSeguro(item?.image, ["capas/", "assets/"]) ||
     sanitizarUrlExterna(item?.image, { permitirHttpLocal: true }) ||
     "./assets/hero.jpg";
+
+  const extrasDetails = extrairCamposExtrasDetails(details);
 
   return {
     id,
@@ -116,6 +164,7 @@ export function normalizarItem(item, indice = 0) {
       publisher: String(details.publisher || "").trim(),
       year: details.year ? Number(details.year) : null,
       language: String(details.language || "pt-BR").trim(),
+      ...extrasDetails,
     },
   };
 }
