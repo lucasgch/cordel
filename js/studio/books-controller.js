@@ -354,6 +354,7 @@ export function inicializarControladorLivros({ aoAbrirArteLivro, ativarAba }) {
       if (infoCaminho) infoCaminho.textContent = t("livroModal.capaPendenteInfo");
       mostrarToast(t("livroModal.toastCapaComprimida"), "sucesso", 2600);
     } catch (erro) {
+      atualizarTextosModal();
       mostrarToast(erro.message || t("livroModal.toastCapaErro"), "erro");
     }
   }

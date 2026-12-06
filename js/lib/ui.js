@@ -50,6 +50,39 @@ export function inicializarTema(temaPadraoLoja = "claro") {
   }
 }
 
+function obterHostToasts() {
+  const dialogosAbertos = document.querySelectorAll?.("dialog[open]");
+  if (dialogosAbertos?.length) {
+    return dialogosAbertos[dialogosAbertos.length - 1];
+  }
+  return document.body;
+}
+
+function anexarContainerToastsNoHost(container) {
+  const host = obterHostToasts();
+  if (!host) return;
+  if (container.parentElement !== host) {
+    host.appendChild(container);
+  }
+  if (
+    host !== document.body &&
+    typeof host.addEventListener === "function" &&
+    !host.dataset?.toastsCloseVinculado
+  ) {
+    if (host.dataset) host.dataset.toastsCloseVinculado = "true";
+    host.addEventListener(
+      "close",
+      () => {
+        if (host.dataset) delete host.dataset.toastsCloseVinculado;
+        if (container.parentElement === host) {
+          anexarContainerToastsNoHost(container);
+        }
+      },
+      { once: true }
+    );
+  }
+}
+
 export function mostrarToast(mensagem, tipo = "info", duracaoMs = 3800) {
   let container = document.querySelector(".container-toasts");
   if (!container) {
@@ -57,8 +90,8 @@ export function mostrarToast(mensagem, tipo = "info", duracaoMs = 3800) {
     container.className = "container-toasts";
     container.setAttribute("role", "status");
     container.setAttribute("aria-live", "polite");
-    document.body.appendChild(container);
   }
+  anexarContainerToastsNoHost(container);
 
   const toast = document.createElement("div");
   toast.className = `toast toast-${tipo}`;
