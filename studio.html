@@ -24,11 +24,11 @@
 
     <input type="checkbox" id="menu-toggle" class="menu-toggle">
     <label for="menu-toggle" class="botao-menu">
-      <span class="sr-only">Abrir ou fechar menu</span>
+      <span class="sr-only" data-i18n="nav.menuAria">Abrir ou fechar menu</span>
       <span aria-hidden="true">&#9776;</span>
     </label>
 
-    <nav class="site-nav" aria-label="Principal">
+    <nav class="site-nav" data-i18n-aria="nav.principalAria" aria-label="Principal">
       <ul>
         <li><a href="./index.html" data-i18n="nav.vitrine">Vitrine</a></li>
         <li><a href="./comunidade.html" data-i18n="nav.comunidade">Comunidade</a></li>
@@ -45,7 +45,7 @@
       <div class="studio-topo-info">
         <h1 id="titulo-studio" data-i18n="studio.titulo">Estúdio do Curador</h1>
         <div class="studio-status-linha">
-          <span id="indicador-rascunho" class="indicador-rascunho" data-dirty="false">Carregando rascunho…</span>
+          <span id="indicador-rascunho" class="indicador-rascunho" data-dirty="false" data-i18n="studio.carregandoRascunho">Carregando rascunho…</span>
           <span id="resumo-contadores-topo">0 livros</span>
           <span id="resumo-capas-topo">0 capas locais</span>
         </div>
@@ -79,7 +79,7 @@
       </div>
     </aside>
 
-    <div class="studio-tabs" role="tablist" aria-label="Seções do Estúdio">
+    <div class="studio-tabs" role="tablist" data-i18n-aria="studio.tabsAria" aria-label="Seções do Estúdio">
       <button type="button" class="tab-btn" role="tab" id="tab-livros" aria-controls="painel-livros" aria-selected="true" data-tab="livros">
         <span data-i18n="studio.tabAcervo">Acervo</span> (<span id="badge-tab-livros">0</span>)
       </button>
@@ -135,45 +135,45 @@
 
         <div class="campo-grupo">
           <label for="perfil-tagline" data-i18n="studio.perfilTagline">Descrição curta (tagline)</label>
-          <input id="perfil-tagline" type="text" maxlength="180" placeholder="Livros cuidados e abertos à venda acessível, troca e circulação no Fediverso.">
+          <input id="perfil-tagline" type="text" maxlength="180" data-i18n-placeholder="studio.perfilTaglinePlaceholder" placeholder="Livros cuidados e abertos à venda acessível, troca e circulação no Fediverso.">
         </div>
 
         <div class="grid-form-3">
           <div class="campo-grupo">
             <label for="perfil-cidade" data-i18n="studio.perfilCidade">Cidade</label>
-            <input id="perfil-cidade" type="text" maxlength="60" placeholder="ex.: São José">
+            <input id="perfil-cidade" type="text" maxlength="60" data-i18n-placeholder="studio.perfilCidadePlaceholder" placeholder="ex.: São José">
           </div>
           <div class="campo-grupo">
             <label for="perfil-regiao" data-i18n="studio.perfilRegiao">Estado / Região</label>
-            <input id="perfil-regiao" type="text" maxlength="30" placeholder="ex.: SC">
+            <input id="perfil-regiao" type="text" maxlength="30" data-i18n-placeholder="studio.perfilRegiaoPlaceholder" placeholder="ex.: SC">
           </div>
           <div class="campo-grupo">
             <label for="perfil-pais" data-i18n="studio.perfilPais">País (ISO)</label>
-            <input id="perfil-pais" type="text" maxlength="10" placeholder="BR">
+            <input id="perfil-pais" type="text" maxlength="10" data-i18n-placeholder="studio.perfilPaisPlaceholder" placeholder="BR">
           </div>
         </div>
 
         <div class="grid-form-2">
           <div class="campo-grupo">
             <label for="perfil-fediverso" data-i18n="studio.perfilFediverso">Handle no Fediverso</label>
-            <input id="perfil-fediverso" type="text" placeholder="@seuusuario@mastodon.social" autocomplete="off">
-            <span id="preview-handle-fedi" class="campo-ajuda">Formato: @usuario@instancia.tld (ativa verificação rel="me").</span>
+            <input id="perfil-fediverso" type="text" data-i18n-placeholder="studio.perfilFediversoPlaceholder" placeholder="@seuusuario@mastodon.social" autocomplete="off">
+            <span id="preview-handle-fedi" class="campo-ajuda" data-i18n="studio.perfilHandleAjuda">Formato: @usuario@instancia.tld (ativa verificação rel="me").</span>
           </div>
           <div class="campo-grupo">
             <label for="perfil-url" data-i18n="studio.perfilUrl">URL pública da sua loja</label>
-            <input id="perfil-url" type="url" placeholder="https://usuario.github.io/cordel">
-            <span class="campo-ajuda">Usada para gerar links absolutos no OpenGraph e no feed.xml.</span>
+            <input id="perfil-url" type="url" data-i18n-placeholder="studio.perfilUrlPlaceholder" placeholder="https://usuario.github.io/cordel">
+            <span class="campo-ajuda" data-i18n="studio.perfilUrlAjuda">Usada para gerar links absolutos no OpenGraph e no feed.xml.</span>
           </div>
         </div>
 
         <div class="grid-form-2">
           <div class="campo-grupo">
             <label for="perfil-email" data-i18n="studio.perfilEmail">E-mail de contato (opcional)</label>
-            <input id="perfil-email" type="email" placeholder="contato@exemplo.org">
+            <input id="perfil-email" type="email" data-i18n-placeholder="studio.perfilEmailPlaceholder" placeholder="contato@exemplo.org">
           </div>
           <div class="campo-grupo">
             <label for="perfil-matrix" data-i18n="studio.perfilMatrix">Matrix (opcional)</label>
-            <input id="perfil-matrix" type="text" placeholder="@usuario:matrix.org">
+            <input id="perfil-matrix" type="text" data-i18n-placeholder="studio.perfilMatrixPlaceholder" placeholder="@usuario:matrix.org">
           </div>
         </div>
 
@@ -223,8 +223,8 @@
         </p>
 
         <div class="linha-adicionar-rede">
-          <label for="input-nova-loja-rede" class="sr-only">URL catalog.json</label>
-          <input id="input-nova-loja-rede" type="url" placeholder="https://outra-pessoa.github.io/cordel/data/catalog.json">
+          <label for="input-nova-loja-rede" class="sr-only" data-i18n="studio.followingUrlAria">URL do catalog.json</label>
+          <input id="input-nova-loja-rede" type="url" data-i18n-placeholder="studio.followingPlaceholder" placeholder="https://outra-pessoa.github.io/cordel/data/catalog.json">
           <button type="button" id="btn-adicionar-following" class="btn btn-secundario" data-i18n="studio.followingAdicionar">Adicionar loja</button>
         </div>
 
@@ -305,7 +305,7 @@
         <div class="grid-form-2">
           <div class="campo-grupo">
             <label for="gh-repo" data-i18n="studio.ghRepoLabel">Repositório (usuario/repositorio)</label>
-            <input id="gh-repo" type="text" placeholder="ex.: lucasgch/cordel" autocomplete="off">
+            <input id="gh-repo" type="text" data-i18n-placeholder="studio.ghRepoPlaceholder" placeholder="ex.: lucasgch/cordel" autocomplete="off">
           </div>
           <div class="campo-grupo">
             <label for="gh-branch" data-i18n="studio.ghBranchLabel">Branch</label>
@@ -345,9 +345,9 @@
       <section class="card-secao">
         <h2 data-i18n="studio.passosTitulo">Como publicar em 3 passos (GitHub Pages / Codeberg / Neocities)</h2>
         <ol class="passos-publicacao">
-          <li>Exporte o pacote acima (gravando direto na pasta local ou extraindo o <code>.zip</code> na raiz do repositório).</li>
-          <li>Envie as alterações para o seu repositório Git: <code>git add . &amp;&amp; git commit -m "Atualiza estante" &amp;&amp; git push</code> (ou suba os arquivos pela interface web).</li>
-          <li>Sua vitrine, os links com preview rico no Fediverso (<code>/livros/slug.html</code>) e o <code>feed.xml</code> estarão no ar automaticamente!</li>
+          <li><span data-i18n="studio.passo1Inicio">Exporte o pacote acima (gravando direto na pasta local ou extraindo o</span> <code>.zip</code> <span data-i18n="studio.passo1Fim">na raiz do repositório).</span></li>
+          <li><span data-i18n="studio.passo2Inicio">Envie as alterações para o seu repositório Git:</span> <code data-i18n="studio.passo2Cmd">git add . &amp;&amp; git commit -m "Atualiza estante" &amp;&amp; git push</code> <span data-i18n="studio.passo2Fim">(ou suba os arquivos pela interface web).</span></li>
+          <li><span data-i18n="studio.passo3Inicio">Sua vitrine, os links com preview rico no Fediverso (</span><code>/livros/slug.html</code><span data-i18n="studio.passo3Meio">) e o</span> <code>feed.xml</code> <span data-i18n="studio.passo3Fim">estarão no ar automaticamente!</span></li>
         </ol>
       </section>
 
@@ -358,9 +358,9 @@
           Com o serviço aberto e gratuito Bridgy Fed, qualquer pessoa no Mastodon ou Pleroma pode seguir a sua estante diretamente:
         </p>
         <ol class="passos-publicacao">
-          <li>Configure a <strong>URL pública da sua loja</strong> e seu <strong>handle do Fediverso</strong> na aba <em>Perfil &amp; Fediverso</em> e publique a estante.</li>
-          <li>Acesse <a href="https://fed.brid.gy/" target="_blank" rel="noopener noreferrer">fed.brid.gy</a> e ative seu domínio (com domínio próprio ou GitHub Pages) usando o feed <code>feed.xml</code>.</li>
-          <li>A partir daí, novos livros publicados aparecerão automaticamente na timeline de quem seguir sua loja no Fediverso — mantendo sua hospedagem 100% estática.</li>
+          <li><span data-i18n="studio.bridgyPasso1Inicio">Configure a</span> <strong data-i18n="studio.bridgyPasso1Url">URL pública da sua loja</strong> <span data-i18n="studio.bridgyPasso1E">e seu</span> <strong data-i18n="studio.bridgyPasso1Handle">handle do Fediverso</strong> <span data-i18n="studio.bridgyPasso1Aba">na aba</span> <em data-i18n="studio.tabPerfil">Perfil &amp; Fediverso</em> <span data-i18n="studio.bridgyPasso1Fim">e publique a estante.</span></li>
+          <li><span data-i18n="studio.bridgyPasso2Inicio">Acesse</span> <a href="https://fed.brid.gy/" target="_blank" rel="noopener noreferrer">fed.brid.gy</a> <span data-i18n="studio.bridgyPasso2Meio">e ative seu domínio (com domínio próprio ou GitHub Pages) usando o feed</span> <code>feed.xml</code>.</li>
+          <li data-i18n="studio.bridgyPasso3">A partir daí, novos livros publicados aparecerão automaticamente na timeline de quem seguir sua loja no Fediverso — mantendo sua hospedagem 100% estática.</li>
         </ol>
       </section>
     </section>
@@ -486,7 +486,7 @@
             </div>
 
             <div class="canvas-palco">
-              <canvas id="canvas-preview-arte" width="1080" height="1080" aria-label="Image preview"></canvas>
+              <canvas id="canvas-preview-arte" width="1080" height="1080" data-i18n-aria="arte.previewAria" aria-label="Pré-visualização da imagem"></canvas>
             </div>
 
             <div id="arte-controles-slide" class="controles-slide" hidden>
@@ -533,8 +533,11 @@
               <summary data-i18n="arte.apiSummary">Publicação direta com imagem + Alt Text (API Mastodon / Pleroma / GoToSocial)</summary>
               <div class="detalhes-api-corpo">
                 <p class="campo-ajuda">
-                  Opcional e 100% no navegador (sem servidor intermediário). Crie um aplicativo pessoal nas preferências da sua instância
-                  com permissões <code>read:accounts</code>, <code>write:media</code> e <code>write:statuses</code> e cole o token abaixo.
+                  <span data-i18n="arte.apiDescInicio">Opcional e 100% no navegador (sem servidor intermediário). Crie um aplicativo pessoal nas preferências da sua instância com permissões</span>
+                  <code>read:accounts</code>, <code>write:media</code>
+                  <span data-i18n="arte.apiDescMeio">e</span>
+                  <code>write:statuses</code>
+                  <span data-i18n="arte.apiDescFim">e cole o token abaixo.</span>
                 </p>
 
                 <div class="grid-form-2">
@@ -575,8 +578,8 @@
   <!-- MODAL: CADASTRO / EDIÇÃO DE LIVRO -->
   <dialog id="modal-livro" class="modal-cordel modal-livro-editor" aria-labelledby="modal-livro-titulo">
     <div class="modal-header">
-      <h2 id="modal-livro-titulo">Cadastrar livro</h2>
-      <button type="button" id="btn-fechar-modal-livro" class="modal-fechar" aria-label="Fechar editor">&times;</button>
+      <h2 id="modal-livro-titulo">Cadastrar novo livro</h2>
+      <button type="button" id="btn-fechar-modal-livro" class="modal-fechar" data-i18n-aria="livroModal.fecharAria" aria-label="Fechar editor">&times;</button>
     </div>
 
     <form id="form-livro" class="modal-body">
@@ -585,22 +588,22 @@
       <!-- Busca assistida por ISBN -->
       <div class="barra-isbn">
         <div class="campo-grupo">
-          <label for="livro-isbn">ISBN (opcional — preenchimento automático via Open Library)</label>
-          <input id="livro-isbn" type="text" placeholder="ex.: 9788576574446" autocomplete="off">
+          <label for="livro-isbn" data-i18n="livroModal.isbnLabel">ISBN (opcional — preenchimento automático via Open Library)</label>
+          <input id="livro-isbn" type="text" data-i18n-placeholder="livroModal.isbnPlaceholder" placeholder="ex.: 9788576574446" autocomplete="off">
         </div>
-        <button type="button" id="btn-buscar-isbn" class="btn btn-secundario">Buscar por ISBN</button>
+        <button type="button" id="btn-buscar-isbn" class="btn btn-secundario" data-i18n="livroModal.buscarIsbn">Buscar por ISBN</button>
       </div>
 
       <!-- Upload de capa com compressão automática WebP -->
       <div id="zona-upload-capa" class="upload-capa-area">
-        <img id="preview-capa-livro" class="upload-capa-preview" src="./assets/hero.jpg" alt="Pré-visualização da capa">
+        <img id="preview-capa-livro" class="upload-capa-preview" src="./assets/hero.jpg" data-i18n-alt="livroModal.capaPreviewAlt" alt="Pré-visualização da capa">
         <div class="upload-capa-controles">
-          <strong style="font-size: var(--text-sm);">Capa do exemplar</strong>
-          <p id="status-capa-livro" class="campo-ajuda">
+          <strong style="font-size: var(--text-sm);" data-i18n="livroModal.capaTitulo">Capa do exemplar</strong>
+          <p id="status-capa-livro" class="campo-ajuda" data-i18n="livroModal.capaAjuda">
             Arraste uma imagem aqui ou selecione um arquivo. A capa é redimensionada e otimizada para WebP automaticamente no navegador.
           </p>
           <div class="upload-capa-botoes">
-            <label for="input-arquivo-capa" class="btn btn-secundario btn-compacto">Selecionar imagem</label>
+            <label for="input-arquivo-capa" class="btn btn-secundario btn-compacto" data-i18n="livroModal.selecionarImagem">Selecionar imagem</label>
             <input id="input-arquivo-capa" type="file" accept="image/*" hidden>
             <span id="info-caminho-capa" class="campo-ajuda"></span>
           </div>
@@ -609,109 +612,109 @@
 
       <div class="grid-form-2">
         <div class="campo-grupo">
-          <label for="livro-titulo-input">Título *</label>
+          <label for="livro-titulo-input" data-i18n="livroModal.tituloLabel">Título *</label>
           <input id="livro-titulo-input" type="text" required maxlength="140">
         </div>
         <div class="campo-grupo">
-          <label for="livro-autor-input">Autor(a) *</label>
+          <label for="livro-autor-input" data-i18n="livroModal.autorLabel">Autor(a) *</label>
           <input id="livro-autor-input" type="text" required maxlength="120">
         </div>
       </div>
 
       <div class="grid-form-2">
         <div class="campo-grupo">
-          <label for="livro-slug-input">Slug da URL (<code>livros/slug.html</code>) *</label>
+          <label for="livro-slug-input"><span data-i18n="livroModal.slugLabel">Slug da URL</span> (<code>livros/slug.html</code>) *</label>
           <input id="livro-slug-input" type="text" required maxlength="80" pattern="[a-z0-9\-]+">
         </div>
         <div class="campo-grupo">
-          <label for="livro-categoria-input">Categoria</label>
+          <label for="livro-categoria-input" data-i18n="livro.categoria">Categoria</label>
           <select id="livro-categoria-input">
-            <option value="ficcao">Ficção Científica</option>
-            <option value="fantasia">Fantasia</option>
-            <option value="terror">Terror</option>
-            <option value="nao-ficcao">Não Ficção</option>
-            <option value="literatura">Literatura</option>
-            <option value="desenvolvimento">Desenvolvimento</option>
-            <option value="quadrinhos">Quadrinhos</option>
-            <option value="poesia">Poesia</option>
-            <option value="tecnologia">Tecnologia</option>
-            <option value="outros">Outros</option>
+            <option value="ficcao" data-i18n="cat.ficcao">Ficção Científica</option>
+            <option value="fantasia" data-i18n="cat.fantasia">Fantasia</option>
+            <option value="terror" data-i18n="cat.terror">Terror</option>
+            <option value="nao-ficcao" data-i18n="cat.nao-ficcao">Não Ficção</option>
+            <option value="literatura" data-i18n="cat.literatura">Literatura</option>
+            <option value="desenvolvimento" data-i18n="cat.desenvolvimento">Desenvolvimento</option>
+            <option value="quadrinhos" data-i18n="cat.quadrinhos">Quadrinhos</option>
+            <option value="poesia" data-i18n="cat.poesia">Poesia</option>
+            <option value="tecnologia" data-i18n="cat.tecnologia">Tecnologia</option>
+            <option value="outros" data-i18n="cat.outros">Outros</option>
           </select>
         </div>
       </div>
 
       <div class="campo-grupo">
-        <label>Modalidades de oferta solidária * (marque pelo menos uma)</label>
+        <label data-i18n="livroModal.modalidadesLabel">Modalidades de oferta solidária * (marque pelo menos uma)</label>
         <div class="grupo-checkboxes">
-          <label class="pill-check"><input type="checkbox" name="offerTypes" value="venda" checked> Venda</label>
-          <label class="pill-check"><input type="checkbox" name="offerTypes" value="troca"> Troca</label>
-          <label class="pill-check"><input type="checkbox" name="offerTypes" value="doacao"> Doação</label>
-          <label class="pill-check"><input type="checkbox" name="offerTypes" value="emprestimo"> Empréstimo</label>
+          <label class="pill-check"><input type="checkbox" name="offerTypes" value="venda" checked> <span data-i18n="oferta.venda">Venda</span></label>
+          <label class="pill-check"><input type="checkbox" name="offerTypes" value="troca"> <span data-i18n="oferta.troca">Troca</span></label>
+          <label class="pill-check"><input type="checkbox" name="offerTypes" value="doacao"> <span data-i18n="oferta.doacao">Doação</span></label>
+          <label class="pill-check"><input type="checkbox" name="offerTypes" value="emprestimo"> <span data-i18n="oferta.emprestimo">Empréstimo</span></label>
         </div>
       </div>
 
       <div class="grid-form-3">
         <div class="campo-grupo" id="grupo-preco-livro">
-          <label for="livro-preco-input">Preço (R$)</label>
-          <input id="livro-preco-input" type="number" min="0" step="0.01" placeholder="ex.: 45.00">
+          <label id="label-preco-livro" for="livro-preco-input">Preço (R$)</label>
+          <input id="livro-preco-input" type="number" min="0" step="0.01" data-i18n-placeholder="livroModal.precoPlaceholder" placeholder="ex.: 45.00">
         </div>
         <div class="campo-grupo">
-          <label for="livro-conservacao-input">Conservação</label>
+          <label for="livro-conservacao-input" data-i18n="livro.conservacao">Conservação</label>
           <select id="livro-conservacao-input">
-            <option value="novo">Novo</option>
-            <option value="seminovo" selected>Seminovo</option>
-            <option value="usado">Usado</option>
-            <option value="desgastado">Com marcas de uso</option>
+            <option value="novo" data-i18n="cond.novo">Novo</option>
+            <option value="seminovo" selected data-i18n="cond.seminovo">Seminovo</option>
+            <option value="usado" data-i18n="cond.usado">Usado</option>
+            <option value="desgastado" data-i18n="cond.desgastado">Com marcas de uso</option>
           </select>
         </div>
         <div class="campo-grupo">
-          <label for="livro-status-input">Status</label>
+          <label for="livro-status-input" data-i18n="livroModal.statusLabel">Status</label>
           <select id="livro-status-input">
-            <option value="disponivel" selected>Disponível</option>
-            <option value="reservado">Reservado</option>
-            <option value="indisponivel">Indisponível</option>
+            <option value="disponivel" selected data-i18n="status.disponivel">Disponível</option>
+            <option value="reservado" data-i18n="status.reservado">Reservado</option>
+            <option value="indisponivel" data-i18n="status.indisponivel">Indisponível</option>
           </select>
         </div>
       </div>
 
       <div class="campo-grupo" id="grupo-troca-livro">
-        <label for="livro-troca-input">O que você aceita na troca? (opcional)</label>
-        <input id="livro-troca-input" type="text" maxlength="200" placeholder="ex.: Ficção científica, quadrinhos ou livros de pensamento social">
+        <label for="livro-troca-input" data-i18n="livroModal.trocaLabel">O que você aceita na troca? (opcional)</label>
+        <input id="livro-troca-input" type="text" maxlength="200" data-i18n-placeholder="livroModal.trocaPlaceholder" placeholder="ex.: Ficção científica, quadrinhos ou livros de pensamento social">
       </div>
 
       <div class="grid-form-3">
         <div class="campo-grupo">
-          <label for="livro-editora-input">Editora</label>
+          <label for="livro-editora-input" data-i18n="livro.editora">Editora</label>
           <input id="livro-editora-input" type="text" maxlength="80">
         </div>
         <div class="campo-grupo">
-          <label for="livro-ano-input">Ano</label>
+          <label for="livro-ano-input" data-i18n="livro.ano">Ano</label>
           <input id="livro-ano-input" type="number" min="1450" max="2100" placeholder="2024">
         </div>
         <div class="campo-grupo">
-          <label for="livro-tags-input">Etiquetas (separadas por vírgula)</label>
-          <input id="livro-tags-input" type="text" placeholder="Cyberpunk, Clássico">
+          <label for="livro-tags-input" data-i18n="livroModal.tagsLabel">Etiquetas (separadas por vírgula)</label>
+          <input id="livro-tags-input" type="text" data-i18n-placeholder="livroModal.tagsPlaceholder" placeholder="Cyberpunk, Clássico">
         </div>
       </div>
 
       <div class="campo-grupo">
-        <label for="livro-nota-input">Nota da curadoria (comentário pessoal sobre o exemplar)</label>
-        <input id="livro-nota-input" type="text" maxlength="240" placeholder="ex.: Edição bem conservada, sem grifos.">
+        <label for="livro-nota-input" data-i18n="livroModal.notaLabel">Nota da curadoria (comentário pessoal sobre o exemplar)</label>
+        <input id="livro-nota-input" type="text" maxlength="240" data-i18n-placeholder="livroModal.notaPlaceholder" placeholder="ex.: Edição bem conservada, sem grifos.">
       </div>
 
       <div class="campo-grupo">
-        <label for="livro-descricao-input">Sinopse / Descrição</label>
-        <textarea id="livro-descricao-input" rows="3" placeholder="Conte um pouco sobre a obra…"></textarea>
+        <label for="livro-descricao-input" data-i18n="livroModal.descricaoLabel">Sinopse / Descrição</label>
+        <textarea id="livro-descricao-input" rows="3" data-i18n-placeholder="livroModal.descricaoPlaceholder" placeholder="Conte um pouco sobre a obra…"></textarea>
       </div>
 
       <label class="checkbox-inline">
         <input type="checkbox" id="livro-destaque-input">
-        Marcar como destaque na vitrine
+        <span data-i18n="livroModal.destaqueLabel">Marcar como destaque na vitrine</span>
       </label>
 
       <div class="modal-acoes">
-        <button type="submit" class="btn btn-primario">Salvar livro no rascunho</button>
-        <button type="button" id="btn-cancelar-livro" class="btn btn-sutil">Cancelar</button>
+        <button type="submit" class="btn btn-primario" data-i18n="livroModal.salvarBtn">Salvar livro no rascunho</button>
+        <button type="button" id="btn-cancelar-livro" class="btn btn-sutil" data-i18n="comum.cancelar">Cancelar</button>
       </div>
     </form>
   </dialog>
@@ -719,14 +722,14 @@
   <!-- MODAL GENÉRICO DE CONFIRMAÇÃO (sem window.confirm) -->
   <dialog id="modal-confirmacao" class="modal-cordel" aria-labelledby="modal-conf-titulo">
     <div class="modal-header">
-      <h2 id="modal-conf-titulo">Confirmar ação</h2>
-      <button type="button" id="btn-fechar-conf" class="modal-fechar" aria-label="Fechar confirmação">&times;</button>
+      <h2 id="modal-conf-titulo" data-i18n="confirmacao.tituloPadrao">Confirmar ação</h2>
+      <button type="button" id="btn-fechar-conf" class="modal-fechar" data-i18n-aria="confirmacao.fecharAria" aria-label="Fechar confirmação">&times;</button>
     </div>
     <div class="modal-body">
       <p id="modal-conf-texto" style="font-size: var(--text-sm); color: var(--text-muted);"></p>
       <div class="modal-acoes">
-        <button type="button" id="btn-conf-confirmar" class="btn btn-primario">Confirmar</button>
-        <button type="button" id="btn-conf-cancelar" class="btn btn-sutil">Cancelar</button>
+        <button type="button" id="btn-conf-confirmar" class="btn btn-primario" data-i18n="comum.confirmar">Confirmar</button>
+        <button type="button" id="btn-conf-cancelar" class="btn btn-sutil" data-i18n="comum.cancelar">Cancelar</button>
       </div>
     </div>
   </dialog>
@@ -735,7 +738,7 @@
   <dialog id="modal-publicar-agora" class="modal-cordel" aria-labelledby="modal-pub-titulo">
     <div class="modal-header">
       <h2 id="modal-pub-titulo" data-i18n="studio.modalPubTitulo">Aplicar alterações na Vitrine agora?</h2>
-      <button type="button" id="btn-fechar-modal-pub" class="modal-fechar" aria-label="Fechar">&times;</button>
+      <button type="button" id="btn-fechar-modal-pub" class="modal-fechar" data-i18n-aria="comum.fechar" aria-label="Fechar">&times;</button>
     </div>
     <div class="modal-body">
       <p id="modal-pub-texto" class="descricao-modal-pub" data-i18n="studio.modalPubDesc">
@@ -763,8 +766,8 @@
         <li><a href="./index.html" data-i18n="nav.vitrine">Vitrine</a></li>
         <li><a href="./comunidade.html" data-i18n="nav.comunidade">Comunidade</a></li>
         <li><a href="./data/catalog.json" data-i18n="footer.dadosAbertos" data-i18n-title="footer.dadosAbertosTitle" title="Arquivo aberto data/catalog.json usado para conectar esta estante na rede Bookring">Dados abertos (JSON)</a></li>
-        <li><a href="./feed.xml">Feed Atom</a></li>
-        <li><a id="rodape-link-fediverso" href="#" target="_blank" rel="noopener noreferrer" hidden>Fediverso</a></li>
+        <li><a href="./feed.xml" data-i18n="footer.feedAtom">Feed Atom</a></li>
+        <li><a id="rodape-link-fediverso" href="#" target="_blank" rel="noopener noreferrer" data-i18n="card.fediverso" hidden>Fediverso</a></li>
       </ul>
     </div>
     <div class="footer-meta">

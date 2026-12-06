@@ -1,3 +1,5 @@
+import { t } from "./i18n.js";
+
 /**
  * Utilitários de otimização de imagens de capa no navegador (redimensionamento + WebP).
  */
@@ -20,7 +22,7 @@ function carregarImagemDeBlob(blob) {
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      reject(new Error("Não foi possível decodificar a imagem selecionada."));
+      reject(new Error(t("imagem.erroDecodificar")));
     };
     img.src = url;
   });
@@ -41,7 +43,7 @@ export async function comprimirCapaParaWebP(
   { maxLargura = 720, maxAltura = 1080, qualidade = 0.84 } = {}
 ) {
   if (!arquivo || !arquivo.type?.startsWith("image/")) {
-    throw new Error("Selecione um arquivo de imagem válido (JPG, PNG, WebP ou AVIF).");
+    throw new Error(t("imagem.erroFormato"));
   }
 
   const img = await carregarImagemDeBlob(arquivo);
@@ -67,7 +69,7 @@ export async function comprimirCapaParaWebP(
   }
 
   if (!blob) {
-    throw new Error("Falha ao converter a imagem de capa.");
+    throw new Error(t("imagem.erroConverter"));
   }
 
   return {

@@ -9,7 +9,12 @@ import { comprimirCapaParaWebP, formatarTamanhoArquivo } from "../lib/image-util
 import { buscarLivroPorIsbn, limparIsbn } from "../lib/isbn.js";
 import { ROTULOS_STATUS, gerarSlug, normalizarItem } from "../lib/schema.js";
 import { configurarFecharDialogBackdrop, mostrarToast } from "../lib/ui.js";
-import { debounce, formatarResumoOferta, normalizarTexto } from "../lib/utils.js";
+import {
+  debounce,
+  formatarResumoOferta,
+  normalizarTexto,
+  obterSimboloMoeda,
+} from "../lib/utils.js";
 import { pedirConfirmacao } from "./confirm-dialog.js";
 import { estado, obterSrcCapa, persistirEstado, registrarObjectUrl } from "./state.js";
 
@@ -43,6 +48,9 @@ export function inicializarControladorLivros({ aoAbrirArteLivro, ativarAba }) {
     slugEditadoManualmente: false,
     capaPendente: null, // { blob, ext, width, height, size, originalSize, previewUrl }
     caminhoCapaAtual: "",
+    itemEditando: null, // { id, title, currency } | null
+    moedaAtual: "BRL",
+    buscandoIsbn: false,
   };
 
   function limparCapaPendente() {
@@ -50,6 +58,62 @@ export function inicializarControladorLivros({ aoAbrirArteLivro, ativarAba }) {
       URL.revokeObjectURL(uiEstado.capaPendente.previewUrl);
     }
     uiEstado.capaPendente = null;
+  }
+
+  function atualizarRotuloPreco(moeda = estado.catalogo?.store?.currency || "BRL") {
+    const labelPreco = document.getElementById("label-preco-livro");
+    if (!labelPreco) return;
+    labelPreco.textContent = t("livroModal.precoLabel", {
+      simbolo: obterSimboloMoeda(moeda),
+    });
+  }
+
+  function atualizarTextosModal() {
+    const modal = document.getElementById("modal-livro");
+    const editando = Boolean(uiEstado.itemEditando);
+    const moeda = modal?.open
+      ? uiEstado.moedaAtual
+      : estado.catalogo?.store?.currency || "BRL";
+
+    atualizarRotuloPreco(moeda);
+
+    const tituloEl = document.getElementById("modal-livro-titulo");
+    if (tituloEl) {
+      tituloEl.textContent = editando
+        ? t("livroModal.tituloEditar", { titulo: uiEstado.itemEditando.title })
+        : t("livroModal.tituloNovo");
+    }
+
+    const statusCapa = document.getElementById("status-capa-livro");
+    const infoCaminho = document.getElementById("info-caminho-capa");
+    if (uiEstado.capaPendente) {
+      if (statusCapa) {
+        statusCapa.textContent = t("livroModal.capaOtimizada", {
+          largura: uiEstado.capaPendente.width,
+          altura: uiEstado.capaPendente.height,
+          ext: uiEstado.capaPendente.ext,
+          antes: formatarTamanhoArquivo(uiEstado.capaPendente.originalSize),
+          depois: formatarTamanhoArquivo(uiEstado.capaPendente.size),
+        });
+      }
+      if (infoCaminho) {
+        infoCaminho.textContent = t("livroModal.capaPendenteInfo");
+      }
+    } else {
+      if (statusCapa) {
+        statusCapa.textContent = t("livroModal.capaAjuda");
+      }
+      if (infoCaminho) {
+        infoCaminho.textContent = editando
+          ? t("livroModal.capaAtual", { caminho: uiEstado.caminhoCapaAtual })
+          : t("livroModal.capaPadrao");
+      }
+    }
+
+    const btnIsbn = document.getElementById("btn-buscar-isbn");
+    if (btnIsbn && uiEstado.buscandoIsbn) {
+      btnIsbn.textContent = t("livroModal.buscandoIsbn");
+    }
   }
 
   function atualizarVisibilidadeCamposOferta() {
@@ -126,7 +190,7 @@ export function inicializarControladorLivros({ aoAbrirArteLivro, ativarAba }) {
 
     const selectStatus = document.createElement("select");
     selectStatus.className = "select-status-rapido";
-    selectStatus.setAttribute("aria-label", `Status: ${item.title}`);
+    selectStatus.setAttribute("aria-label", t("livroModal.statusItemAria", { titulo: item.title }));
     for (const valor of Object.keys(ROTULOS_STATUS)) {
       const opt = document.createElement("option");
       opt.value = valor;
@@ -211,10 +275,8 @@ export function inicializarControladorLivros({ aoAbrirArteLivro, ativarAba }) {
 
     const editando = Boolean(item);
     uiEstado.slugEditadoManualmente = editando;
-
-    document.getElementById("modal-livro-titulo").textContent = editando
-      ? `Editar "${item.title}"`
-      : "Cadastrar novo livro";
+    uiEstado.itemEditando = editando ? { id: item.id, title: item.title, currency: item.currency } : null;
+    uiEstado.moedaAtual = (editando ? item.currency : null) || estado.catalogo?.store?.currency || "BRL";
 
     document.getElementById("livro-edit-id").value = editando ? item.id : "";
     document.getElementById("livro-isbn").value = editando ? item.details?.isbn || "" : "";
@@ -242,19 +304,11 @@ export function inicializarControladorLivros({ aoAbrirArteLivro, ativarAba }) {
 
     uiEstado.caminhoCapaAtual = editando ? item.image : "./assets/hero.jpg";
     const preview = document.getElementById("preview-capa-livro");
-    const statusCapa = document.getElementById("status-capa-livro");
-    const infoCaminho = document.getElementById("info-caminho-capa");
     if (preview) preview.src = obterSrcCapa(uiEstado.caminhoCapaAtual);
-    if (statusCapa) {
-      statusCapa.textContent =
-        "Arraste uma imagem aqui ou selecione um arquivo. A capa é redimensionada e otimizada para WebP automaticamente.";
-    }
-    if (infoCaminho) {
-      infoCaminho.textContent = editando ? `Atual: ${item.image}` : "Usando capa padrão até enviar uma imagem.";
-    }
 
     atualizarVisibilidadeCamposOferta();
     modal.showModal();
+    atualizarTextosModal();
     document.getElementById("livro-titulo-input")?.focus();
   }
 
@@ -265,7 +319,7 @@ export function inicializarControladorLivros({ aoAbrirArteLivro, ativarAba }) {
     const infoCaminho = document.getElementById("info-caminho-capa");
 
     try {
-      if (statusCapa) statusCapa.textContent = "Otimizando capa para WebP…";
+      if (statusCapa) statusCapa.textContent = t("livroModal.capaOtimizando");
       const resultado = await comprimirCapaParaWebP(arquivo);
 
       limparCapaPendente();
@@ -274,14 +328,18 @@ export function inicializarControladorLivros({ aoAbrirArteLivro, ativarAba }) {
 
       if (preview) preview.src = previewUrl;
       if (statusCapa) {
-        statusCapa.textContent = `Otimizada (${resultado.width}×${resultado.height}px, .${resultado.ext}): ${formatarTamanhoArquivo(
-          resultado.originalSize
-        )} → ${formatarTamanhoArquivo(resultado.size)}.`;
+        statusCapa.textContent = t("livroModal.capaOtimizada", {
+          largura: resultado.width,
+          altura: resultado.height,
+          ext: resultado.ext,
+          antes: formatarTamanhoArquivo(resultado.originalSize),
+          depois: formatarTamanhoArquivo(resultado.size),
+        });
       }
-      if (infoCaminho) infoCaminho.textContent = "Será salva ao clicar em Salvar livro.";
-      mostrarToast("Capa comprimida e pronta para salvar!", "sucesso", 2600);
+      if (infoCaminho) infoCaminho.textContent = t("livroModal.capaPendenteInfo");
+      mostrarToast(t("livroModal.toastCapaComprimida"), "sucesso", 2600);
     } catch (erro) {
-      mostrarToast(erro.message || "Não foi possível processar a imagem.", "erro");
+      mostrarToast(erro.message || t("livroModal.toastCapaErro"), "erro");
     }
   }
 
@@ -292,7 +350,7 @@ export function inicializarControladorLivros({ aoAbrirArteLivro, ativarAba }) {
       (el) => el.value
     );
     if (offerTypes.length === 0) {
-      mostrarToast("Selecione pelo menos uma modalidade (Venda, Troca, Doação ou Empréstimo).", "aviso");
+      mostrarToast(t("livroModal.toastModalidadeObrigatoria"), "aviso");
       return;
     }
 
@@ -344,7 +402,7 @@ export function inicializarControladorLivros({ aoAbrirArteLivro, ativarAba }) {
       exchangeFor: document.getElementById("livro-troca-input").value.trim(),
       status: document.getElementById("livro-status-input").value,
       image: caminhoCapa,
-      alt: `Capa do livro ${title}`,
+      alt: t("livroModal.capaAlt", { titulo: title }),
       description: document.getElementById("livro-descricao-input").value.trim(),
       curatorNote: document.getElementById("livro-nota-input").value.trim(),
       featured: document.getElementById("livro-destaque-input").checked,
@@ -354,7 +412,7 @@ export function inicializarControladorLivros({ aoAbrirArteLivro, ativarAba }) {
         isbn: limparIsbn(document.getElementById("livro-isbn").value),
         publisher: document.getElementById("livro-editora-input").value.trim(),
         year: anoBruto ? Number(anoBruto) : null,
-        language: itemAnterior?.details?.language || "pt-BR",
+        language: itemAnterior?.details?.language || estado.catalogo.store.language || "pt-BR",
       },
     });
 
@@ -369,7 +427,9 @@ export function inicializarControladorLivros({ aoAbrirArteLivro, ativarAba }) {
     renderizarListaLivros();
     document.getElementById("modal-livro")?.close();
     mostrarToast(
-      idExistente ? `Livro "${novoItem.title}" atualizado no rascunho.` : `Livro "${novoItem.title}" adicionado!`,
+      idExistente
+        ? t("livroModal.toastAtualizado", { titulo: novoItem.title })
+        : t("livroModal.toastAdicionado", { titulo: novoItem.title }),
       "sucesso"
     );
   }
@@ -379,7 +439,7 @@ export function inicializarControladorLivros({ aoAbrirArteLivro, ativarAba }) {
     const copia = normalizarItem({
       ...item,
       id: novoId,
-      title: `${item.title} (cópia)`,
+      title: t("livroModal.tituloCopia", { titulo: item.title }),
       slug: garantirSlugUnico(`${item.slug}-copia`, estado.catalogo.items),
       createdAt: new Date().toISOString(),
       details: { ...item.details },
@@ -387,21 +447,21 @@ export function inicializarControladorLivros({ aoAbrirArteLivro, ativarAba }) {
     estado.catalogo.items.unshift(copia);
     await persistirEstado({ dirty: true });
     renderizarListaLivros();
-    mostrarToast(`Cópia de "${item.title}" criada.`, "info");
+    mostrarToast(t("livroModal.toastCopiaCriada", { titulo: item.title }), "info");
   }
 
   async function excluirLivro(item) {
     const confirmou = await pedirConfirmacao({
-      titulo: "Excluir livro do rascunho",
-      texto: `Tem certeza de que deseja remover "${item.title}" da estante? Ao exportar, a página livros/${item.slug}.html deixará de ser incluída.`,
-      rotuloConfirmar: "Excluir livro",
+      titulo: t("livroModal.excluirTitulo"),
+      texto: t("livroModal.excluirTexto", { titulo: item.title, slug: item.slug }),
+      rotuloConfirmar: t("livroModal.excluirConfirmar"),
     });
     if (!confirmou) return;
 
     estado.catalogo.items = estado.catalogo.items.filter((i) => i.id !== item.id);
     await persistirEstado({ dirty: true });
     renderizarListaLivros();
-    mostrarToast(`"${item.title}" removido do rascunho.`, "aviso");
+    mostrarToast(t("livroModal.toastRemovido", { titulo: item.title }), "aviso");
   }
 
   async function aoBuscarIsbn() {
@@ -409,9 +469,9 @@ export function inicializarControladorLivros({ aoAbrirArteLivro, ativarAba }) {
     const btn = document.getElementById("btn-buscar-isbn");
     if (!inputIsbn || !btn) return;
 
-    const textoOriginal = btn.textContent;
+    uiEstado.buscandoIsbn = true;
     btn.disabled = true;
-    btn.textContent = "Buscando…";
+    btn.textContent = t("livroModal.buscandoIsbn");
 
     try {
       const dados = await buscarLivroPorIsbn(inputIsbn.value);
@@ -433,18 +493,25 @@ export function inicializarControladorLivros({ aoAbrirArteLivro, ativarAba }) {
         document.getElementById("livro-descricao-input").value = dados.description;
       }
 
-      mostrarToast(`Metadados de "${dados.title || dados.isbn}" preenchidos via Open Library!`, "sucesso");
+      mostrarToast(t("livroModal.toastIsbnSucesso", { alvo: dados.title || dados.isbn }), "sucesso");
     } catch (erro) {
-      mostrarToast(erro.message || "Erro ao consultar ISBN.", "erro");
+      mostrarToast(erro.message || t("livroModal.toastIsbnErro"), "erro");
     } finally {
+      uiEstado.buscandoIsbn = false;
       btn.disabled = false;
-      btn.textContent = textoOriginal;
+      btn.textContent = t("livroModal.buscarIsbn");
     }
   }
 
   /* === Binding de eventos === */
   const modalLivro = document.getElementById("modal-livro");
   configurarFecharDialogBackdrop(modalLivro);
+  modalLivro?.addEventListener("close", () => {
+    limparCapaPendente();
+    uiEstado.itemEditando = null;
+    uiEstado.moedaAtual = estado.catalogo?.store?.currency || "BRL";
+    atualizarRotuloPreco(uiEstado.moedaAtual);
+  });
 
   document.getElementById("btn-novo-livro")?.addEventListener("click", () => abrirEditorLivro(null));
   document.getElementById("btn-atalho-novo-livro")?.addEventListener("click", () => {
@@ -512,8 +579,15 @@ export function inicializarControladorLivros({ aoAbrirArteLivro, ativarAba }) {
     renderizarListaLivros();
   });
 
+  atualizarTextosModal();
+
   return {
     renderizarLista: renderizarListaLivros,
     abrirEditor: abrirEditorLivro,
+    atualizarRotuloPreco,
+    atualizarIdioma() {
+      renderizarListaLivros();
+      atualizarTextosModal();
+    },
   };
 }

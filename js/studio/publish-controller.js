@@ -203,7 +203,7 @@ export function inicializarControladorPublicacao({ ativarAba, aoImportarCatalogo
       await limparEstadoTemporarioPosPublicacao();
       pastaGravada = resultado.pasta || "cordel";
       const msgRemovidas = resultado.paginasRemovidas
-        ? ` (${resultado.paginasRemovidas} página(s) antiga(s) removida(s))`
+        ? ` ${t("studio.toastPastaRemovidas", { n: resultado.paginasRemovidas })}`
         : "";
       mostrarToast(
         t("studio.toastPastaGravada", {
@@ -216,7 +216,7 @@ export function inicializarControladorPublicacao({ ativarAba, aoImportarCatalogo
       );
     } catch (erro) {
       if (erro?.name === "AbortError") return false;
-      mostrarToast(erro.message || "Erro ao gravar na pasta local.", "erro", 5500);
+      mostrarToast(erro.message || t("studio.toastErroPastaLocal"), "erro", 5500);
       return false;
     } finally {
       estado.publicando = false;
@@ -262,7 +262,7 @@ export function inicializarControladorPublicacao({ ativarAba, aoImportarCatalogo
       mostrarToast(msgSucesso, "sucesso", 6000);
       return true;
     } catch (erro) {
-      const msgErro = erro?.message || "Erro ao publicar no GitHub.";
+      const msgErro = erro?.message || t("studio.ghErroPublicar");
       definirStatusGitHub(msgErro, "erro");
       mostrarToast(msgErro, "erro", 6000);
       return false;
@@ -278,21 +278,22 @@ export function inicializarControladorPublicacao({ ativarAba, aoImportarCatalogo
       const resultado = await exportarPacoteZip(estado.catalogo, estado.capasLocais);
       await persistirEstado({ dirty: false });
       mostrarToast(
-        `Pacote ${resultado.nomeArquivo} baixado (${resultado.paginasLivros} páginas + feed.xml + ${resultado.capasNovas} capa(s) nova(s)).`,
+        t("studio.toastZipBaixado", {
+          arquivo: resultado.nomeArquivo,
+          paginas: resultado.paginasLivros,
+          capas: resultado.capasNovas,
+        }),
         "sucesso",
         5000
       );
       return true;
     } catch (erro) {
-      mostrarToast(erro.message || "Erro ao gerar o pacote .zip.", "erro");
+      mostrarToast(erro.message || t("studio.toastErroZip"), "erro");
       return false;
     }
   }
 
-  function abrirModalPublicarAgora() {
-    const modal = document.getElementById("modal-publicar-agora");
-    if (!modal) return;
-
+  function atualizarBotoesModalPublicarAgora() {
     const btnPasta = document.getElementById("btn-modal-pub-pasta");
     const btnGh = document.getElementById("btn-modal-pub-github");
 
@@ -322,7 +323,12 @@ export function inicializarControladorPublicacao({ ativarAba, aoImportarCatalogo
         btnGh.classList.add("btn-secundario");
       }
     }
+  }
 
+  function abrirModalPublicarAgora() {
+    const modal = document.getElementById("modal-publicar-agora");
+    if (!modal) return;
+    atualizarBotoesModalPublicarAgora();
     modal.showModal();
   }
 
@@ -389,7 +395,7 @@ export function inicializarControladorPublicacao({ ativarAba, aoImportarCatalogo
       definirStatusGitHub(msg, "sucesso");
       mostrarToast(msg, "sucesso");
     } catch (erro) {
-      const msg = erro?.message || "Não foi possível conectar ao GitHub.";
+      const msg = erro?.message || t("studio.ghErroConexao");
       definirStatusGitHub(msg, "erro");
       mostrarToast(msg, "erro", 5500);
     }
@@ -413,7 +419,10 @@ export function inicializarControladorPublicacao({ ativarAba, aoImportarCatalogo
 
   document.getElementById("btn-exportar-json")?.addEventListener("click", () => {
     const res = exportarCatalogoJson(estado.catalogo);
-    mostrarToast(`${res.nomeArquivo} baixado (${res.totalItens} livros).`, "sucesso");
+    mostrarToast(
+      t("studio.toastJsonBaixado", { arquivo: res.nomeArquivo, total: res.totalItens }),
+      "sucesso"
+    );
   });
 
   document.getElementById("input-importar-json")?.addEventListener("change", async (e) => {
@@ -424,18 +433,18 @@ export function inicializarControladorPublicacao({ ativarAba, aoImportarCatalogo
     try {
       const importado = await importarCatalogoDeArquivo(arquivo);
       const confirmou = await pedirConfirmacao({
-        titulo: "Importar catalog.json",
-        texto: `Deseja substituir o rascunho atual pelos ${importado.items.length} livros de "${arquivo.name}"?`,
-        rotuloConfirmar: "Importar e substituir",
+        titulo: t("studio.importarTitulo"),
+        texto: t("studio.importarTexto", { total: importado.items.length, arquivo: arquivo.name }),
+        rotuloConfirmar: t("studio.importarConfirmar"),
       });
       if (!confirmou) return;
 
       estado.catalogo = importado;
       await persistirEstado({ dirty: true });
       aoImportarCatalogo?.();
-      mostrarToast(`Catálogo importado com ${importado.items.length} livros!`, "sucesso");
+      mostrarToast(t("studio.toastImportado", { total: importado.items.length }), "sucesso");
     } catch (erro) {
-      mostrarToast(erro.message || "Não foi possível importar o arquivo JSON.", "erro");
+      mostrarToast(erro.message || t("studio.toastErroImportar"), "erro");
     }
   });
 
@@ -446,5 +455,10 @@ export function inicializarControladorPublicacao({ ativarAba, aoImportarCatalogo
     preencherFormularioGitHub,
     preencherSugestaoRepoGitHub,
     abrirModalPublicarAgora,
+    atualizarIdioma() {
+      atualizarUiPastaLocal();
+      atualizarBarraSincronizacao();
+      atualizarBotoesModalPublicarAgora();
+    },
   };
 }

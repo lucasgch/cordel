@@ -1,3 +1,5 @@
+import { t } from "./i18n.js";
+
 /**
  * Consulta assistida de metadados de livros por ISBN usando a API pública da Open Library.
  * Sem chave de API, 100% client-side e opcional.
@@ -33,7 +35,7 @@ function sugerirCategoria(subjects = []) {
 export async function buscarLivroPorIsbn(isbnEntrada) {
   const isbn = limparIsbn(isbnEntrada);
   if (!validarFormatoIsbn(isbn)) {
-    throw new Error("Informe um ISBN válido com 10 ou 13 dígitos.");
+    throw new Error(t("isbn.erroFormato"));
   }
 
   const key = `ISBN:${isbn}`;
@@ -41,13 +43,13 @@ export async function buscarLivroPorIsbn(isbnEntrada) {
 
   const resposta = await fetch(url, { headers: { Accept: "application/json" } });
   if (!resposta.ok) {
-    throw new Error(`Falha ao consultar a Open Library (HTTP ${resposta.status}).`);
+    throw new Error(t("isbn.erroHttp", { status: resposta.status }));
   }
 
   const dados = await resposta.json();
   const livro = dados?.[key];
   if (!livro) {
-    throw new Error(`Nenhum livro encontrado na Open Library para o ISBN ${isbn}.`);
+    throw new Error(t("isbn.erroNaoEncontrado", { isbn }));
   }
 
   const autores = Array.isArray(livro.authors)

@@ -1,3 +1,4 @@
+import { t } from "../lib/i18n.js";
 import { configurarFecharDialogBackdrop } from "../lib/ui.js";
 
 /**
@@ -14,8 +15,8 @@ export function configurarDialogConfirmacao() {
 export function pedirConfirmacao({
   titulo,
   texto,
-  rotuloConfirmar = "Confirmar",
-  rotuloCancelar = "Cancelar",
+  rotuloConfirmar = t("comum.confirmar"),
+  rotuloCancelar = t("comum.cancelar"),
 }) {
   return new Promise((resolve) => {
     const dialog = document.getElementById("modal-confirmacao");

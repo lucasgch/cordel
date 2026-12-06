@@ -1,3 +1,4 @@
+import { t } from "./i18n.js";
 import {
   normalizarCatalogo,
   sanitizarCaminhoRelativoSeguro,
@@ -113,14 +114,14 @@ export async function garantirPermissaoDiretorio(dirHandle, { interativo = true 
 async function gravarArquivoEmDiretorio(rootHandle, caminhoRelativo, conteudo) {
   const bruto = String(caminhoRelativo || "");
   if (!bruto || bruto.includes("\\")) {
-    throw new Error("Caminho de arquivo inválido");
+    throw new Error(t("exportar.erroCaminhoInvalido"));
   }
   const partes = bruto.replace(/^\/+/, "").split("/");
   if (
     partes.length === 0 ||
     partes.some((p) => !p || p === "." || p === ".." || p.includes("\\"))
   ) {
-    throw new Error("Caminho de arquivo inválido");
+    throw new Error(t("exportar.erroCaminhoInvalido"));
   }
   const nomeArquivo = partes.pop();
   let dirAtual = rootHandle;
@@ -181,7 +182,7 @@ export async function salvarNaPastaLocal(
   { rootHandle = null, forcarSeletor = false, aoConfirmarPastaNaoRaiz = null } = {}
 ) {
   if (!suportaFileSystemAccess()) {
-    throw new Error("Seu navegador não suporta gravação direta em pasta local. Use a exportação em .zip.");
+    throw new Error(t("exportar.erroFsNaoSuportado"));
   }
 
   let dirHandle = !forcarSeletor ? rootHandle : null;
@@ -189,7 +190,7 @@ export async function salvarNaPastaLocal(
   if (dirHandle) {
     const permitido = await garantirPermissaoDiretorio(dirHandle, { interativo: true });
     if (!permitido) {
-      throw new Error("Permissão de escrita na pasta local negada pelo navegador.");
+      throw new Error(t("exportar.erroPermissaoNegada"));
     }
   } else {
     const opcoesSeletor = {
@@ -207,7 +208,7 @@ export async function salvarNaPastaLocal(
       verificacao,
     });
     if (!prosseguir) {
-      const cancelado = new Error("Gravação cancelada pelo usuário.");
+      const cancelado = new Error(t("exportar.erroCancelado"));
       cancelado.name = "AbortError";
       throw cancelado;
     }
@@ -242,16 +243,16 @@ export async function salvarNaPastaLocal(
 }
 
 export async function importarCatalogoDeArquivo(arquivo) {
-  if (!arquivo) throw new Error("Nenhum arquivo selecionado.");
+  if (!arquivo) throw new Error(t("exportar.erroSemArquivo"));
   const texto = await arquivo.text();
   let json;
   try {
     json = JSON.parse(texto);
   } catch {
-    throw new Error("O arquivo selecionado não é um JSON válido.");
+    throw new Error(t("exportar.erroJsonInvalido"));
   }
   if (!json || typeof json !== "object") {
-    throw new Error("Estrutura do catalog.json inválida.");
+    throw new Error(t("exportar.erroEstruturaJson"));
   }
   return normalizarCatalogo(json);
 }

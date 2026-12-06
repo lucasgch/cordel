@@ -104,7 +104,9 @@ function renderizarEstantesConectadas() {
     } else {
       const status = document.createElement("span");
       status.className = "status-pill status-indisponivel";
-      status.textContent = estante.erro || t("comunidade.indisponivel");
+      status.textContent = estante.erroKey
+        ? t(estante.erroKey)
+        : estante.erro || t("comunidade.indisponivel");
       meta.appendChild(status);
     }
 

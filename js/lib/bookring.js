@@ -1,3 +1,4 @@
+import { t } from "./i18n.js";
 import {
   normalizarCatalogo,
   sanitizarCaminhoRelativoSeguro,
@@ -112,7 +113,8 @@ export async function carregarEstanteRemota(catalogUrl, { origem = "seguida", ti
       store: null,
       following: [],
       items: [],
-      erro: "URL de estante inválida.",
+      erroKey: "bookring.erroUrlInvalida",
+      erro: t("bookring.erroUrlInvalida"),
     };
   }
 
@@ -154,10 +156,13 @@ export async function carregarEstanteRemota(catalogUrl, { origem = "seguida", ti
       erro: "",
     };
   } catch (erro) {
-    const mensagem =
+    const erroKey =
       erro?.name === "AbortError"
-        ? "Tempo esgotado ao carregar a estante."
-        : erro?.message || "Estante indisponível ou bloqueada por CORS.";
+        ? "bookring.erroTimeout"
+        : erro?.message
+        ? ""
+        : "bookring.erroIndisponivel";
+    const mensagem = erroKey ? t(erroKey) : erro.message;
     return {
       ok: false,
       catalogUrl: urlSegura,
@@ -166,6 +171,7 @@ export async function carregarEstanteRemota(catalogUrl, { origem = "seguida", ti
       store: null,
       following: [],
       items: [],
+      erroKey,
       erro: mensagem,
     };
   } finally {

@@ -69,7 +69,7 @@ export function mostrarToast(mensagem, tipo = "info", duracaoMs = 3800) {
   const btnFechar = document.createElement("button");
   btnFechar.type = "button";
   btnFechar.className = "toast-fechar";
-  btnFechar.setAttribute("aria-label", "Fechar notificação");
+  btnFechar.setAttribute("aria-label", t("comum.fecharNotificacao"));
   btnFechar.textContent = "×";
   btnFechar.addEventListener("click", () => toast.remove());
 
@@ -109,7 +109,7 @@ export function aplicarIdentidadeLoja(store) {
   if (linkFediRodape) {
     if (urlFedi) {
       linkFediRodape.href = urlFedi;
-      linkFediRodape.textContent = store.fediverse || "Perfil no Fediverso";
+      linkFediRodape.textContent = store.fediverse || t("livro.verPerfilFedi");
       linkFediRodape.hidden = false;
     } else {
       linkFediRodape.removeAttribute("href");
