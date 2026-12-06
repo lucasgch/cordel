@@ -11,7 +11,7 @@ import {
 import { t } from "../lib/i18n.js";
 import { sanitizarUrlExterna } from "../lib/schema.js";
 import { mostrarToast } from "../lib/ui.js";
-import { copiarTexto, dispararDownload } from "../lib/utils.js";
+import { copiarTexto, debounce, dispararDownload } from "../lib/utils.js";
 import { criarZipBlob } from "../lib/zip.js";
 import { gerarAltTextArte, gerarLegendaArte } from "./copywriter.js";
 import {
@@ -216,11 +216,41 @@ export function inicializarGeradorArtes({ obterCatalogo, obterSrcCapa }) {
     }
   }
 
+  const cacheImagens = new Map(); // src -> Promise<HTMLImageElement | null>
+
+  function carregarImagemComCache(src) {
+    if (!src) return Promise.resolve(null);
+    if (cacheImagens.has(src)) {
+      return cacheImagens.get(src);
+    }
+    const promessa = carregarImagemSegura(src).then((img) => {
+      if (!img) {
+        cacheImagens.delete(src);
+      }
+      return img;
+    });
+    cacheImagens.set(src, promessa);
+    return promessa;
+  }
+
+  function limparCacheImagensObsoletas() {
+    const srcsAtivos = new Set(
+      obterItensAtuais()
+        .map((item) => obterSrcCapa(item.image))
+        .filter(Boolean)
+    );
+    for (const src of cacheImagens.keys()) {
+      if (!srcsAtivos.has(src)) {
+        cacheImagens.delete(src);
+      }
+    }
+  }
+
   async function carregarMapaImagens(itens) {
     const mapa = new Map();
     await Promise.all(
       itens.map(async (item) => {
-        const img = await carregarImagemSegura(obterSrcCapa(item.image));
+        const img = await carregarImagemComCache(obterSrcCapa(item.image));
         mapa.set(item.id, img);
       })
     );
@@ -481,13 +511,19 @@ export function inicializarGeradorArtes({ obterCatalogo, obterSrcCapa }) {
   document.getElementById("btn-preset-troca")?.addEventListener("click", () => aplicarPresetSelecao("troca"));
   document.getElementById("btn-preset-limpar")?.addEventListener("click", () => aplicarPresetSelecao("limpar"));
 
+  const agendarRenderPreview = debounce(() => {
+    renderizarPreview();
+  }, 120);
+
   elInputTituloLista?.addEventListener("input", (e) => {
     estadoArte.tituloLista = e.target.value;
-    renderizarPreview();
+    estadoArte.tituloListaCustomizado = true;
+    agendarRenderPreview();
   });
   elInputCta?.addEventListener("input", (e) => {
     estadoArte.cta = e.target.value;
-    renderizarPreview();
+    estadoArte.ctaCustomizado = true;
+    agendarRenderPreview();
   });
   elCheckPreco?.addEventListener("change", (e) => {
     estadoArte.mostrarPreco = e.target.checked;
@@ -651,15 +687,9 @@ export function inicializarGeradorArtes({ obterCatalogo, obterSrcCapa }) {
 
   if (elInputTituloLista) {
     elInputTituloLista.value = estadoArte.tituloLista;
-    elInputTituloLista.addEventListener("input", () => {
-      estadoArte.tituloListaCustomizado = true;
-    });
   }
   if (elInputCta) {
     elInputCta.value = estadoArte.cta;
-    elInputCta.addEventListener("input", () => {
-      estadoArte.ctaCustomizado = true;
-    });
   }
   atualizarVisibilidadeModo();
 
@@ -678,6 +708,7 @@ export function inicializarGeradorArtes({ obterCatalogo, obterSrcCapa }) {
 
   return {
     sincronizarCatalogo() {
+      limparCacheImagensObsoletas();
       renderizarControlesSelecao();
       renderizarPreview();
     },
@@ -690,6 +721,9 @@ export function inicializarGeradorArtes({ obterCatalogo, obterSrcCapa }) {
       atualizarVisibilidadeModo();
       renderizarControlesSelecao();
       renderizarPreview();
+    },
+    limparCache() {
+      cacheImagens.clear();
     },
     renderizar: renderizarPreview,
   };

@@ -22,6 +22,7 @@ import { configurarFecharDialogBackdrop, mostrarToast } from "../lib/ui.js";
 import { pedirConfirmacao } from "./confirm-dialog.js";
 import {
   estado,
+  limparCapasLocaisOrfas,
   limparEstadoTemporarioPosPublicacao,
   persistirEstado,
 } from "./state.js";
@@ -440,6 +441,7 @@ export function inicializarControladorPublicacao({ ativarAba, aoImportarCatalogo
       if (!confirmou) return;
 
       estado.catalogo = importado;
+      await limparCapasLocaisOrfas(importado);
       await persistirEstado({ dirty: true });
       aoImportarCatalogo?.();
       mostrarToast(t("studio.toastImportado", { total: importado.items.length }), "sucesso");

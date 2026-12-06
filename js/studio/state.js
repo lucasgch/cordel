@@ -5,6 +5,7 @@ import {
   limparCapasLocais,
   limparRascunho,
   listarCapasLocais,
+  removerCapaLocal,
   salvarRascunho,
 } from "../lib/idb.js";
 import { catalogosIguais, normalizarCatalogo } from "../lib/schema.js";
@@ -42,11 +43,49 @@ export function registrarObjectUrl(path, blob) {
   return novaUrl;
 }
 
+export function revogarObjectUrl(path) {
+  const url = estado.objectUrls.get(path);
+  if (url) {
+    URL.revokeObjectURL(url);
+    estado.objectUrls.delete(path);
+  }
+}
+
 export function revogarTodasObjectUrls() {
   for (const url of estado.objectUrls.values()) {
     URL.revokeObjectURL(url);
   }
   estado.objectUrls.clear();
+}
+
+export async function limparCapasLocaisOrfas(catalogo = estado.catalogo) {
+  const caminhosAtivos = new Set(
+    (catalogo?.items || []).map((item) => item.image).filter(Boolean)
+  );
+  const caminhosOrfaos = new Set();
+
+  for (const caminho of estado.capasLocais.keys()) {
+    if (!caminhosAtivos.has(caminho)) {
+      caminhosOrfaos.add(caminho);
+    }
+  }
+  for (const caminho of estado.objectUrls.keys()) {
+    if (!caminhosAtivos.has(caminho)) {
+      caminhosOrfaos.add(caminho);
+    }
+  }
+
+  if (caminhosOrfaos.size === 0) return 0;
+
+  await Promise.all(
+    [...caminhosOrfaos].map(async (caminho) => {
+      revogarObjectUrl(caminho);
+      estado.capasLocais.delete(caminho);
+      await removerCapaLocal(caminho).catch(() => {});
+    })
+  );
+
+  return caminhosOrfaos.size;
 }
 
 export function obterSrcCapa(path) {

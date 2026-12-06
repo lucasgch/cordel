@@ -208,8 +208,7 @@ function atualizarBannerRascunho() {
   const banner = document.getElementById("banner-rascunho");
   if (!banner) return;
 
-  const temRascunho = Boolean(estado.rascunhoLocal?.catalog);
-  const mostrar = temRascunho && (estado.modoPreviewRascunho || (estado.rascunhoLocal.dirty && !estado.bannerDispensado));
+  const mostrar = deveExibirBannerRascunho();
 
   banner.hidden = !mostrar;
   if (!mostrar) return;
@@ -397,6 +396,21 @@ function configurarModalCompartilhar() {
   });
 }
 
+function revogarCapasPreviewUrls() {
+  for (const url of estado.capasPreviewUrls.values()) {
+    URL.revokeObjectURL(url);
+  }
+  estado.capasPreviewUrls.clear();
+}
+
+function deveExibirBannerRascunho() {
+  const temRascunho = Boolean(estado.rascunhoLocal?.catalog);
+  return (
+    temRascunho &&
+    (estado.modoPreviewRascunho || (estado.rascunhoLocal.dirty && !estado.bannerDispensado))
+  );
+}
+
 async function sincronizarEstadoRascunho() {
   try {
     const [rascunho, capasLocais] = await Promise.all([
@@ -404,8 +418,7 @@ async function sincronizarEstadoRascunho() {
       listarCapasLocais(),
     ]);
 
-    for (const url of estado.capasPreviewUrls.values()) URL.revokeObjectURL(url);
-    estado.capasPreviewUrls.clear();
+    revogarCapasPreviewUrls();
 
     if (rascunho?.catalog) {
       const rascunhoNormalizado = normalizarCatalogo(rascunho.catalog);
@@ -429,13 +442,16 @@ async function sincronizarEstadoRascunho() {
       estado.rascunhoLocal = null;
     }
 
-    for (const reg of capasLocais || []) {
-      if (reg?.path && reg?.blob) {
-        estado.capasPreviewUrls.set(reg.path, URL.createObjectURL(reg.blob));
+    if (estado.rascunhoLocal) {
+      for (const reg of capasLocais || []) {
+        if (reg?.path && reg?.blob) {
+          estado.capasPreviewUrls.set(reg.path, URL.createObjectURL(reg.blob));
+        }
       }
     }
   } catch {
     // IndexedDB indisponível ou bloqueado — segue exibindo o catálogo publicado normalmente
+    revogarCapasPreviewUrls();
     estado.rascunhoLocal = null;
   }
 }
@@ -445,23 +461,39 @@ async function carregarERenderizarVitrine({ forcarRecarga = false } = {}) {
   estado.catalogoPublicado = catalogoPublicado;
 
   const querPreview = new URLSearchParams(window.location.search).get("preview") === "rascunho";
+  const banner = document.getElementById("banner-rascunho");
+  let bannerVisivelAntes = false;
 
   // Renderiza o publicado primeiro (sem bloquear em IndexedDB), salvo se já pediu ?preview=rascunho
   if (!querPreview) {
     estado.modoPreviewRascunho = false;
     inicializarIdioma(catalogoPublicado.store.language);
     aplicarCatalogoAtivo();
+    bannerVisivelAntes = Boolean(banner && !banner.hidden);
   }
 
   await sincronizarEstadoRascunho();
 
-  estado.modoPreviewRascunho = Boolean(querPreview && estado.rascunhoLocal?.catalog);
-  const catalogoInicial = estado.modoPreviewRascunho
+  const novoModoPreview = Boolean(querPreview && estado.rascunhoLocal?.catalog);
+  const catalogoInicial = novoModoPreview
     ? estado.rascunhoLocal.catalog
     : estado.catalogoPublicado;
+  const precisaAplicarCatalogo =
+    querPreview ||
+    novoModoPreview !== estado.modoPreviewRascunho ||
+    estado.catalogo !== catalogoInicial;
 
-  inicializarIdioma(catalogoInicial.store.language);
-  aplicarCatalogoAtivo();
+  estado.modoPreviewRascunho = novoModoPreview;
+
+  if (precisaAplicarCatalogo) {
+    inicializarIdioma(catalogoInicial.store.language);
+    aplicarCatalogoAtivo();
+    return;
+  }
+
+  if (deveExibirBannerRascunho() !== bannerVisivelAntes) {
+    atualizarBannerRascunho();
+  }
 }
 
 async function iniciar() {
@@ -487,8 +519,14 @@ async function iniciar() {
     }
   });
 
+  window.addEventListener("pagehide", (evento) => {
+    if (!evento.persisted) {
+      revogarCapasPreviewUrls();
+    }
+  });
+
   try {
-    await carregarERenderizarVitrine({ forcarRecarga: true });
+    await carregarERenderizarVitrine();
   } catch (erro) {
     console.error(erro);
     const grade = document.getElementById("grade-livros");
