@@ -43,7 +43,8 @@ export function deduzirBaseUrlDeCatalogo(catalogUrl, storeUrl = "") {
     return `${storeUrlSegura.replace(/\/+$/, "")}/`;
   }
   try {
-    const abs = new URL(catalogUrl, window.location.href);
+    const baseAtual = typeof window !== "undefined" ? window.location?.href : undefined;
+    const abs = new URL(catalogUrl, baseAtual);
     const pathname = abs.pathname;
     if (/\/data\/[^/]+\.json$/i.test(pathname)) {
       abs.pathname = pathname.replace(/\/data\/[^/]+\.json$/i, "/");

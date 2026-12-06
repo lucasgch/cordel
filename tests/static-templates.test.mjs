@@ -1,0 +1,139 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
+import { normalizarCatalogo } from "../js/lib/schema.js";
+import { gerarFeedAtom, gerarHtmlPaginaLivro } from "../js/lib/static-templates.js";
+
+function criarCatalogoMalicioso(language = "pt-BR") {
+  return normalizarCatalogo({
+    store: {
+      name: 'Sebo <script>alert("x")</script> & Cia',
+      tagline: 'Livros "livres" & <abertos>',
+      curator: "Ana <img src=x onerror=alert(1)>",
+      location: { city: "Florianópolis", region: "SC", country: "BR" },
+      fediverse: "@ana@bolha.us",
+      url: "https://sebo.example.org/cordel",
+      contacts: { fediverse: "https://bolha.us/@ana" },
+      language,
+      currency: "BRL",
+    },
+    items: [
+      {
+        id: "item-001",
+        slug: "../livro-perigoso",
+        title: 'Dom </script><script>alert(1)</script> "Quixote" & Cia',
+        category: "literatura",
+        tags: ['<tag>"teste"', "Clássicos & Poesia"],
+        condition: "seminovo",
+        offerTypes: ["venda", "troca"],
+        price: 45,
+        currency: "BRL",
+        exchangeFor: "Livros de <ficção> & poesia",
+        status: "disponivel",
+        image: "./capas/produto-01.jpg",
+        alt: 'Capa "especial" <1>',
+        description: "Descrição com <script>alert(1)</script>, \u2028 e \u2029.",
+        curatorNote: 'Nota com "aspas" & <tags>',
+        createdAt: "2026-06-01T12:00:00.000Z",
+        details: {
+          author: "Miguel de <Cervantes>",
+          publisher: "Editora & Filhos",
+          year: 2020,
+          isbn: "9788535902778",
+          language,
+        },
+      },
+    ],
+  });
+}
+
+describe("static-templates.js — gerarHtmlPaginaLivro (escape HTML, JSON-LD e acessibilidade)", () => {
+  it("escapa HTML perigoso e gera JSON-LD válido sem quebra de </script>", () => {
+    const catalogo = criarCatalogoMalicioso("pt-BR");
+    const html = gerarHtmlPaginaLivro(catalogo.items[0], catalogo.store);
+
+    assert.ok(html.startsWith("<!DOCTYPE html>\n<html lang=\"pt-BR\">"));
+    assert.ok(!html.includes("<script>alert("), "Não pode haver <script> não escapado no HTML");
+    assert.ok(!html.includes("<img src=x onerror="), "Não pode haver handler inline injetado");
+    assert.ok(html.includes("&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;"));
+    assert.ok(html.includes('href="#conteudo-principal" class="skip-link"'));
+    assert.ok(html.includes('id="modal-fediverso"'));
+    assert.ok(html.includes('class="ficha-livro h-entry"'));
+
+    const matchLd = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+    assert.ok(matchLd, "Deve incluir bloco JSON-LD");
+    assert.ok(!matchLd[1].includes("</script>"), "JSON-LD deve escapar < e > para impedir fechamento de tag");
+    assert.ok(!matchLd[1].includes("\u2028") && !matchLd[1].includes("\u2029"), "Deve escapar separadores Unicode");
+
+    const jsonLd = JSON.parse(matchLd[1]);
+    assert.equal(jsonLd["@context"], "https://schema.org");
+    assert.equal(jsonLd["@type"], "Book");
+    assert.equal(jsonLd.name, catalogo.items[0].title);
+    assert.equal(jsonLd.author.name, "Miguel de <Cervantes>");
+    assert.equal(jsonLd.offers.price, 45);
+    assert.equal(jsonLd.offers.priceCurrency, "BRL");
+    assert.equal(jsonLd.offers.availability, "https://schema.org/InStock");
+    assert.equal(jsonLd.url, "https://sebo.example.org/cordel/livros/livro-perigoso.html");
+    assert.equal(jsonLd.image, "https://sebo.example.org/cordel/capas/produto-01.jpg");
+  });
+
+  it("aplica fallback seguro para imagem/URL inválidas e respeita idioma en", () => {
+    const catalogo = criarCatalogoMalicioso("en");
+    const itemInseguro = {
+      ...catalogo.items[0],
+      image: "javascript:alert(1)",
+      status: "indisponivel",
+    };
+    const storeInsegura = {
+      ...catalogo.store,
+      url: "javascript:alert(1)",
+      contacts: { fediverse: "javascript:alert(1)" },
+      fediverse: "invalido",
+    };
+
+    const html = gerarHtmlPaginaLivro(itemInseguro, storeInsegura);
+    assert.ok(html.includes('<html lang="en">'));
+    assert.ok(!html.includes("javascript:"), "Nenhum atributo pode conter javascript:");
+    assert.ok(html.includes('src="../assets/hero.jpg"'));
+    assert.ok(html.includes('id="btn-interesse-fedi" class="btn btn-primario" data-i18n="livro.interesseBtn" disabled'));
+  });
+});
+
+describe("static-templates.js — gerarFeedAtom (XML válido e escape seguro)", () => {
+  it("gera feed Atom 1.0 bem-formado com escape XML completo", () => {
+    const catalogo = criarCatalogoMalicioso("pt-BR");
+    const xml = gerarFeedAtom(catalogo);
+
+    assert.ok(xml.startsWith('<?xml version="1.0" encoding="utf-8"?>\n<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="pt-BR">'));
+    assert.ok(xml.trimEnd().endsWith("</feed>"));
+
+    // Não deve existir '&' solto fora de entidades XML conhecidas
+    const ampersandsSoltos = xml.match(/&(?!amp;|lt;|gt;|quot;|#39;|#\d+;|#x[0-9a-fA-F]+;)/g);
+    assert.equal(ampersandsSoltos, null, `Encontrados '&' sem escape XML: ${ampersandsSoltos}`);
+
+    // Não deve haver tag <script> crua no XML
+    assert.ok(!xml.includes("<script>"), "XML não pode conter <script> cru");
+
+    // Tags essenciais balanceadas
+    for (const tag of ["feed", "entry", "author", "content", "summary"]) {
+      const abertas = (xml.match(new RegExp(`<${tag}(?:\\s|>)`, "g")) || []).length;
+      const fechadas = (xml.match(new RegExp(`</${tag}>`, "g")) || []).length;
+      assert.equal(abertas, fechadas, `Tag <${tag}> desbalanceada no XML`);
+      assert.ok(abertas >= 1, `Tag <${tag}> deve estar presente no feed Atom`);
+    }
+
+    assert.ok(xml.includes("<id>https://sebo.example.org/cordel/</id>"));
+    assert.ok(xml.includes("<id>https://sebo.example.org/cordel/livros/livro-perigoso.html</id>"));
+    assert.ok(xml.includes("<updated>2026-06-01T12:00:00.000Z</updated>"));
+  });
+
+  it("usa fallback https://example.org quando store.url é ausente ou insegura", () => {
+    const catalogo = normalizarCatalogo({
+      store: { name: "Sem URL", url: "javascript:alert(1)" },
+      items: [{ id: "1", title: "Livro", createdAt: "2026-01-01T00:00:00.000Z" }],
+    });
+    const xml = gerarFeedAtom(catalogo);
+    assert.ok(!xml.includes("javascript:"));
+    assert.ok(xml.includes("<id>https://example.org/</id>"));
+  });
+});
