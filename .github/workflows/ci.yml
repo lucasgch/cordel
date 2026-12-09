@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   validar:
-    name: Sintaxe JS e suíte node --test
+    name: Sintaxe JS, suíte node --test e paridade estática
     runs-on: ubuntu-latest
     steps:
       - name: Baixar repositório
@@ -35,3 +35,6 @@ jobs:
 
       - name: Executar suíte de testes nativos (zero dependências)
         run: node --test
+
+      - name: Verificar paridade estática (catalog.json, livros/*.html e feed.xml)
+        run: node scripts/sync-static.mjs --check
