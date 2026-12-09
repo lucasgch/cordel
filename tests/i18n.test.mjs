@@ -97,6 +97,12 @@ export function removerComentariosJs(codigo) {
   const pilhaParenteses = [];
 
   let i = 0;
+  if (texto.startsWith("#!")) {
+    saida.push("  ");
+    estado = "LINE_COMMENT";
+    i = 2;
+  }
+
   while (i < n) {
     const ch = texto[i];
 
@@ -717,28 +723,22 @@ describe("removerComentariosJs — scanner léxico linear O(N) com pilha", () =>
     }
   });
 
-  it("ignora chamadas t(...) comentadas e preserva chamadas t(...) ativas (incluindo em interpolações e pós-divisão)", () => {
+  it("ignora chamadas t(...) comentadas e preserva chamadas t(...) ativas (incluindo em interpolações, pós-divisão e hashbang)", () => {
     const entrada = [
+      '#!/usr/bin/env -S node --eval="t(\'chave.comentada0\')"',
       '// t("chave.comentada1")',
       '/* t("chave.comentada2") */',
       'const metade = total / 2; // t("chave.comentada3")',
       'const ativo1 = t("nav.vitrine");',
       'const ativo2 = `${ /* t("chave.comentada4") */ fn(`${t("nav.studio")}`) }`; // t("chave.comentada5")',
-      'const re = /t("nao.eh.chamada")/; // t("chave.comentada6")',
+      'const re = /https?:\\/\\/"x"/; // t("chave.comentada6")',
     ].join("\n");
 
     const limpo = removerComentariosJs(entrada);
+    assert.equal(limpo.split("\n").length, entrada.split("\n").length);
     const encontradas = [...limpo.matchAll(REGEX_T_LITERAL)].map((m) => m[2] ?? m[3]);
 
-    assert.ok(encontradas.includes("nav.vitrine"));
-    assert.ok(encontradas.includes("nav.studio"));
-    for (let k = 1; k <= 6; k += 1) {
-      assert.equal(
-        encontradas.includes(`chave.comentada${k}`),
-        false,
-        `Chamada comentada chave.comentada${k} não pode ser extraída`
-      );
-    }
+    assert.deepEqual(encontradas, ["nav.vitrine", "nav.studio"]);
   });
 
   it("opera em tempo linear O(N) sem backtracking e tolera entradas malformadas/não fechadas", () => {
