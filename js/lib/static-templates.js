@@ -9,6 +9,7 @@ import {
 import {
   ROTULOS_OFERTA,
   ROTULOS_STATUS,
+  deduplicarSlugsItens,
   ehAmbienteLocal,
   formatarLocalizacao,
   gerarSlug,
@@ -348,9 +349,10 @@ function normalizarTimestampAtom(valor) {
 
 export function gerarFeedAtom(catalogo) {
   const store = catalogo?.store && typeof catalogo.store === "object" ? catalogo.store : {};
-  const items = Array.isArray(catalogo?.items)
+  const itemsBrutos = Array.isArray(catalogo?.items)
     ? catalogo.items.filter((item) => item && typeof item === "object")
     : [];
+  const items = deduplicarSlugsItens(itemsBrutos);
   const lang = store.language === "en" ? "en" : "pt-BR";
   const permitirHttpLocal = ehAmbienteLocal();
   const baseUrl =

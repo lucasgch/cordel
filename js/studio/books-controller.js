@@ -7,7 +7,7 @@ import {
 import { salvarCapaLocal } from "../lib/idb.js";
 import { comprimirCapaParaWebP, formatarTamanhoArquivo } from "../lib/image-utils.js";
 import { buscarLivroPorIsbn, limparIsbn } from "../lib/isbn.js";
-import { ROTULOS_STATUS, gerarSlug, normalizarItem } from "../lib/schema.js";
+import { ROTULOS_STATUS, gerarSlug, normalizarItem, resolverSlugUnico } from "../lib/schema.js";
 import { configurarFecharDialogBackdrop, mostrarToast } from "../lib/ui.js";
 import {
   debounce,
@@ -36,12 +36,8 @@ function gerarProximoIdItem(items) {
 }
 
 function garantirSlugUnico(slugBase, items, ignoreId = "") {
-  const limpo = gerarSlug(slugBase);
   const usados = new Set(items.filter((i) => i.id !== ignoreId).map((i) => i.slug));
-  if (!usados.has(limpo)) return limpo;
-  let n = 2;
-  while (usados.has(`${limpo}-${n}`)) n += 1;
-  return `${limpo}-${n}`;
+  return resolverSlugUnico(slugBase, usados);
 }
 
 /**
