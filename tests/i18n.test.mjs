@@ -5,6 +5,7 @@ import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import {
+  aplicarTraducoesDom,
   normalizarIdioma,
   obterRotuloCategoria,
   obterRotuloConservacao,
@@ -12,18 +13,33 @@ import {
   obterRotuloStatus,
   t,
 } from "../js/lib/i18n.js";
+import {
+  ROTULOS_CATEGORIA,
+  ROTULOS_CONSERVACAO,
+  ROTULOS_OFERTA,
+  ROTULOS_STATUS,
+} from "../js/lib/schema.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
 const I18N_PATH = resolve(ROOT, "js/lib/i18n.js");
-const FONTES_HTML = [
-  "index.html",
-  "comunidade.html",
-  "livro.html",
-  "studio.html",
-  "js/lib/static-templates.js",
+const MAPAS_DINAMICOS_SCHEMA = [
+  ["cat.", ROTULOS_CATEGORIA],
+  ["oferta.", ROTULOS_OFERTA],
+  ["cond.", ROTULOS_CONSERVACAO],
+  ["status.", ROTULOS_STATUS],
 ];
-const PREFIXOS_DINAMICOS = ["cat.", "oferta.", "cond.", "status."];
+
+const REGEX_ATTR_DATA_I18N = /\b(data-i18n[^\s=>"']*)\s*=\s*(["'])([^"']*)\2/g;
+const REGEX_T_LITERAL = /(?<![.\w$])t\(\s*(?:(["'])([^"'\\]*)\1|`([^`$\\]*)`)/g;
+
+function coletarFontesHtml() {
+  const paginasRaiz = readdirSync(ROOT, { withFileTypes: true })
+    .filter((entrada) => entrada.isFile() && entrada.name.endsWith(".html"))
+    .map((entrada) => entrada.name)
+    .sort();
+  return [...paginasRaiz, "js/lib/static-templates.js"];
+}
 
 function coletarArquivosJs(dir) {
   const encontrados = [];
@@ -36,6 +52,36 @@ function coletarArquivosJs(dir) {
     }
   }
   return encontrados.sort();
+}
+
+function removerComentariosJs(codigo) {
+  return codigo.replace(
+    /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|\/\/[^\n]*|\/\*[\s\S]*?\*\//g,
+    (match, literal) => (literal ? literal : " ")
+  );
+}
+
+function obterAtributosSuportadosEmRuntime() {
+  const atributos = new Set();
+  const documentOriginal = globalThis.document;
+  globalThis.document = {};
+  try {
+    const mockRoot = {
+      querySelectorAll(seletor) {
+        const match = String(seletor).match(/^\[(data-i18n(?:-[a-z-]+)?)\]$/);
+        if (match) atributos.add(match[1]);
+        return [];
+      },
+    };
+    aplicarTraducoesDom(mockRoot, "pt-BR");
+  } finally {
+    if (documentOriginal === undefined) {
+      delete globalThis.document;
+    } else {
+      globalThis.document = documentOriginal;
+    }
+  }
+  return atributos;
 }
 
 function extrairDicionariosFonte() {
@@ -110,32 +156,47 @@ describe("i18n.js — paridade e tradução bilíngue (pt-BR / en)", () => {
     }
   });
 
-  it("garante que todas as chaves data-i18n*, chamadas t() e atributos DOM são válidos e sem chaves órfãs", () => {
+  it("garante que todas as chaves data-i18n*, chamadas t(), atributos DOM e rótulos do schema são válidos e sem órfãs", () => {
     const chavesDict = new Set(ptEntradas.map(([k]) => k));
-    const atributosSuportados = new Set(
-      [...codigoPosDicionarios.matchAll(/querySelectorAll\("\[(data-i18n(?:-[a-z-]+)?)\]"\)/g)].map(
-        (m) => m[1]
-      )
-    );
+    const atributosSuportados = obterAtributosSuportadosEmRuntime();
     assert.ok(
       atributosSuportados.has("data-i18n"),
-      "aplicarTraducoesDom deve tratar ao menos [data-i18n]"
+      "aplicarTraducoesDom deve consultar ao menos [data-i18n]"
     );
 
     const chavesUsadas = new Set();
+    const chavesSchemaFaltando = [];
+    for (const [prefixo, mapa] of MAPAS_DINAMICOS_SCHEMA) {
+      for (const codigo of Object.keys(mapa)) {
+        const chave = `${prefixo}${codigo}`;
+        if (!chavesDict.has(chave)) {
+          chavesSchemaFaltando.push(chave);
+        } else {
+          chavesUsadas.add(chave);
+        }
+      }
+    }
+    assert.deepEqual(
+      chavesSchemaFaltando,
+      [],
+      `Chaves do schema ausentes em js/lib/i18n.js: ${chavesSchemaFaltando.join(", ")}`
+    );
+
+    const fontesHtml = coletarFontesHtml();
+    assert.ok(fontesHtml.length >= 5, "Deve varrer as páginas HTML da raiz e static-templates.js");
+
     const errosHtml = [];
     const atributosNaoSuportados = [];
 
-    for (const rel of FONTES_HTML) {
+    for (const rel of fontesHtml) {
       const conteudo = readFileSync(resolve(ROOT, rel), "utf8");
-      for (const match of conteudo.matchAll(/data-i18n(-[a-z-]+)?="([^"]+)"/g)) {
-        const atributo = `data-i18n${match[1] || ""}`;
-        const chave = match[2];
+      for (const match of conteudo.matchAll(REGEX_ATTR_DATA_I18N)) {
+        const [, atributo, , chave] = match;
         if (!atributosSuportados.has(atributo)) {
           atributosNaoSuportados.push(`${rel}: ${atributo}`);
         }
         chavesUsadas.add(chave);
-        if (!chavesDict.has(chave)) {
+        if (!chave || !chavesDict.has(chave)) {
           errosHtml.push(`${rel}: ${atributo}="${chave}"`);
         }
       }
@@ -149,20 +210,20 @@ describe("i18n.js — paridade e tradução bilíngue (pt-BR / en)", () => {
     assert.deepEqual(
       errosHtml,
       [],
-      `Chaves inexistentes em atributos data-i18n*: ${errosHtml.join(", ")}`
+      `Chaves inválidas ou inexistentes em atributos data-i18n*: ${errosHtml.join(", ")}`
     );
 
     const errosJs = [];
     const arquivosJs = coletarArquivosJs(resolve(ROOT, "js"));
     for (const arquivo of arquivosJs) {
       const rel = relative(ROOT, arquivo);
-      const conteudo =
-        arquivo === I18N_PATH ? codigoPosDicionarios : readFileSync(arquivo, "utf8");
+      const bruto = arquivo === I18N_PATH ? codigoPosDicionarios : readFileSync(arquivo, "utf8");
+      const conteudo = removerComentariosJs(bruto);
 
-      for (const match of conteudo.matchAll(/\bt\(\s*["']([a-zA-Z0-9_.-]+)["']/g)) {
-        const chave = match[1];
+      for (const match of conteudo.matchAll(REGEX_T_LITERAL)) {
+        const chave = match[2] ?? match[3];
         chavesUsadas.add(chave);
-        if (!chavesDict.has(chave)) {
+        if (!chave || !chavesDict.has(chave)) {
           errosJs.push(`${rel}: t("${chave}")`);
         }
       }
@@ -176,17 +237,13 @@ describe("i18n.js — paridade e tradução bilíngue (pt-BR / en)", () => {
       }
     }
 
-    assert.deepEqual(errosJs, [], `Chaves inexistentes em chamadas t(): ${errosJs.join(", ")}`);
+    assert.deepEqual(errosJs, [], `Chaves inválidas ou inexistentes em chamadas t(): ${errosJs.join(", ")}`);
 
-    const chavesOrfas = [...chavesDict].filter(
-      (chave) =>
-        !chavesUsadas.has(chave) &&
-        !PREFIXOS_DINAMICOS.some((prefixo) => chave.startsWith(prefixo))
-    );
+    const chavesOrfas = [...chavesDict].filter((chave) => !chavesUsadas.has(chave));
     assert.deepEqual(
       chavesOrfas,
       [],
-      `Chaves órfãs em js/lib/i18n.js (não referenciadas em HTML nem JS): ${chavesOrfas.join(", ")}`
+      `Chaves órfãs em js/lib/i18n.js (não referenciadas em HTML, JS nem schema.js): ${chavesOrfas.join(", ")}`
     );
   });
 
