@@ -54,9 +54,10 @@ function coletarArquivosJs(dir) {
   return encontrados.sort();
 }
 
+// Nota: heurística linear sem dependências; não faz balanceamento recursivo de template literals com backticks aninhados.
 function removerComentariosJs(codigo) {
   return codigo.replace(
-    /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|((?:^|[=(:,!&|?;\n{}\[\]]|\b(?:return|case|throw|in|of))[ \t]*\/(?![/*])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n])+\/[dgimsuvy]*)|\/\/[^\n]*|\/\*[\s\S]*?\*\//gm,
+    /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|((?:^|[=(:,!&|?;\n{}\[\]]|\b(?:return|case|throw|in|of))[ \t]*\/(?![/*])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\[\n])+\/[dgimsuvy]*)|\/\/[^\n]*|\/\*[\s\S]*?\*\//gm,
     (match, strLiteral, regexLiteral) =>
       strLiteral || regexLiteral ? match : match.replace(/[^\n]/g, " ")
   );
