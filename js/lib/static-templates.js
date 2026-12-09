@@ -453,3 +453,101 @@ ${entries}
 </feed>
 `;
 }
+
+export const MARCADOR_META_LOJA_INICIO = "<!-- cordel:store-meta:start -->";
+export const MARCADOR_META_LOJA_FIM = "<!-- cordel:store-meta:end -->";
+
+/**
+ * Gera o bloco delimitado de metadados estáticos da loja (<link rel="me">,
+ * <link rel="canonical">, OpenGraph e Twitter Cards) para injeção no index.html.
+ * Exige HTTPS por padrão (`permitirHttpLocal = false`) para não vazar http://localhost
+ * em builds de publicação (GitHub Pages / --sync-root-meta).
+ */
+export function gerarBlocoMetaLoja(
+  store,
+  { permitirHttpLocal = false, indentacao = "  " } = {}
+) {
+  const loja = store && typeof store === "object" ? store : {};
+  const nome = String(loja.name ?? "").trim() || "Cordel — Estante Comunitária";
+  const descricao =
+    String(loja.tagline ?? "").trim() ||
+    "Livros cuidados e abertos à venda acessível, troca e circulação no Fediverso.";
+  const baseUrl = sanitizarUrlExterna(loja.url, { permitirHttpLocal }).replace(/\/+$/, "");
+  const urlCanonico = baseUrl ? `${baseUrl}/` : "";
+  const urlImagem = resolverUrlAbsoluta("./assets/hero.jpg", baseUrl);
+  const urlFedi =
+    sanitizarUrlExterna(loja.contacts?.fediverse) ||
+    sanitizarUrlExterna(resolverUrlPerfilFediverso(loja.fediverse));
+
+  const linhas = [MARCADOR_META_LOJA_INICIO];
+  if (urlFedi) {
+    linhas.push(`${indentacao}<link rel="me" href="${escaparHtml(urlFedi)}">`);
+  }
+  if (urlCanonico) {
+    linhas.push(`${indentacao}<link rel="canonical" href="${escaparHtml(urlCanonico)}">`);
+  }
+  linhas.push(
+    `${indentacao}<meta property="og:type" content="website">`,
+    `${indentacao}<meta property="og:site_name" content="${escaparHtml(nome)}">`,
+    `${indentacao}<meta property="og:title" content="${escaparHtml(nome)}">`,
+    `${indentacao}<meta property="og:description" content="${escaparHtml(descricao)}">`,
+    `${indentacao}<meta property="og:image" content="${escaparHtml(urlImagem)}">`
+  );
+  if (urlCanonico) {
+    linhas.push(`${indentacao}<meta property="og:url" content="${escaparHtml(urlCanonico)}">`);
+  }
+  linhas.push(
+    `${indentacao}<meta name="twitter:card" content="summary_large_image">`,
+    `${indentacao}<meta name="twitter:title" content="${escaparHtml(nome)}">`,
+    `${indentacao}<meta name="twitter:description" content="${escaparHtml(descricao)}">`,
+    `${indentacao}<meta name="twitter:image" content="${escaparHtml(urlImagem)}">`,
+    `${indentacao}${MARCADOR_META_LOJA_FIM}`
+  );
+  return linhas.join("\n");
+}
+
+/**
+ * Substitui de forma linear e idempotente (via indexOf + slice, imune a padrões $&/$1)
+ * o bloco delimitado entre <!-- cordel:store-meta:start --> e <!-- cordel:store-meta:end -->.
+ */
+export function injetarMetaLojaNoIndexHtml(html, store, opcoes = {}) {
+  if (typeof html !== "string") {
+    throw new TypeError("HTML de entrada deve ser uma string.");
+  }
+
+  const idxInicio = html.indexOf(MARCADOR_META_LOJA_INICIO);
+  if (idxInicio === -1) {
+    throw new Error(`Marcador inicial ausente no index.html: ${MARCADOR_META_LOJA_INICIO}`);
+  }
+  if (
+    html.indexOf(MARCADOR_META_LOJA_INICIO, idxInicio + MARCADOR_META_LOJA_INICIO.length) !== -1
+  ) {
+    throw new Error(`Marcador inicial duplicado no index.html: ${MARCADOR_META_LOJA_INICIO}`);
+  }
+
+  const idxFim = html.indexOf(MARCADOR_META_LOJA_FIM);
+  if (idxFim === -1) {
+    throw new Error(`Marcador final ausente no index.html: ${MARCADOR_META_LOJA_FIM}`);
+  }
+  if (html.indexOf(MARCADOR_META_LOJA_FIM, idxFim + MARCADOR_META_LOJA_FIM.length) !== -1) {
+    throw new Error(`Marcador final duplicado no index.html: ${MARCADOR_META_LOJA_FIM}`);
+  }
+  if (idxFim < idxInicio) {
+    throw new Error("Marcadores de metadados da loja estão fora de ordem no index.html.");
+  }
+
+  const inicioLinha = html.lastIndexOf("\n", idxInicio) + 1;
+  const prefixoLinha = html.slice(inicioLinha, idxInicio);
+  const indentacaoDetectada = /^[ \t]*$/.test(prefixoLinha) ? prefixoLinha : "  ";
+
+  const bloco = gerarBlocoMetaLoja(store, {
+    ...opcoes,
+    indentacao: opcoes.indentacao ?? indentacaoDetectada,
+  });
+
+  return (
+    html.slice(0, idxInicio) +
+    bloco +
+    html.slice(idxFim + MARCADOR_META_LOJA_FIM.length)
+  );
+}

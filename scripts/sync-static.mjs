@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 /**
  * Sincroniza (ou valida em modo somente leitura com --check) os arquivos estáticos
- * gerados a partir de data/catalog.json: livros/*.html e feed.xml.
+ * gerados a partir de data/catalog.json: livros/*.html, feed.xml e (opcionalmente
+ * via --sync-root-meta) os metadados estáticos de rel="me"/OpenGraph no index.html.
  *
  * Uso:
- *   node scripts/sync-static.mjs          # Gera/atualiza livros/*.html e feed.xml
- *   node scripts/sync-static.mjs --check  # Valida integridade e paridade sem alterar disco
+ *   node scripts/sync-static.mjs                   # Gera/atualiza livros/*.html e feed.xml
+ *   node scripts/sync-static.mjs --sync-root-meta  # Também injeta rel="me" e OpenGraph no index.html
+ *   node scripts/sync-static.mjs --check           # Valida integridade e paridade sem alterar disco
  */
 import { lstat, mkdir, readdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { dirname, resolve, sep } from "node:path";
@@ -17,7 +19,11 @@ import {
   sanitizarCaminhoRelativoSeguro,
   sanitizarUrlExterna,
 } from "../js/lib/schema.js";
-import { gerarFeedAtom, gerarHtmlPaginaLivro } from "../js/lib/static-templates.js";
+import {
+  gerarFeedAtom,
+  gerarHtmlPaginaLivro,
+  injetarMetaLojaNoIndexHtml,
+} from "../js/lib/static-templates.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -41,14 +47,18 @@ async function ehArquivoRegular(caminhoAbsoluto) {
 }
 
 export function analisarArgumentos(argv = []) {
-  const opcoes = { check: false, help: false };
+  const opcoes = { check: false, syncRootMeta: false, help: false };
   for (const arg of argv) {
     if (arg === "--check") {
       opcoes.check = true;
+    } else if (arg === "--sync-root-meta") {
+      opcoes.syncRootMeta = true;
     } else if (arg === "--help" || arg === "-h") {
       opcoes.help = true;
     } else {
-      throw new Error(`Argumento desconhecido: "${arg}". Use --check ou --help.`);
+      throw new Error(
+        `Argumento desconhecido: "${arg}". Use --check, --sync-root-meta ou --help.`
+      );
     }
   }
   return opcoes;
@@ -164,7 +174,11 @@ export async function validarCatalogoBruto(
  * - Valida paridade exata de livros/*.html e feed.xml contra a saída gerada;
  * - Detecta arquivos faltantes, desatualizados (drift), órfãos ou entradas não-arquivo em livros/.
  */
-export async function verificarEstaticos({ rootDir = ROOT, permitirHttpLocal = false } = {}) {
+export async function verificarEstaticos({
+  rootDir = ROOT,
+  permitirHttpLocal = false,
+  syncRootMeta = false,
+} = {}) {
   const raiz = resolve(rootDir);
   const erros = [];
   const caminhoCatalogo = resolve(raiz, "data/catalog.json");
@@ -294,6 +308,30 @@ export async function verificarEstaticos({ rootDir = ROOT, permitirHttpLocal = f
     }
   }
 
+  if (syncRootMeta) {
+    const caminhoIndex = resolve(raiz, "index.html");
+    try {
+      const infoIndex = await lstat(caminhoIndex);
+      if (!infoIndex.isFile()) {
+        erros.push("Entrada não-arquivo (diretório ou symlink) bloqueada: index.html");
+      } else {
+        const htmlIndexAtual = await readFile(caminhoIndex, "utf8");
+        const htmlIndexEsperado = injetarMetaLojaNoIndexHtml(htmlIndexAtual, catalogo.store, {
+          permitirHttpLocal,
+        });
+        if (htmlIndexAtual !== htmlIndexEsperado) {
+          erros.push("Arquivo desatualizado (drift): index.html");
+        }
+      }
+    } catch (erro) {
+      if (erro?.code === "ENOENT") {
+        erros.push("Arquivo ausente: index.html");
+      } else {
+        erros.push(`Erro ao validar metadados raiz em index.html: ${erro.message}`);
+      }
+    }
+  }
+
   return {
     ok: erros.length === 0,
     erros,
@@ -301,7 +339,40 @@ export async function verificarEstaticos({ rootDir = ROOT, permitirHttpLocal = f
   };
 }
 
-export async function sincronizarEstaticos({ rootDir = ROOT } = {}) {
+/**
+ * Injeta (ou atualiza de forma idempotente) o bloco delimitado de rel="me" e OpenGraph
+ * em index.html a partir de data/catalog.json, bloqueando symlinks via lstat.
+ */
+export async function sincronizarMetaRaiz({
+  rootDir = ROOT,
+  catalogo = null,
+  permitirHttpLocal = false,
+} = {}) {
+  const raiz = resolve(rootDir);
+  const cat =
+    catalogo ||
+    normalizarCatalogo(JSON.parse(await readFile(resolve(raiz, "data/catalog.json"), "utf8")));
+  const caminhoIndex = resolve(raiz, "index.html");
+  const infoIndex = await lstat(caminhoIndex);
+  if (!infoIndex.isFile()) {
+    throw new Error("Entrada não-arquivo (diretório ou symlink) bloqueada: index.html");
+  }
+  const htmlAtual = await readFile(caminhoIndex, "utf8");
+  const htmlAtualizado = injetarMetaLojaNoIndexHtml(htmlAtual, cat.store, {
+    permitirHttpLocal,
+  });
+  const atualizado = htmlAtualizado !== htmlAtual;
+  if (atualizado) {
+    await writeFile(caminhoIndex, htmlAtualizado, "utf8");
+  }
+  return { atualizado };
+}
+
+export async function sincronizarEstaticos({
+  rootDir = ROOT,
+  syncRootMeta = false,
+  permitirHttpLocal = false,
+} = {}) {
   const raiz = resolve(rootDir);
   const caminhoCatalogo = resolve(raiz, "data/catalog.json");
   const conteudoBruto = await readFile(caminhoCatalogo, "utf8");
@@ -335,9 +406,20 @@ export async function sincronizarEstaticos({ rootDir = ROOT } = {}) {
   const xmlFeed = gerarFeedAtom(catalogo);
   await writeFile(resolve(raiz, "feed.xml"), xmlFeed, "utf8");
 
+  let metaRaizAtualizada = false;
+  if (syncRootMeta) {
+    const resMeta = await sincronizarMetaRaiz({
+      rootDir: raiz,
+      catalogo,
+      permitirHttpLocal,
+    });
+    metaRaizAtualizada = resMeta.atualizado;
+  }
+
   return {
     totalItens: catalogo.items.length,
     removidos,
+    metaRaizAtualizada,
   };
 }
 
@@ -349,15 +431,19 @@ export async function executarCli(
 
   if (opcoes.help) {
     log(
-      "Uso: node scripts/sync-static.mjs [--check]\n" +
-        "  (sem flags)  Regenera livros/*.html e feed.xml a partir de data/catalog.json.\n" +
-        "  --check      Valida data/catalog.json, capas locais e paridade exata sem alterar arquivos."
+      "Uso: node scripts/sync-static.mjs [--check] [--sync-root-meta]\n" +
+        "  (sem flags)       Regenera livros/*.html e feed.xml a partir de data/catalog.json.\n" +
+        "  --sync-root-meta  Também injeta rel=\"me\", canonical e OpenGraph estáticos no index.html.\n" +
+        "  --check           Valida data/catalog.json, capas locais e paridade exata sem alterar arquivos."
     );
     return 0;
   }
 
   if (opcoes.check) {
-    const resultado = await verificarEstaticos({ rootDir });
+    const resultado = await verificarEstaticos({
+      rootDir,
+      syncRootMeta: opcoes.syncRootMeta,
+    });
     if (!resultado.ok) {
       error(
         `[Cordel] Falha na verificação estática (${resultado.erros.length} divergência(s) encontrada(s)):`
@@ -365,21 +451,27 @@ export async function executarCli(
       for (const erro of resultado.erros) {
         error(`  - ${erro}`);
       }
+      const comandoSugerido = opcoes.syncRootMeta
+        ? "node scripts/sync-static.mjs --sync-root-meta"
+        : "node scripts/sync-static.mjs";
       error(
-        "[Cordel] Execute `node scripts/sync-static.mjs` (ou corrija data/catalog.json) e tente novamente."
+        `[Cordel] Execute \`${comandoSugerido}\` (ou corrija data/catalog.json) e tente novamente.`
       );
       return 1;
     }
 
     log(
-      `[Cordel] Verificação estática OK: data/catalog.json válido e paridade exata confirmada para ${resultado.totalItens} páginas em livros/ + feed.xml.`
+      `[Cordel] Verificação estática OK: data/catalog.json válido e paridade exata confirmada para ${resultado.totalItens} páginas em livros/ + feed.xml${opcoes.syncRootMeta ? " + metadados raiz em index.html" : ""}.`
     );
     return 0;
   }
 
-  const { totalItens } = await sincronizarEstaticos({ rootDir });
+  const { totalItens } = await sincronizarEstaticos({
+    rootDir,
+    syncRootMeta: opcoes.syncRootMeta,
+  });
   log(
-    `[Cordel] Sincronização concluída: ${totalItens} páginas em livros/ + feed.xml gerados a partir de data/catalog.json.`
+    `[Cordel] Sincronização concluída: ${totalItens} páginas em livros/ + feed.xml${opcoes.syncRootMeta ? " + metadados raiz em index.html" : ""} gerados a partir de data/catalog.json.`
   );
   return 0;
 }
