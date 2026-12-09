@@ -5,8 +5,11 @@
     "comunidade.html",
     "studio.html",
     "LICENSE",
+    "SECURITY.md",
     "CONTRIBUTING.md",
+    "CONTRIBUTING.en.md",
     "CODE_OF_CONDUCT.md",
+    "CODE_OF_CONDUCT.en.md",
     ".gitattributes"
   ],
   "workflowFiles": [

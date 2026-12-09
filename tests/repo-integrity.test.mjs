@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -34,10 +35,16 @@ import {
   validarCatalogoBruto,
   verificarEstaticos,
 } from "../scripts/sync-static.mjs";
+import {
+  carregarManifesto,
+  listarCaminhosGit,
+  validarCaminhoManifesto,
+} from "../scripts/update-cordel.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..");
 const SCRIPT_SYNC = resolve(ROOT, "scripts/sync-static.mjs");
+const SCRIPT_UPDATE = resolve(ROOT, "scripts/update-cordel.mjs");
 
 const RE_ISO_8601_RFC3339 =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/;
@@ -638,6 +645,230 @@ describe("scripts/sync-static.mjs — modo --check (somente leitura) e detecçã
     } finally {
       rmSync(dir, { recursive: true, force: true });
       rmSync(dirExterno, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("Integridade do repositório — scripts/engine-manifest.json", () => {
+  const CHAVES_ESPERADAS = [
+    "files",
+    "workflowFiles",
+    "directories",
+    "assetDirectories",
+    "assetFiles",
+    "defaultOnlyFiles",
+    "generatedPaths",
+  ];
+  const CHAVES_ARQUIVOS = new Set(["files", "workflowFiles", "assetFiles", "defaultOnlyFiles"]);
+  const CHAVES_DIRETORIOS = new Set(["directories", "assetDirectories"]);
+  const CAMINHOS_PROTEGIDOS = new Set(["data", "capas", "CNAME", ".git"]);
+
+  it("todos os caminhos existem em disco com tipo esperado, passam em validarCaminhoManifesto e não possuem duplicatas nem caminhos protegidos", () => {
+    const bruto = JSON.parse(readFileSync(join(ROOT, "scripts/engine-manifest.json"), "utf8"));
+    assert.ok(bruto && typeof bruto === "object" && !Array.isArray(bruto));
+    assert.deepEqual(
+      Object.keys(bruto).sort(),
+      [...CHAVES_ESPERADAS].sort(),
+      "scripts/engine-manifest.json deve conter exatamente as 7 chaves canônicas"
+    );
+
+    const vistosGlobal = new Map();
+
+    for (const chave of CHAVES_ESPERADAS) {
+      const lista = bruto[chave];
+      assert.ok(Array.isArray(lista) && lista.length > 0, `Campo "${chave}" deve ser array não vazio`);
+
+      const permitirGithub = chave === "workflowFiles";
+      for (const caminho of lista) {
+        assert.equal(typeof caminho, "string", `Entrada em "${chave}" deve ser string`);
+        assert.equal(caminho, caminho.trim(), `Entrada "${caminho}" em "${chave}" não pode ter espaços nas pontas`);
+
+        const validado = validarCaminhoManifesto(caminho, { permitirGithub });
+        assert.equal(validado, caminho, `Entrada "${caminho}" em "${chave}" deve ser canônica`);
+
+        if (permitirGithub) {
+          assert.throws(
+            () => validarCaminhoManifesto(caminho, { permitirGithub: false }),
+            /\.github\//,
+            `Entrada "${caminho}" só pode ser permitida em workflowFiles`
+          );
+        }
+
+        const primeiroSegmento = caminho.split("/")[0];
+        assert.equal(
+          CAMINHOS_PROTEGIDOS.has(primeiroSegmento),
+          false,
+          `Caminho protegido "${caminho}" não pode constar em "${chave}"`
+        );
+
+        assert.equal(
+          vistosGlobal.has(caminho),
+          false,
+          `Caminho duplicado no manifesto: "${caminho}" (já presente em "${vistosGlobal.get(caminho)}")`
+        );
+        vistosGlobal.set(caminho, chave);
+
+        const destinoAbs = resolve(ROOT, caminho);
+        assert.ok(destinoAbs.startsWith(`${ROOT}${sep}`), `Caminho "${caminho}" escapa da raiz`);
+
+        let info;
+        try {
+          info = lstatSync(destinoAbs);
+        } catch {
+          assert.fail(`Caminho listado em "${chave}" não existe em disco: "${caminho}"`);
+        }
+        assert.equal(info.isSymbolicLink(), false, `Symlink não permitido no manifesto: "${caminho}"`);
+
+        if (CHAVES_ARQUIVOS.has(chave)) {
+          assert.ok(info.isFile(), `Entrada "${caminho}" em "${chave}" deve ser arquivo regular`);
+        } else if (CHAVES_DIRETORIOS.has(chave)) {
+          assert.ok(info.isDirectory(), `Entrada "${caminho}" em "${chave}" deve ser diretório`);
+        } else {
+          assert.ok(
+            info.isFile() || info.isDirectory(),
+            `Entrada "${caminho}" em "${chave}" deve ser arquivo regular ou diretório`
+          );
+        }
+      }
+    }
+
+    // Verifica que nenhum arquivo listado está contido em um diretório já sincronizado integralmente
+    const diretoriosSincronizados = [...bruto.directories, ...bruto.assetDirectories];
+    for (const chave of CHAVES_ARQUIVOS) {
+      for (const arquivo of bruto[chave]) {
+        for (const dir of diretoriosSincronizados) {
+          assert.equal(
+            arquivo.startsWith(`${dir}/`),
+            false,
+            `Arquivo "${arquivo}" em "${chave}" já está coberto pelo diretório "${dir}/"`
+          );
+        }
+      }
+    }
+
+    // Confirma que validarCaminhoManifesto bloqueia explicitamente todos os caminhos protegidos
+    for (const protegido of ["data", "data/catalog.json", "capas", "capas/produto-01.jpg", "CNAME", ".git", ".git/config"]) {
+      assert.throws(
+        () => validarCaminhoManifesto(protegido),
+        /protegido/i,
+        `validarCaminhoManifesto deve rejeitar caminho protegido "${protegido}"`
+      );
+    }
+  });
+
+  it("cobre todos os .html da raiz, diretórios centrais e documentos bilíngues/SECURITY.md, mantendo ci.yml e tests/ de fora", () => {
+    const manifesto = carregarManifesto(ROOT);
+
+    const htmlsRaiz = readdirSync(ROOT, { withFileTypes: true })
+      .filter((e) => e.isFile() && e.name.endsWith(".html"))
+      .map((e) => e.name)
+      .sort();
+
+    assert.ok(htmlsRaiz.length >= 4, "Deve haver páginas HTML principais na raiz");
+    for (const pagina of htmlsRaiz) {
+      assert.ok(
+        manifesto.files.includes(pagina),
+        `Página HTML da raiz ausente em scripts/engine-manifest.json (files): ${pagina}`
+      );
+    }
+
+    for (const dirCentral of ["css", "js", "scripts"]) {
+      assert.ok(
+        manifesto.directories.includes(dirCentral),
+        `Diretório central ausente em scripts/engine-manifest.json (directories): ${dirCentral}`
+      );
+    }
+
+    for (const docObrigatorio of [
+      "LICENSE",
+      "SECURITY.md",
+      "CONTRIBUTING.md",
+      "CONTRIBUTING.en.md",
+      "CODE_OF_CONDUCT.md",
+      "CODE_OF_CONDUCT.en.md",
+      ".gitattributes",
+    ]) {
+      assert.ok(
+        manifesto.files.includes(docObrigatorio),
+        `Documento obrigatório ausente em scripts/engine-manifest.json (files): ${docObrigatorio}`
+      );
+    }
+
+    // Exclusões intencionais: ci.yml e tests/ permanecem exclusivos do repositório do motor upstream
+    const todosCaminhos = Object.values(manifesto).flat();
+    assert.equal(
+      todosCaminhos.includes(".github/workflows/ci.yml"),
+      false,
+      ".github/workflows/ci.yml deve permanecer fora do manifesto de forks finais"
+    );
+    assert.equal(
+      todosCaminhos.some((p) => p === "tests" || p.startsWith("tests/")),
+      false,
+      "tests/ deve permanecer fora do manifesto de forks finais"
+    );
+  });
+
+  it("CLI `node scripts/update-cordel.mjs --print-git-paths` lista todos os caminhos esperados sem erros (com e sem --no-workflows)", () => {
+    const manifesto = carregarManifesto(ROOT);
+
+    const runCompleto = spawnSync(process.execPath, [SCRIPT_UPDATE, "--print-git-paths"], {
+      cwd: ROOT,
+      encoding: "utf8",
+    });
+    assert.equal(runCompleto.status, 0, `Falha em --print-git-paths:\n${runCompleto.stderr}`);
+    assert.equal(runCompleto.stderr, "");
+
+    const caminhosCompleto = runCompleto.stdout.split(/\r?\n/).filter(Boolean);
+    assert.deepEqual(caminhosCompleto, listarCaminhosGit(manifesto));
+    assert.equal(new Set(caminhosCompleto).size, caminhosCompleto.length);
+    for (const esperado of [
+      "SECURITY.md",
+      "CONTRIBUTING.en.md",
+      "CODE_OF_CONDUCT.en.md",
+      ".github/workflows/pages.yml",
+      ".github/workflows/update-cordel.yml",
+      "css",
+      "js",
+      "scripts",
+    ]) {
+      assert.ok(caminhosCompleto.includes(esperado), `Esperava "${esperado}" em --print-git-paths`);
+    }
+
+    const runSemWorkflows = spawnSync(
+      process.execPath,
+      [SCRIPT_UPDATE, "--print-git-paths", "--no-workflows"],
+      {
+        cwd: ROOT,
+        encoding: "utf8",
+      }
+    );
+    assert.equal(
+      runSemWorkflows.status,
+      0,
+      `Falha em --print-git-paths --no-workflows:\n${runSemWorkflows.stderr}`
+    );
+    assert.equal(runSemWorkflows.stderr, "");
+
+    const caminhosSemWorkflows = runSemWorkflows.stdout.split(/\r?\n/).filter(Boolean);
+    assert.deepEqual(caminhosSemWorkflows, listarCaminhosGit(manifesto, { noWorkflows: true }));
+    assert.equal(
+      caminhosSemWorkflows.some((p) => p.startsWith(".github/workflows/")),
+      false,
+      "--no-workflows não pode listar caminhos em .github/workflows/"
+    );
+    assert.ok(caminhosSemWorkflows.includes("SECURITY.md"));
+    assert.ok(caminhosSemWorkflows.includes("CONTRIBUTING.en.md"));
+    assert.ok(caminhosSemWorkflows.includes("CODE_OF_CONDUCT.en.md"));
+
+    // listarCaminhosGit respeita baseDir isolado (sem acoplar a ROOT)
+    const dirFixture = mkdtempSync(join(tmpdir(), "cordel-manifest-basedir-"));
+    try {
+      writeFileSync(join(dirFixture, "index.html"), "<!DOCTYPE html>", "utf8");
+      writeFileSync(join(dirFixture, "SECURITY.md"), "# Security", "utf8");
+      const caminhosFixture = listarCaminhosGit(manifesto, { baseDir: dirFixture });
+      assert.deepEqual(caminhosFixture, ["index.html", "SECURITY.md"]);
+    } finally {
+      rmSync(dirFixture, { recursive: true, force: true });
     }
   });
 });
