@@ -48,22 +48,11 @@ export const ROTULOS_STATUS = Object.freeze({
   indisponivel: "Indisponível",
 });
 
-export function gerarSlug(texto = "") {
-  return (
-    String(texto)
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 80) || "item"
-  );
-}
-
 export const SCHEMA_LIMITES = Object.freeze({
   maxCamposExtrasDetails: 32,
   maxTagsPorItem: 24,
   maxComprimentoTag: 64,
+  maxSlug: 80,
   maxTitulo: 200,
   maxDescricao: 2000,
   maxNotaCuradoria: 400,
@@ -86,6 +75,71 @@ export const SCHEMA_LIMITES = Object.freeze({
   maxSchemaVersion: 16,
   maxVocabulary: 64,
 });
+
+export function gerarSlug(texto = "") {
+  return (
+    String(texto)
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, SCHEMA_LIMITES.maxSlug)
+      .replace(/-+$/g, "") || "item"
+  );
+}
+
+/**
+ * Resolve um slug único a partir de `slugBase` evitando colisões com `slugsUsados`.
+ * Mantém o slug inalterado quando não há colisão e aplica sufixo `-2`, `-3`, ...
+ * respeitando o limite máximo de caracteres (`SCHEMA_LIMITES.maxSlug`).
+ */
+export function resolverSlugUnico(slugBase = "", slugsUsados = new Set()) {
+  const base = gerarSlug(slugBase);
+  if (!slugsUsados.has(base)) {
+    return base;
+  }
+
+  let n = 2;
+  while (true) {
+    const sufixo = `-${n}`;
+    const maxPrefixo = Math.max(1, SCHEMA_LIMITES.maxSlug - sufixo.length);
+    const prefixo = base.slice(0, maxPrefixo).replace(/-+$/g, "") || "item";
+    const candidato = `${prefixo}${sufixo}`;
+    if (!slugsUsados.has(candidato)) {
+      return candidato;
+    }
+    n += 1;
+  }
+}
+
+/**
+ * Garante unicidade determinística de `slug` em uma lista de itens normalizados.
+ * Preserva a primeira ocorrência de cada slug distinto (evitando renomear URLs já publicadas)
+ * e resolve colisões subsequentes com sufixos `-2`, `-3`, ...
+ */
+export function deduplicarSlugsItens(itens = []) {
+  const slugsReservados = new Set();
+  const indicesPrimeiraOcorrencia = new Set();
+
+  for (let i = 0; i < itens.length; i += 1) {
+    const slug = gerarSlug(itens[i]?.slug || itens[i]?.title);
+    if (!slugsReservados.has(slug)) {
+      slugsReservados.add(slug);
+      indicesPrimeiraOcorrencia.add(i);
+    }
+  }
+
+  return itens.map((item, i) => {
+    const slugNormalizado = gerarSlug(item?.slug || item?.title);
+    if (indicesPrimeiraOcorrencia.has(i)) {
+      return item.slug === slugNormalizado ? item : { ...item, slug: slugNormalizado };
+    }
+    const slugUnico = resolverSlugUnico(slugNormalizado, slugsReservados);
+    slugsReservados.add(slugUnico);
+    return { ...item, slug: slugUnico };
+  });
+}
 
 const CHAVES_BLOQUEADAS_DETAILS = new Set(["__proto__", "constructor", "prototype"]);
 const CHAVES_LIVRO_DETAILS = new Set(["author", "isbn", "publisher", "year", "language"]);
@@ -328,8 +382,10 @@ export function normalizarCatalogo(dados, { permitirHttpLocal = ehAmbienteLocal(
           )
           .filter(Boolean)
       : [],
-    items: itensBrutos.map((item, idx) =>
-      normalizarItem(item, idx, { permitirHttpLocal }),
+    items: deduplicarSlugsItens(
+      itensBrutos.map((item, idx) =>
+        normalizarItem(item, idx, { permitirHttpLocal }),
+      ),
     ),
   };
 }

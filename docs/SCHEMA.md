@@ -82,7 +82,7 @@ Array de strings apontando para catálogos de estantes parceiras:
 | ----- | ---- | ----------- | ------ | --------------------------- |
 | `id` | `string` | Sim | `"item-001"` (sequencial) | Identificador único do item dentro da estante. |
 | `kind` | `string` | Sim | `"book"` | Tipo de item (ex.: `"book"`, e extensível para `"zine"`, `"craft"`, `"seed"`, `"tool"`). |
-| `slug` | `string` | Sim | Derivado de `title` | Sanitizado via `gerarSlug`: apenas `[a-z0-9-]`, máx. 80 chars, sem `/` nem `..`. Usado em `livros/<slug>.html`. |
+| `slug` | `string` | Sim | Derivado de `title` | Sanitizado via `gerarSlug`: apenas `[a-z0-9-]`, máx. 80 chars, sem `/` nem `..`. Em caso de colisão no catálogo, `normalizarCatalogo` garante unicidade determinística (`slug`, `slug-2`, `slug-3`, respeitando o teto de 80 chars). Usado em `livros/<slug>.html`. |
 | `title` | `string` | Sim | `"Sem título"` | Título/nome do item. *(Alias legado `nome` aceito na leitura.)* |
 | `category` | `string` | Não | `"outros"` | Categorias nativas: `ficcao`, `fantasia`, `terror`, `nao-ficcao`, `desenvolvimento`, `literatura`, `quadrinhos`, `poesia`, `tecnologia`, `outros`. |
 | `tags` | `string[]` | Não | `[]` | Etiquetas livres para busca e Microformats2 (`p-category`). |

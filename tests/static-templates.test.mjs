@@ -281,4 +281,22 @@ describe("static-templates.js — gerarFeedAtom (XML válido e escape seguro)", 
     assert.ok(htmlCru.includes("Livro Cru"));
     assert.ok(!htmlCru.includes(">p</li>"), "String em tags não pode virar badges por caractere");
   });
+
+  it("emite <id> únicos por <entry> mesmo quando recebe catálogo não normalizado com títulos colidentes", () => {
+    const xml = gerarFeedAtom({
+      store: { name: "Sebo Colisão", url: "https://sebo.example.org/cordel" },
+      items: [
+        { id: "1", title: "Drácula", createdAt: "2026-06-01T12:00:00.000Z" },
+        { id: "2", title: "Drácula", createdAt: "2026-06-02T12:00:00.000Z" },
+        { id: "3", title: "Drácula", createdAt: "2026-06-03T12:00:00.000Z" },
+      ],
+    });
+
+    const ids = [...xml.matchAll(/<entry>[\s\S]*?<id>([^<]+)<\/id>/g)].map((m) => m[1]);
+    assert.deepEqual(ids, [
+      "https://sebo.example.org/cordel/livros/dracula.html",
+      "https://sebo.example.org/cordel/livros/dracula-2.html",
+      "https://sebo.example.org/cordel/livros/dracula-3.html",
+    ]);
+  });
 });

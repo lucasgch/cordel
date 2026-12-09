@@ -6,10 +6,12 @@ import {
   SCHEMA_VERSION,
   VOCABULARY,
   catalogosIguais,
+  deduplicarSlugsItens,
   formatarLocalizacao,
   gerarSlug,
   normalizarCatalogo,
   normalizarItem,
+  resolverSlugUnico,
   sanitizarCaminhoRelativoSeguro,
   sanitizarEmail,
   sanitizarUrlExterna,
@@ -304,5 +306,100 @@ describe("schema.js — normalizarCatalogo e retrocompatibilidade solidarity-cat
     assert.equal(item.details.isbn.length, SCHEMA_LIMITES.maxIsbn);
     assert.equal(item.details.publisher.length, SCHEMA_LIMITES.maxEditora);
     assert.equal(item.details.language.length, SCHEMA_LIMITES.maxIdioma);
+  });
+});
+
+describe("schema.js — unicidade determinística de slugs em normalizarCatalogo", () => {
+  it("gera slug, slug-2, slug-3 deterministicamente em colisões de título ou slug explícito", () => {
+    const cat = normalizarCatalogo({
+      store: { name: "Sebo Teste" },
+      items: [
+        { id: "item-001", title: "Drácula", createdAt: "2026-01-01T00:00:00.000Z" },
+        { id: "item-002", title: "Drácula", createdAt: "2026-01-02T00:00:00.000Z" },
+        { id: "item-003", slug: "dracula", title: "Outro Título", createdAt: "2026-01-03T00:00:00.000Z" },
+      ],
+    });
+
+    assert.deepEqual(
+      cat.items.map((i) => i.slug),
+      ["dracula", "dracula-2", "dracula-3"]
+    );
+    // Idempotente em re-normalização
+    assert.equal(catalogosIguais(cat, normalizarCatalogo(cat)), true);
+  });
+
+  it("preserva primeira ocorrência de slugs distintos pré-existentes (ex.: slug-2) e evita quebra de URLs", () => {
+    const cat1 = normalizarCatalogo({
+      items: [
+        { id: "1", slug: "duna", title: "Duna", createdAt: "2026-01-01T00:00:00.000Z" },
+        { id: "2", slug: "duna", title: "Duna (2º exemplar)", createdAt: "2026-01-02T00:00:00.000Z" },
+        { id: "3", slug: "duna-2", title: "Duna Messias", createdAt: "2026-01-03T00:00:00.000Z" },
+      ],
+    });
+    assert.deepEqual(
+      cat1.items.map((i) => i.slug),
+      ["duna", "duna-3", "duna-2"]
+    );
+    assert.deepEqual(
+      normalizarCatalogo(cat1).items.map((i) => i.slug),
+      ["duna", "duna-3", "duna-2"]
+    );
+
+    const cat2 = normalizarCatalogo({
+      items: [
+        { id: "1", slug: "duna", title: "Duna", createdAt: "2026-01-01T00:00:00.000Z" },
+        { id: "2", slug: "duna-2", title: "Duna Messias", createdAt: "2026-01-02T00:00:00.000Z" },
+        { id: "3", slug: "duna", title: "Duna (3º exemplar)", createdAt: "2026-01-03T00:00:00.000Z" },
+      ],
+    });
+    assert.deepEqual(
+      cat2.items.map((i) => i.slug),
+      ["duna", "duna-2", "duna-3"]
+    );
+  });
+
+  it("respeita o limite máximo de 80 caracteres ao anexar sufixos e mantém idempotência", () => {
+    const tituloLongo = "a".repeat(95);
+    const cat = normalizarCatalogo({
+      items: [
+        { id: "1", title: tituloLongo, createdAt: "2026-01-01T00:00:00.000Z" },
+        { id: "2", title: tituloLongo, createdAt: "2026-01-02T00:00:00.000Z" },
+        { id: "3", title: tituloLongo, createdAt: "2026-01-03T00:00:00.000Z" },
+      ],
+    });
+
+    const slugs = cat.items.map((i) => i.slug);
+    assert.equal(new Set(slugs).size, 3);
+    for (const slug of slugs) {
+      assert.ok(slug.length <= SCHEMA_LIMITES.maxSlug, `Slug excedeu ${SCHEMA_LIMITES.maxSlug} chars: ${slug.length}`);
+      assert.equal(slug, gerarSlug(slug), "Slug deduplicado deve permanecer canônico sob gerarSlug");
+    }
+    assert.equal(slugs[0], "a".repeat(80));
+    assert.equal(slugs[1], `${"a".repeat(78)}-2`);
+    assert.equal(slugs[2], `${"a".repeat(78)}-3`);
+    assert.deepEqual(
+      normalizarCatalogo(cat).items.map((i) => i.slug),
+      slugs
+    );
+
+    // Evita hífen duplo quando o corte cai em um hífen
+    const baseComHifenNoCorte = `${"a".repeat(77)}-bbb`;
+    const resolvido = resolverSlugUnico(baseComHifenNoCorte, new Set([gerarSlug(baseComHifenNoCorte)]));
+    assert.ok(resolvido.length <= SCHEMA_LIMITES.maxSlug);
+    assert.equal(resolvido.includes("--"), false);
+    assert.equal(resolvido, `${"a".repeat(77)}-2`);
+  });
+
+  it("mantém 100% de retrocompatibilidade para catálogos sem colisão", () => {
+    const itens = [
+      { id: "1", slug: "livro-um", title: "Livro Um", createdAt: "2026-01-01T00:00:00.000Z" },
+      { id: "2", slug: "livro-dois", title: "Livro Dois", createdAt: "2026-01-02T00:00:00.000Z" },
+    ];
+    const cat = normalizarCatalogo({ items: itens });
+    assert.deepEqual(
+      cat.items.map((i) => i.slug),
+      ["livro-um", "livro-dois"]
+    );
+    assert.deepEqual(deduplicarSlugsItens(cat.items), cat.items);
   });
 });

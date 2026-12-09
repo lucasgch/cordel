@@ -40,6 +40,9 @@ export function montarArquivosPublicacao(catalogo, capasMap = new Map()) {
   const slugsAtivos = new Set();
   for (const item of normalizado.items) {
     const nome = `${item.slug}.html`;
+    if (slugsAtivos.has(nome)) {
+      throw new Error(`Slug duplicado inesperado ao montar publicação: ${item.slug}`);
+    }
     slugsAtivos.add(nome);
     entradas.push({
       path: `livros/${nome}`,
