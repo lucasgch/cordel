@@ -1,8 +1,14 @@
 #!/usr/bin/env node
 /**
- * Atualiza o motor do Cordel (HTML, CSS, JS, scripts e workflows) a partir do repositório
- * upstream usando o manifesto único scripts/engine-manifest.json, sem sobrescrever
- * data/catalog.json, capas/, CNAME nem assets/hero.jpg personalizado.
+ * Atualiza o motor do Cordel (HTML, CSS, JS, scripts, documentação de governança/segurança
+ * e workflows de operação) a partir do repositório upstream usando o manifesto único
+ * scripts/engine-manifest.json, sem sobrescrever data/catalog.json, capas/, CNAME nem
+ * assets/hero.jpg personalizado.
+ *
+ * Nota arquitetural: `.github/workflows/ci.yml` e `tests/` ficam intencionalmente fora do
+ * manifesto porque forks de estantes finais gerenciam seu próprio conteúdo e não precisam
+ * executar a suíte de desenvolvimento do motor upstream a cada edição do acervo (além de
+ * `update-cordel.yml` rodar com `--no-workflows` por limitação de escopo do GITHUB_TOKEN).
  *
  * Uso:
  *   node scripts/update-cordel.mjs
@@ -147,7 +153,7 @@ export function garantirSemSymlinks(caminhoOrigem) {
   }
 }
 
-function carregarManifesto(baseDir = ROOT) {
+export function carregarManifesto(baseDir = ROOT) {
   const caminhoManifesto = join(baseDir, MANIFEST_REL_PATH);
   const bruto = JSON.parse(readFileSync(caminhoManifesto, "utf8"));
 
@@ -170,7 +176,7 @@ function carregarManifesto(baseDir = ROOT) {
   };
 }
 
-function listarCaminhosGit(manifesto, { noWorkflows = false } = {}) {
+export function listarCaminhosGit(manifesto, { noWorkflows = false } = {}) {
   const candidatos = [
     ...manifesto.files,
     ...(noWorkflows ? [] : manifesto.workflowFiles),

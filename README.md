@@ -91,9 +91,11 @@ Acesse `http://localhost:8000/studio.html` no navegador.
 > **Edição via texto/Git:** se preferir editar `data/catalog.json` manualmente num editor de código, rode `node scripts/sync-static.mjs` (Node 22+, sem dependências) para regenerar `livros/*.html` e `feed.xml`.
 
 ### 5. Como atualizar sua estante quando sair uma versão nova do Cordel (sem perder seus livros)
-O Cordel separa o **motor** (`index.html`, `studio.html`, `css/`, `js/`, `scripts/`) do **seu conteúdo** (`data/catalog.json`, `capas/`, `assets/hero.jpg`):
+O Cordel separa o **motor** (`index.html`, `studio.html`, `css/`, `js/`, `scripts/`, além de `SECURITY.md` e documentos de licença/governança bilíngues definidos em `scripts/engine-manifest.json`) do **seu conteúdo** (`data/catalog.json`, `capas/`, `assets/hero.jpg`):
 - **Pelo GitHub (1 clique, sem terminal):** no repositório da sua estante, vá em **Actions → Atualizar motor do Cordel (sem perder seu catálogo) → Run workflow** e depois rode **Publicar Cordel no GitHub Pages → Run workflow**.
 - **Pelo terminal local:** na raiz da sua estante clonada, execute `node scripts/update-cordel.mjs` (aceita `--ref v1.x` e `--dry-run`), confira com `git status` e faça `git push`.
+
+> **Nota sobre `tests/` e `.github/workflows/ci.yml`:** esses caminhos permanecem intencionalmente fora de `scripts/engine-manifest.json`, pois pertencem ao desenvolvimento do motor upstream e não são necessários nos forks de estantes finais.
 
 ---
 
