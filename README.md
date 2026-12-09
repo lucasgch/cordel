@@ -88,7 +88,7 @@ Acesse `http://localhost:8000/studio.html` no navegador.
    ```
 3. Ative o **GitHub Pages** (o workflow `.github/workflows/pages.yml` já está pronto), **Codeberg Pages**, **Cloudflare Pages**, **Netlify** ou **Neocities**.
 
-> **Edição via texto/Git:** se preferir editar `data/catalog.json` manualmente num editor de código, rode `node scripts/sync-static.mjs` (Node 22+, sem dependências) para regenerar `livros/*.html` e `feed.xml`.
+> **Edição via texto/Git:** se preferir editar `data/catalog.json` manualmente num editor de código, rode `node scripts/sync-static.mjs` (Node 22+, sem dependências) para regenerar `livros/*.html` e `feed.xml`. Para hospedagens fora do GitHub Pages (Codeberg Pages, Neocities ou servidor próprio), use `node scripts/sync-static.mjs --sync-root-meta` para injetar também `<link rel="me">`, `<link rel="canonical">` e OpenGraph estáticos no `index.html`.
 
 ### 5. Como atualizar sua estante quando sair uma versão nova do Cordel (sem perder seus livros)
 O Cordel separa o **motor** (`index.html`, `studio.html`, `css/`, `js/`, `scripts/`, além de `SECURITY.md` e documentos de licença/governança bilíngues definidos em `scripts/engine-manifest.json`) do **seu conteúdo** (`data/catalog.json`, `capas/`, `assets/hero.jpg`):
@@ -103,7 +103,7 @@ O Cordel separa o **motor** (`index.html`, `studio.html`, `css/`, `js/`, `script
 
 Sem precisar manter um servidor backend, você pode conectar sua loja estática ao Fediverso como uma conta ActivityPub usando o serviço livre **[Bridgy Fed](https://fed.brid.gy/)**:
 1. Preencha a **URL pública** e o **handle do Fediverso** no Estúdio (isso ativa `<link rel="me">`, `feed.xml` e Microformats2 `h-entry` / `h-card`).
-2. Publique sua loja e habilite seu domínio em `fed.brid.gy`.
+2. Publique sua loja e habilite seu domínio em `fed.brid.gy`. No **GitHub Pages**, o workflow `.github/workflows/pages.yml` injeta automaticamente `<link rel="me">`, `<link rel="canonical">` e OpenGraph estáticos no `index.html` durante o deploy (mantendo o `index.html` neutro no Git para evitar conflitos em forks), permitindo a verificação verde no Mastodon/Pleroma/GoToSocial sem precisar executar JavaScript. Fora do GitHub Pages, rode `node scripts/sync-static.mjs --sync-root-meta` antes de publicar.
 3. Novos livros anunciados passam a aparecer no feed de quem seguir sua estante no Mastodon, Pleroma ou GoToSocial.
 
 ---

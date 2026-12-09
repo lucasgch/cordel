@@ -2,7 +2,14 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { normalizarCatalogo } from "../js/lib/schema.js";
-import { gerarFeedAtom, gerarHtmlPaginaLivro } from "../js/lib/static-templates.js";
+import {
+  MARCADOR_META_LOJA_FIM,
+  MARCADOR_META_LOJA_INICIO,
+  gerarBlocoMetaLoja,
+  gerarFeedAtom,
+  gerarHtmlPaginaLivro,
+  injetarMetaLojaNoIndexHtml,
+} from "../js/lib/static-templates.js";
 
 function criarCatalogoMalicioso(language = "pt-BR") {
   return normalizarCatalogo({
@@ -298,5 +305,180 @@ describe("static-templates.js — gerarFeedAtom (XML válido e escape seguro)", 
       "https://sebo.example.org/cordel/livros/dracula-2.html",
       "https://sebo.example.org/cordel/livros/dracula-3.html",
     ]);
+  });
+});
+
+describe("static-templates.js — gerarBlocoMetaLoja e injetarMetaLojaNoIndexHtml (rel='me' e OpenGraph)", () => {
+  const HTML_BASE = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'">
+  ${MARCADOR_META_LOJA_INICIO}
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Cordel">
+  ${MARCADOR_META_LOJA_FIM}
+  <link rel="stylesheet" href="./css/reset.css">
+</head>
+<body></body>
+</html>
+`;
+
+  it("gera rel='me', canonical, OpenGraph e Twitter Cards com URLs HTTPS absolutas e escapa HTML/$&/$1", () => {
+    const store = {
+      name: 'Sebo <script>alert(1)</script> & "$&" $1',
+      tagline: 'Livros "livres" --> <img src=x onerror=1> por $10',
+      fediverse: "@au@mastodon.com.br",
+      url: "https://lucasgch.github.io/cordel///",
+      contacts: { fediverse: "https://mastodon.com.br/@au" },
+    };
+
+    const resultado = injetarMetaLojaNoIndexHtml(HTML_BASE, store);
+
+    assert.ok(resultado.includes('<link rel="me" href="https://mastodon.com.br/@au">'));
+    assert.ok(resultado.includes('<link rel="canonical" href="https://lucasgch.github.io/cordel/">'));
+    assert.ok(resultado.includes('<meta property="og:url" content="https://lucasgch.github.io/cordel/">'));
+    assert.ok(
+      resultado.includes(
+        '<meta property="og:image" content="https://lucasgch.github.io/cordel/assets/hero.jpg">'
+      )
+    );
+    assert.ok(
+      resultado.includes(
+        '<meta property="og:title" content="Sebo &lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;$&amp;&quot; $1">'
+      )
+    );
+    assert.ok(
+      resultado.includes(
+        '<meta property="og:description" content="Livros &quot;livres&quot; --&gt; &lt;img src=x onerror=1&gt; por $10">'
+      )
+    );
+    assert.ok(!resultado.includes("<script>alert(1)</script>"), "HTML malicioso deve ser escapado");
+    assert.ok(!resultado.includes('style="'), "Não pode emitir estilos inline");
+    assert.ok(
+      resultado.includes("script-src 'self'; style-src 'self'"),
+      "CSP existente no head deve permanecer intocada"
+    );
+
+    // Substitui o bloco sem duplicar tags og:type/og:title
+    assert.equal((resultado.match(/property="og:type"/g) || []).length, 1);
+    assert.equal((resultado.match(/property="og:title"/g) || []).length, 1);
+  });
+
+  it("bloqueia URLs inseguras (javascript:, data:, http://localhost) e usa handle válido como fallback de contacts.fediverse", () => {
+    const blocoInseguro = gerarBlocoMetaLoja({
+      name: "Estante Teste",
+      tagline: "Descrição",
+      url: "http://localhost:8000/cordel",
+      fediverse: "@curadora@ursal.zone",
+      contacts: { fediverse: "javascript:alert(1)" },
+    });
+
+    assert.ok(!blocoInseguro.includes("javascript:"), "Nunca pode emitir javascript:");
+    assert.ok(!blocoInseguro.includes("localhost:8000"), "Deve bloquear http://localhost por padrão");
+    assert.ok(!blocoInseguro.includes('rel="canonical"'));
+    assert.ok(!blocoInseguro.includes('property="og:url"'));
+    assert.ok(blocoInseguro.includes('<meta property="og:image" content="./assets/hero.jpg">'));
+    assert.ok(
+      blocoInseguro.includes('<link rel="me" href="https://ursal.zone/@curadora">'),
+      "Deve aproveitar handle fediverse válido quando contacts.fediverse for inseguro"
+    );
+
+    const blocoTudoInseguro = gerarBlocoMetaLoja({
+      url: "data:text/html,<script>1</script>",
+      fediverse: "handle-invalido",
+      contacts: { fediverse: "http://evil.example.com/@x" },
+    });
+    assert.ok(!blocoTudoInseguro.includes('rel="me"'));
+    assert.ok(!blocoTudoInseguro.includes("data:"));
+    assert.ok(!blocoTudoInseguro.includes("evil.example.com"));
+  });
+
+  it("omite rel='me' e canonical quando fediverse e url estão vazios e garante idempotência estrita", () => {
+    const storeVazia = {
+      name: "Estante Mínima",
+      tagline: "Sem Fediverso configurado",
+      url: "",
+      fediverse: "",
+      contacts: { fediverse: "" },
+    };
+
+    const primeiraPassada = injetarMetaLojaNoIndexHtml(HTML_BASE, storeVazia);
+    assert.ok(!primeiraPassada.includes('rel="me"'), "Não deve emitir rel='me' com fediverse vazio");
+    assert.ok(!primeiraPassada.includes('rel="canonical"'), "Não deve emitir canonical com url vazia");
+    assert.ok(primeiraPassada.includes('<meta property="og:image" content="./assets/hero.jpg">'));
+
+    const segundaPassada = injetarMetaLojaNoIndexHtml(primeiraPassada, storeVazia);
+    assert.equal(segundaPassada, primeiraPassada, "Injeção repetida deve ser 100% idempotente");
+
+    // Também idempotente com store completa
+    const storeCompleta = {
+      name: "Cordel",
+      tagline: "Estante comunitária",
+      url: "https://lucasgch.github.io/cordel",
+      fediverse: "@au@mastodon.com.br",
+    };
+    const p1 = injetarMetaLojaNoIndexHtml(HTML_BASE, storeCompleta);
+    const p2 = injetarMetaLojaNoIndexHtml(p1, storeCompleta);
+    assert.equal(p2, p1);
+  });
+
+  it("lança erro explícito quando os marcadores delimitados estão ausentes, invertidos ou duplicados", () => {
+    assert.throws(() => injetarMetaLojaNoIndexHtml("<html></html>", {}), /Marcador inicial ausente/);
+    assert.throws(
+      () => injetarMetaLojaNoIndexHtml(`${MARCADOR_META_LOJA_INICIO}\n`, {}),
+      /Marcador final ausente/
+    );
+    assert.throws(
+      () =>
+        injetarMetaLojaNoIndexHtml(
+          `${MARCADOR_META_LOJA_FIM}\n${MARCADOR_META_LOJA_INICIO}`,
+          {}
+        ),
+      /fora de ordem/
+    );
+    assert.throws(
+      () =>
+        injetarMetaLojaNoIndexHtml(
+          `${MARCADOR_META_LOJA_INICIO}\n${MARCADOR_META_LOJA_INICIO}\n${MARCADOR_META_LOJA_FIM}`,
+          {}
+        ),
+      /Marcador inicial duplicado/
+    );
+    assert.throws(
+      () =>
+        injetarMetaLojaNoIndexHtml(
+          `${MARCADOR_META_LOJA_INICIO}\n${MARCADOR_META_LOJA_FIM}\n${MARCADOR_META_LOJA_FIM}`,
+          {}
+        ),
+      /Marcador final duplicado/
+    );
+  });
+
+  it("remove query string e fragmento de store.url e preserva quebras de linha CRLF", () => {
+    const htmlCrlf = HTML_BASE.replaceAll("\n", "\r\n");
+    const store = {
+      name: "Sebo CRLF",
+      tagline: "Teste com query e hash",
+      url: "https://sebo.example.org/cordel/?ref=bio#topo",
+      fediverse: "@sebo@ursal.zone",
+    };
+
+    const injetado = injetarMetaLojaNoIndexHtml(htmlCrlf, store);
+    assert.ok(injetado.includes('<link rel="canonical" href="https://sebo.example.org/cordel/">'));
+    assert.ok(injetado.includes('<meta property="og:url" content="https://sebo.example.org/cordel/">'));
+    assert.ok(
+      injetado.includes(
+        '<meta property="og:image" content="https://sebo.example.org/cordel/assets/hero.jpg">'
+      )
+    );
+    assert.equal(injetado.includes("?ref=bio"), false);
+    assert.equal(injetado.includes("#topo"), false);
+    assert.equal(
+      /(?<!\r)\n/.test(injetado),
+      false,
+      "Arquivo CRLF não pode receber quebras LF soltas"
+    );
+    assert.equal(injetarMetaLojaNoIndexHtml(injetado, store), injetado);
   });
 });

@@ -29,9 +29,15 @@ import {
   sanitizarUrlExterna,
 } from "../js/lib/schema.js";
 import {
+  MARCADOR_META_LOJA_FIM,
+  MARCADOR_META_LOJA_INICIO,
+  injetarMetaLojaNoIndexHtml,
+} from "../js/lib/static-templates.js";
+import {
   analisarArgumentos,
   executarCli,
   sincronizarEstaticos,
+  sincronizarMetaRaiz,
   validarCatalogoBruto,
   verificarEstaticos,
 } from "../scripts/sync-static.mjs";
@@ -455,7 +461,21 @@ describe("scripts/sync-static.mjs — modo --check (somente leitura) e detecçã
     assert.equal(badRun.status, 1);
     assert.match(badRun.stderr, /Argumento desconhecido/);
 
-    assert.deepEqual(analisarArgumentos(["--check"]), { check: true, help: false });
+    assert.deepEqual(analisarArgumentos(["--check"]), {
+      check: true,
+      syncRootMeta: false,
+      help: false,
+    });
+    assert.deepEqual(analisarArgumentos(["--sync-root-meta"]), {
+      check: false,
+      syncRootMeta: true,
+      help: false,
+    });
+    assert.deepEqual(analisarArgumentos(["--check", "--sync-root-meta"]), {
+      check: true,
+      syncRootMeta: true,
+      help: false,
+    });
     assert.throws(() => analisarArgumentos(["--invalido"]), /Argumento desconhecido/);
   });
 
@@ -869,6 +889,126 @@ describe("Integridade do repositório — scripts/engine-manifest.json", () => {
       assert.deepEqual(caminhosFixture, ["index.html", "SECURITY.md"]);
     } finally {
       rmSync(dirFixture, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("Integridade do repositório — metadados estáticos raiz (index.html, --sync-root-meta e pages.yml)", () => {
+  it("index.html no Git mantém marcadores válidos, permanece neutro e recebe injeção limpa com data/catalog.json", () => {
+    const htmlIndex = readFileSync(join(ROOT, "index.html"), "utf8");
+    const catalogo = JSON.parse(readFileSync(join(ROOT, "data/catalog.json"), "utf8"));
+
+    assert.ok(htmlIndex.includes(MARCADOR_META_LOJA_INICIO), "index.html deve conter marcador inicial");
+    assert.ok(htmlIndex.includes(MARCADOR_META_LOJA_FIM), "index.html deve conter marcador final");
+    assert.equal(
+      htmlIndex.includes('rel="me"'),
+      false,
+      "index.html versionado no Git deve permanecer neutro (sem rel='me' pessoal hardcoded)"
+    );
+
+    const injetado = injetarMetaLojaNoIndexHtml(htmlIndex, catalogo.store);
+    const baseUrl = String(catalogo.store.url || "").replace(/\/+$/, "");
+    assert.ok(injetado.includes(`<link rel="me" href="${catalogo.store.contacts.fediverse}">`));
+    assert.ok(injetado.includes(`<link rel="canonical" href="${baseUrl}/">`));
+    assert.ok(injetado.includes(`<meta property="og:url" content="${baseUrl}/">`));
+    assert.ok(
+      injetado.includes(`<meta property="og:image" content="${baseUrl}/assets/hero.jpg">`)
+    );
+    assert.ok(injetado.includes("script-src 'self'; style-src 'self'"));
+    assert.equal(injetado.includes('style="'), false, "Injeção não pode introduzir style inline");
+    assert.equal(
+      injetarMetaLojaNoIndexHtml(injetado, catalogo.store),
+      injetado,
+      "Injeção sobre o index.html real deve ser idempotente"
+    );
+  });
+
+  it("scripts/sync-static.mjs --sync-root-meta injeta metadados sem alterar index.html no modo padrão e rejeita symlink", async () => {
+    const { dir } = await criarFixtureSincronizada();
+    const dirExterno = mkdtempSync(join(tmpdir(), "cordel-index-ext-"));
+    try {
+      const htmlNeutro = readFileSync(join(ROOT, "index.html"), "utf8");
+      const caminhoIndex = join(dir, "index.html");
+      writeFileSync(caminhoIndex, htmlNeutro, "utf8");
+
+      // Modo padrão (sem --sync-root-meta) preserva index.html neutro
+      await sincronizarEstaticos({ rootDir: dir });
+      assert.equal(readFileSync(caminhoIndex, "utf8"), htmlNeutro);
+
+      // --check padrão aprova com index.html neutro; --check --sync-root-meta detecta drift sem alterar disco
+      const resCheckPadrao = await verificarEstaticos({ rootDir: dir });
+      assert.equal(resCheckPadrao.ok, true);
+
+      const snapAntesCheck = tirarSnapshotDiretorio(dir);
+      const resCheckRootAntes = await verificarEstaticos({ rootDir: dir, syncRootMeta: true });
+      assert.equal(resCheckRootAntes.ok, false);
+      assert.ok(resCheckRootAntes.erros.some((e) => /desatualizado.*index\.html/i.test(e)));
+      assert.deepEqual(tirarSnapshotDiretorio(dir), snapAntesCheck);
+
+      // CLI --sync-root-meta injeta rel="me" e OpenGraph no index.html
+      const logs = [];
+      const exitSync = await executarCli(["--sync-root-meta"], {
+        rootDir: dir,
+        log: (msg) => logs.push(msg),
+        error: () => {},
+      });
+      assert.equal(exitSync, 0);
+      assert.ok(logs.some((l) => /metadados raiz em index\.html/.test(l)));
+
+      const htmlAposSync = readFileSync(caminhoIndex, "utf8");
+      assert.ok(htmlAposSync.includes('<link rel="me" href="https://example.social/@sebo">'));
+      assert.ok(htmlAposSync.includes('<link rel="canonical" href="https://sebo.example.org/cordel/">'));
+      assert.ok(
+        htmlAposSync.includes('<meta property="og:image" content="https://sebo.example.org/cordel/assets/hero.jpg">')
+      );
+
+      // Segunda execução é idempotente (atualizado: false) e --check --sync-root-meta passa
+      const resSegunda = await sincronizarMetaRaiz({ rootDir: dir });
+      assert.equal(resSegunda.atualizado, false);
+
+      const exitCheckRoot = await executarCli(["--check", "--sync-root-meta"], {
+        rootDir: dir,
+        log: () => {},
+        error: () => {},
+      });
+      assert.equal(exitCheckRoot, 0);
+
+      // Symlink em index.html é bloqueado via lstat tanto no modo escrita quanto no --check
+      unlinkSync(caminhoIndex);
+      const alvoExterno = join(dirExterno, "index.html");
+      writeFileSync(alvoExterno, htmlNeutro, "utf8");
+      symlinkSync(alvoExterno, caminhoIndex);
+
+      await assert.rejects(() => sincronizarMetaRaiz({ rootDir: dir }), /não-arquivo/i);
+      const resSymlink = await verificarEstaticos({ rootDir: dir, syncRootMeta: true });
+      assert.equal(resSymlink.ok, false);
+      assert.ok(resSymlink.erros.some((e) => /não-arquivo.*index\.html/i.test(e)));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+      rmSync(dirExterno, { recursive: true, force: true });
+    }
+  });
+
+  it(".github/workflows/pages.yml executa --sync-root-meta antes do upload do artefato e fixa Actions por SHA", () => {
+    const workflow = readFileSync(join(ROOT, ".github/workflows/pages.yml"), "utf8");
+    const posSync = workflow.indexOf("node scripts/sync-static.mjs --sync-root-meta");
+    const posUpload = workflow.indexOf("actions/upload-pages-artifact@");
+
+    assert.notEqual(posSync, -1, "pages.yml deve executar node scripts/sync-static.mjs --sync-root-meta");
+    assert.notEqual(posUpload, -1, "pages.yml deve enviar artefato com actions/upload-pages-artifact");
+    assert.ok(
+      posSync < posUpload,
+      "pages.yml deve injetar metadados raiz antes de actions/upload-pages-artifact"
+    );
+
+    const usos = [...workflow.matchAll(/^\s*-?\s*uses:\s*([^\s#]+)/gm)].map((m) => m[1]);
+    assert.ok(usos.length >= 4, "pages.yml deve declarar as Actions esperadas");
+    for (const ref of usos) {
+      assert.match(
+        ref,
+        /^[^@]+@[0-9a-f]{40}$/,
+        `Action sem commit SHA completo em pages.yml: ${ref}`
+      );
     }
   });
 });
