@@ -8,12 +8,10 @@ const CHAVE_IDIOMA = "cordel:idioma";
 
 export const DICIONARIOS = Object.freeze({
   "pt-BR": {
-    "meta.lang": "pt-BR",
     "nav.vitrine": "Vitrine",
     "nav.comunidade": "Comunidade",
     "nav.studio": "Estúdio",
     "nav.rss": "RSS",
-    "nav.menuAria": "Abrir ou fechar menu",
     "nav.temaEscuro": "Alternar para tema escuro",
     "nav.temaClaro": "Alternar para tema claro",
     "nav.idiomaLabel": "PT",
@@ -599,12 +597,10 @@ export const DICIONARIOS = Object.freeze({
   },
 
   en: {
-    "meta.lang": "en",
     "nav.vitrine": "Showcase",
     "nav.comunidade": "Community",
     "nav.studio": "Studio",
     "nav.rss": "RSS",
-    "nav.menuAria": "Toggle navigation menu",
     "nav.temaEscuro": "Switch to dark theme",
     "nav.temaClaro": "Switch to light theme",
     "nav.idiomaLabel": "EN",
