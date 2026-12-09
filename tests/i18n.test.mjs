@@ -56,9 +56,14 @@ function coletarArquivosJs(dir) {
 
 function removerComentariosJs(codigo) {
   return codigo.replace(
-    /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|\/\/[^\n]*|\/\*[\s\S]*?\*\//g,
-    (match, literal) => (literal ? literal : " ")
+    /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|((?:^|[=(:,!&|?;\n{}\[\]]|\b(?:return|case|throw|in|of))[ \t]*\/(?![/*])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n])+\/[dgimsuvy]*)|\/\/[^\n]*|\/\*[\s\S]*?\*\//gm,
+    (match, strLiteral, regexLiteral) =>
+      strLiteral || regexLiteral ? match : match.replace(/[^\n]/g, " ")
   );
+}
+
+function removerComentariosHtml(html) {
+  return html.replace(/<!--[\s\S]*?-->/g, (match) => match.replace(/[^\n]/g, " "));
 }
 
 function obterAtributosSuportadosEmRuntime() {
@@ -189,7 +194,9 @@ describe("i18n.js — paridade e tradução bilíngue (pt-BR / en)", () => {
     const atributosNaoSuportados = [];
 
     for (const rel of fontesHtml) {
-      const conteudo = readFileSync(resolve(ROOT, rel), "utf8");
+      const bruto = readFileSync(resolve(ROOT, rel), "utf8");
+      const semComentariosJs = rel.endsWith(".js") ? removerComentariosJs(bruto) : bruto;
+      const conteudo = removerComentariosHtml(semComentariosJs);
       for (const match of conteudo.matchAll(REGEX_ATTR_DATA_I18N)) {
         const [, atributo, , chave] = match;
         if (!atributosSuportados.has(atributo)) {
