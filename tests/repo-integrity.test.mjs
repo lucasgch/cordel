@@ -859,5 +859,16 @@ describe("Integridade do repositório — scripts/engine-manifest.json", () => {
     assert.ok(caminhosSemWorkflows.includes("SECURITY.md"));
     assert.ok(caminhosSemWorkflows.includes("CONTRIBUTING.en.md"));
     assert.ok(caminhosSemWorkflows.includes("CODE_OF_CONDUCT.en.md"));
+
+    // listarCaminhosGit respeita baseDir isolado (sem acoplar a ROOT)
+    const dirFixture = mkdtempSync(join(tmpdir(), "cordel-manifest-basedir-"));
+    try {
+      writeFileSync(join(dirFixture, "index.html"), "<!DOCTYPE html>", "utf8");
+      writeFileSync(join(dirFixture, "SECURITY.md"), "# Security", "utf8");
+      const caminhosFixture = listarCaminhosGit(manifesto, { baseDir: dirFixture });
+      assert.deepEqual(caminhosFixture, ["index.html", "SECURITY.md"]);
+    } finally {
+      rmSync(dirFixture, { recursive: true, force: true });
+    }
   });
 });

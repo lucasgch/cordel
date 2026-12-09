@@ -176,7 +176,7 @@ export function carregarManifesto(baseDir = ROOT) {
   };
 }
 
-export function listarCaminhosGit(manifesto, { noWorkflows = false } = {}) {
+export function listarCaminhosGit(manifesto, { noWorkflows = false, baseDir = ROOT } = {}) {
   const candidatos = [
     ...manifesto.files,
     ...(noWorkflows ? [] : manifesto.workflowFiles),
@@ -186,7 +186,7 @@ export function listarCaminhosGit(manifesto, { noWorkflows = false } = {}) {
     ...manifesto.defaultOnlyFiles,
     ...manifesto.generatedPaths,
   ];
-  return [...new Set(candidatos)].filter((rel) => existsSync(join(ROOT, rel)));
+  return [...new Set(candidatos)].filter((rel) => existsSync(join(baseDir, rel)));
 }
 
 function analisarArgs(argv) {
