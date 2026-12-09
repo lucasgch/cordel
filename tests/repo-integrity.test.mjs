@@ -907,11 +907,12 @@ describe("Integridade do repositório — metadados estáticos raiz (index.html,
     );
 
     const injetado = injetarMetaLojaNoIndexHtml(htmlIndex, catalogo.store);
+    const baseUrl = String(catalogo.store.url || "").replace(/\/+$/, "");
     assert.ok(injetado.includes(`<link rel="me" href="${catalogo.store.contacts.fediverse}">`));
-    assert.ok(injetado.includes(`<link rel="canonical" href="${catalogo.store.url}/">`));
-    assert.ok(injetado.includes(`<meta property="og:url" content="${catalogo.store.url}/">`));
+    assert.ok(injetado.includes(`<link rel="canonical" href="${baseUrl}/">`));
+    assert.ok(injetado.includes(`<meta property="og:url" content="${baseUrl}/">`));
     assert.ok(
-      injetado.includes(`<meta property="og:image" content="${catalogo.store.url}/assets/hero.jpg">`)
+      injetado.includes(`<meta property="og:image" content="${baseUrl}/assets/hero.jpg">`)
     );
     assert.ok(injetado.includes("script-src 'self'; style-src 'self'"));
     assert.equal(injetado.includes('style="'), false, "Injeção não pode introduzir style inline");
@@ -999,10 +1000,15 @@ describe("Integridade do repositório — metadados estáticos raiz (index.html,
       posSync < posUpload,
       "pages.yml deve injetar metadados raiz antes de actions/upload-pages-artifact"
     );
-    assert.equal(
-      /uses:\s*[^@\s]+@v\d+/.test(workflow),
-      false,
-      "pages.yml deve fixar todas as Actions por commit SHA completo"
-    );
+
+    const usos = [...workflow.matchAll(/^\s*-?\s*uses:\s*([^\s#]+)/gm)].map((m) => m[1]);
+    assert.ok(usos.length >= 4, "pages.yml deve declarar as Actions esperadas");
+    for (const ref of usos) {
+      assert.match(
+        ref,
+        /^[^@]+@[0-9a-f]{40}$/,
+        `Action sem commit SHA completo em pages.yml: ${ref}`
+      );
+    }
   });
 });

@@ -457,6 +457,15 @@ ${entries}
 export const MARCADOR_META_LOJA_INICIO = "<!-- cordel:store-meta:start -->";
 export const MARCADOR_META_LOJA_FIM = "<!-- cordel:store-meta:end -->";
 
+function normalizarUrlBaseLoja(urlBruta, { permitirHttpLocal = false } = {}) {
+  const segura = sanitizarUrlExterna(urlBruta, { permitirHttpLocal });
+  if (!segura) return "";
+  const url = new URL(segura);
+  url.search = "";
+  url.hash = "";
+  return url.href.replace(/\/+$/, "");
+}
+
 /**
  * Gera o bloco delimitado de metadados estáticos da loja (<link rel="me">,
  * <link rel="canonical">, OpenGraph e Twitter Cards) para injeção no index.html.
@@ -465,14 +474,14 @@ export const MARCADOR_META_LOJA_FIM = "<!-- cordel:store-meta:end -->";
  */
 export function gerarBlocoMetaLoja(
   store,
-  { permitirHttpLocal = false, indentacao = "  " } = {}
+  { permitirHttpLocal = false, indentacao = "  ", eol = "\n" } = {}
 ) {
   const loja = store && typeof store === "object" ? store : {};
   const nome = String(loja.name ?? "").trim() || "Cordel — Estante Comunitária";
   const descricao =
     String(loja.tagline ?? "").trim() ||
     "Livros cuidados e abertos à venda acessível, troca e circulação no Fediverso.";
-  const baseUrl = sanitizarUrlExterna(loja.url, { permitirHttpLocal }).replace(/\/+$/, "");
+  const baseUrl = normalizarUrlBaseLoja(loja.url, { permitirHttpLocal });
   const urlCanonico = baseUrl ? `${baseUrl}/` : "";
   const urlImagem = resolverUrlAbsoluta("./assets/hero.jpg", baseUrl);
   const urlFedi =
@@ -503,12 +512,13 @@ export function gerarBlocoMetaLoja(
     `${indentacao}<meta name="twitter:image" content="${escaparHtml(urlImagem)}">`,
     `${indentacao}${MARCADOR_META_LOJA_FIM}`
   );
-  return linhas.join("\n");
+  return linhas.join(eol);
 }
 
 /**
  * Substitui de forma linear e idempotente (via indexOf + slice, imune a padrões $&/$1)
- * o bloco delimitado entre <!-- cordel:store-meta:start --> e <!-- cordel:store-meta:end -->.
+ * o bloco delimitado entre <!-- cordel:store-meta:start --> e <!-- cordel:store-meta:end -->,
+ * preservando a indentação e o estilo de quebra de linha (LF ou CRLF).
  */
 export function injetarMetaLojaNoIndexHtml(html, store, opcoes = {}) {
   if (typeof html !== "string") {
@@ -539,10 +549,12 @@ export function injetarMetaLojaNoIndexHtml(html, store, opcoes = {}) {
   const inicioLinha = html.lastIndexOf("\n", idxInicio) + 1;
   const prefixoLinha = html.slice(inicioLinha, idxInicio);
   const indentacaoDetectada = /^[ \t]*$/.test(prefixoLinha) ? prefixoLinha : "  ";
+  const eolDetectado = html.includes("\r\n") ? "\r\n" : "\n";
 
   const bloco = gerarBlocoMetaLoja(store, {
     ...opcoes,
     indentacao: opcoes.indentacao ?? indentacaoDetectada,
+    eol: opcoes.eol ?? eolDetectado,
   });
 
   return (

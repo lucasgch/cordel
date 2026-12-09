@@ -454,4 +454,31 @@ describe("static-templates.js — gerarBlocoMetaLoja e injetarMetaLojaNoIndexHtm
       /Marcador final duplicado/
     );
   });
+
+  it("remove query string e fragmento de store.url e preserva quebras de linha CRLF", () => {
+    const htmlCrlf = HTML_BASE.replaceAll("\n", "\r\n");
+    const store = {
+      name: "Sebo CRLF",
+      tagline: "Teste com query e hash",
+      url: "https://sebo.example.org/cordel/?ref=bio#topo",
+      fediverse: "@sebo@ursal.zone",
+    };
+
+    const injetado = injetarMetaLojaNoIndexHtml(htmlCrlf, store);
+    assert.ok(injetado.includes('<link rel="canonical" href="https://sebo.example.org/cordel/">'));
+    assert.ok(injetado.includes('<meta property="og:url" content="https://sebo.example.org/cordel/">'));
+    assert.ok(
+      injetado.includes(
+        '<meta property="og:image" content="https://sebo.example.org/cordel/assets/hero.jpg">'
+      )
+    );
+    assert.equal(injetado.includes("?ref=bio"), false);
+    assert.equal(injetado.includes("#topo"), false);
+    assert.equal(
+      /(?<!\r)\n/.test(injetado),
+      false,
+      "Arquivo CRLF não pode receber quebras LF soltas"
+    );
+    assert.equal(injetarMetaLojaNoIndexHtml(injetado, store), injetado);
+  });
 });
