@@ -7,12 +7,11 @@
  *   node scripts/sync-static.mjs          # Gera/atualiza livros/*.html e feed.xml
  *   node scripts/sync-static.mjs --check  # Valida integridade e paridade sem alterar disco
  */
-import { mkdir, readdir, readFile, stat, unlink, writeFile } from "node:fs/promises";
+import { lstat, mkdir, readdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { dirname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
-  ehAmbienteLocal,
   gerarSlug,
   normalizarCatalogo,
   sanitizarCaminhoRelativoSeguro,
@@ -29,9 +28,12 @@ function caminhoContidoEm(destino, diretorioBase) {
   return destino.startsWith(`${base}${sep}`);
 }
 
+/**
+ * Verifica com lstat (sem seguir symlinks) se o caminho aponta para um arquivo regular.
+ */
 async function ehArquivoRegular(caminhoAbsoluto) {
   try {
-    const info = await stat(caminhoAbsoluto);
+    const info = await lstat(caminhoAbsoluto);
     return info.isFile();
   } catch {
     return false;
@@ -56,8 +58,14 @@ export function analisarArgumentos(argv = []) {
  * Valida o objeto bruto de data/catalog.json ANTES da normalização,
  * impedindo que normalizarCatalogo mascare slugs duplicados, slugs inválidos
  * ou capas locais ausentes em disco.
+ *
+ * Por padrão exige URLs externas estritamente HTTPS (`permitirHttpLocal = false`),
+ * evitando que URLs http://localhost passem na validação estática em Node.js / CI.
  */
-export async function validarCatalogoBruto(dados, { rootDir = ROOT } = {}) {
+export async function validarCatalogoBruto(
+  dados,
+  { rootDir = ROOT, permitirHttpLocal = false } = {}
+) {
   const erros = [];
   const raiz = resolve(rootDir);
 
@@ -83,7 +91,6 @@ export async function validarCatalogoBruto(dados, { rootDir = ROOT } = {}) {
     return { ok: false, erros };
   }
 
-  const permitirHttpLocal = ehAmbienteLocal();
   const slugsVistos = new Map();
 
   for (let i = 0; i < itensBrutos.length; i += 1) {
@@ -96,19 +103,19 @@ export async function validarCatalogoBruto(dados, { rootDir = ROOT } = {}) {
     }
 
     const titulo = String(item.title || item.nome || "").trim() || `Item #${numero}`;
-    const slugInformado =
-      item.slug === undefined || item.slug === null ? "" : String(item.slug).trim();
+    const slugPresente = item.slug !== undefined && item.slug !== null && item.slug !== "";
 
-    if (slugInformado) {
-      const slugCanonico = gerarSlug(slugInformado);
-      if (slugInformado !== slugCanonico) {
+    if (slugPresente) {
+      if (typeof item.slug !== "string" || item.slug !== gerarSlug(item.slug)) {
         erros.push(
-          `Item #${numero} ("${titulo}"): slug inválido ou não canônico "${slugInformado}" (esperado "${slugCanonico}").`
+          `Item #${numero} ("${titulo}"): slug inválido ou não canônico ${JSON.stringify(item.slug)}.`
         );
       }
     }
 
-    const slugEfetivo = gerarSlug(slugInformado || item.title || item.nome);
+    const slugEfetivo = gerarSlug(
+      (typeof item.slug === "string" && item.slug.trim()) || item.title || item.nome
+    );
     if (slugsVistos.has(slugEfetivo)) {
       const primeiroIndice = slugsVistos.get(slugEfetivo);
       erros.push(
@@ -133,7 +140,7 @@ export async function validarCatalogoBruto(dados, { rootDir = ROOT } = {}) {
           const destinoCapa = resolve(raiz, caminhoSeguro);
           if (!caminhoContidoEm(destinoCapa, raiz) || !(await ehArquivoRegular(destinoCapa))) {
             erros.push(
-              `Item #${numero} ("${slugEfetivo}"): capa local ausente em disco: "${caminhoSeguro}".`
+              `Item #${numero} ("${slugEfetivo}"): capa local ausente ou não é arquivo regular em disco: "${caminhoSeguro}".`
             );
           }
         }
@@ -153,11 +160,11 @@ export async function validarCatalogoBruto(dados, { rootDir = ROOT } = {}) {
 
 /**
  * Executa validação estritamente somente leitura:
- * - Valida data/catalog.json bruto (JSON, schema básico, slugs únicos, capas locais existentes);
+ * - Valida data/catalog.json bruto (JSON, schema básico, slugs únicos, capas locais regulares);
  * - Valida paridade exata de livros/*.html e feed.xml contra a saída gerada;
- * - Detecta arquivos faltantes, desatualizados (drift) ou órfãos em livros/.
+ * - Detecta arquivos faltantes, desatualizados (drift), órfãos ou entradas não-arquivo em livros/.
  */
-export async function verificarEstaticos({ rootDir = ROOT } = {}) {
+export async function verificarEstaticos({ rootDir = ROOT, permitirHttpLocal = false } = {}) {
   const raiz = resolve(rootDir);
   const erros = [];
   const caminhoCatalogo = resolve(raiz, "data/catalog.json");
@@ -184,7 +191,10 @@ export async function verificarEstaticos({ rootDir = ROOT } = {}) {
     };
   }
 
-  const validacaoBruta = await validarCatalogoBruto(dadosBrutos, { rootDir: raiz });
+  const validacaoBruta = await validarCatalogoBruto(dadosBrutos, {
+    rootDir: raiz,
+    permitirHttpLocal,
+  });
   erros.push(...validacaoBruta.erros);
 
   if (
@@ -209,16 +219,31 @@ export async function verificarEstaticos({ rootDir = ROOT } = {}) {
       continue;
     }
 
+    let infoDestino;
+    try {
+      infoDestino = await lstat(destino);
+    } catch (erro) {
+      if (erro?.code === "ENOENT") {
+        erros.push(`Arquivo ausente: livros/${nomeArquivo}`);
+      } else {
+        erros.push(`Erro ao inspecionar livros/${nomeArquivo}: ${erro.message}`);
+      }
+      continue;
+    }
+
+    if (!infoDestino.isFile()) {
+      erros.push(
+        `Entrada não-arquivo (diretório ou symlink) bloqueada em livros/: livros/${nomeArquivo}`
+      );
+      continue;
+    }
+
     const htmlEsperado = gerarHtmlPaginaLivro(item, catalogo.store);
     let htmlAtual;
     try {
       htmlAtual = await readFile(destino, "utf8");
     } catch (erro) {
-      if (erro?.code === "ENOENT") {
-        erros.push(`Arquivo ausente: livros/${nomeArquivo}`);
-      } else {
-        erros.push(`Erro ao ler livros/${nomeArquivo}: ${erro.message}`);
-      }
+      erros.push(`Erro ao ler livros/${nomeArquivo}: ${erro.message}`);
       continue;
     }
 
@@ -230,7 +255,16 @@ export async function verificarEstaticos({ rootDir = ROOT } = {}) {
   try {
     const arquivosExistentes = await readdir(dirLivros, { withFileTypes: true });
     for (const entrada of arquivosExistentes) {
-      if (entrada.name.endsWith(".html") && !slugsAtivos.has(entrada.name)) {
+      if (!entrada.name.endsWith(".html")) continue;
+      if (!entrada.isFile()) {
+        if (!slugsAtivos.has(entrada.name)) {
+          erros.push(
+            `Entrada não-arquivo (diretório ou symlink) bloqueada em livros/: livros/${entrada.name}`
+          );
+        }
+        continue;
+      }
+      if (!slugsAtivos.has(entrada.name)) {
         erros.push(`Arquivo órfão em livros/: livros/${entrada.name}`);
       }
     }
@@ -243,9 +277,14 @@ export async function verificarEstaticos({ rootDir = ROOT } = {}) {
   const caminhoFeed = resolve(raiz, "feed.xml");
   const xmlEsperado = gerarFeedAtom(catalogo);
   try {
-    const xmlAtual = await readFile(caminhoFeed, "utf8");
-    if (xmlAtual !== xmlEsperado) {
-      erros.push("Arquivo desatualizado (drift): feed.xml");
+    const infoFeed = await lstat(caminhoFeed);
+    if (!infoFeed.isFile()) {
+      erros.push("Entrada não-arquivo (diretório ou symlink) bloqueada: feed.xml");
+    } else {
+      const xmlAtual = await readFile(caminhoFeed, "utf8");
+      if (xmlAtual !== xmlEsperado) {
+        erros.push("Arquivo desatualizado (drift): feed.xml");
+      }
     }
   } catch (erro) {
     if (erro?.code === "ENOENT") {

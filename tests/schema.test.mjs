@@ -402,4 +402,28 @@ describe("schema.js — unicidade determinística de slugs em normalizarCatalogo
     );
     assert.deepEqual(deduplicarSlugsItens(cat.items), cat.items);
   });
+
+  it("trata slug composto apenas por espaços caindo em title e tolera entradas nulas/não-array em deduplicarSlugsItens", () => {
+    const itemEspacos = normalizarItem({
+      id: "1",
+      slug: "   ",
+      title: "As Cidades Invisíveis",
+      createdAt: "2026-01-01T00:00:00.000Z",
+    });
+    assert.equal(itemEspacos.slug, "as-cidades-invisiveis");
+
+    assert.deepEqual(deduplicarSlugsItens(null), []);
+    assert.deepEqual(deduplicarSlugsItens(undefined), []);
+
+    const misto = deduplicarSlugsItens([
+      null,
+      undefined,
+      { slug: "   ", title: "Drácula" },
+      { slug: "  ", title: "Drácula" },
+    ]);
+    assert.equal(misto[0], null);
+    assert.equal(misto[1], undefined);
+    assert.equal(misto[2].slug, "dracula");
+    assert.equal(misto[3].slug, "dracula-2");
+  });
 });

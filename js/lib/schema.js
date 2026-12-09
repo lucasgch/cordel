@@ -119,11 +119,15 @@ export function resolverSlugUnico(slugBase = "", slugsUsados = new Set()) {
  * e resolve colisões subsequentes com sufixos `-2`, `-3`, ...
  */
 export function deduplicarSlugsItens(itens = []) {
+  if (!Array.isArray(itens)) return [];
   const slugsReservados = new Set();
   const indicesPrimeiraOcorrencia = new Set();
 
   for (let i = 0; i < itens.length; i += 1) {
-    const slug = gerarSlug(itens[i]?.slug || itens[i]?.title);
+    const item = itens[i];
+    if (!item || typeof item !== "object") continue;
+    const slugBase = String(item.slug ?? "").trim() || item.title || item.nome;
+    const slug = gerarSlug(slugBase);
     if (!slugsReservados.has(slug)) {
       slugsReservados.add(slug);
       indicesPrimeiraOcorrencia.add(i);
@@ -131,7 +135,9 @@ export function deduplicarSlugsItens(itens = []) {
   }
 
   return itens.map((item, i) => {
-    const slugNormalizado = gerarSlug(item?.slug || item?.title);
+    if (!item || typeof item !== "object") return item;
+    const slugBase = String(item.slug ?? "").trim() || item.title || item.nome;
+    const slugNormalizado = gerarSlug(slugBase);
     if (indicesPrimeiraOcorrencia.has(i)) {
       return item.slug === slugNormalizado ? item : { ...item, slug: slugNormalizado };
     }
@@ -236,7 +242,7 @@ export function normalizarItem(item, indice = 0, { permitirHttpLocal = ehAmbient
     "Sem título",
   );
   // Sanitizado para [a-z0-9-], nunca aceita "/" nem ".."
-  const slug = gerarSlug(item?.slug || title);
+  const slug = gerarSlug(String(item?.slug ?? "").trim() || title);
   const offerTypesRaw = Array.isArray(item?.offerTypes)
     ? item.offerTypes
     : ["venda"];

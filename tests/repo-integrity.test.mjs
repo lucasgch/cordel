@@ -7,6 +7,7 @@ import {
   readFileSync,
   rmSync,
   statSync,
+  symlinkSync,
   unlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -30,6 +31,7 @@ import {
   analisarArgumentos,
   executarCli,
   sincronizarEstaticos,
+  validarCatalogoBruto,
   verificarEstaticos,
 } from "../scripts/sync-static.mjs";
 
@@ -588,6 +590,54 @@ describe("scripts/sync-static.mjs — modo --check (somente leitura) e detecçã
       ]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("rejeita capas http://localhost por padrão, slugs com espaços/não-string e symlinks ou diretórios .html", async () => {
+    const { dir, catalogo } = await criarFixtureSincronizada();
+    const dirExterno = mkdtempSync(join(tmpdir(), "cordel-ext-"));
+    try {
+      // 1. Capa http://localhost deve ser rejeitada por padrão (permitirHttpLocal = false)
+      const catHttpLocal = structuredClone(catalogo);
+      catHttpLocal.items[0].image = "http://localhost:8000/capas/livro-1.jpg";
+      const resHttpLocal = await validarCatalogoBruto(catHttpLocal, { rootDir: dir });
+      assert.equal(resHttpLocal.ok, false);
+      assert.ok(resHttpLocal.erros.some((e) => /caminho de capa inválido ou inseguro/i.test(e)));
+
+      // Opt-in explícito permite http://localhost apenas quando solicitado
+      const resHttpOptIn = await validarCatalogoBruto(catHttpLocal, {
+        rootDir: dir,
+        permitirHttpLocal: true,
+      });
+      assert.equal(resHttpOptIn.ok, true);
+
+      // 2. Slugs com espaços nas pontas, só espaços ou tipo numérico são rejeitados
+      for (const slugRuim of ["   ", " livro-exemplo ", 123]) {
+        const catSlugRuim = structuredClone(catalogo);
+        catSlugRuim.items[0].slug = slugRuim;
+        const resSlug = await validarCatalogoBruto(catSlugRuim, { rootDir: dir });
+        assert.equal(resSlug.ok, false, `Deve rejeitar slug inválido: ${JSON.stringify(slugRuim)}`);
+        assert.ok(resSlug.erros.some((e) => /slug inválido ou não canônico/i.test(e)));
+      }
+
+      // 3. Symlink em capas/ apontando para fora do repositório é rejeitado via lstat
+      const alvoExterno = join(dirExterno, "segredo.jpg");
+      writeFileSync(alvoExterno, "externo", "utf8");
+      symlinkSync(alvoExterno, join(dir, "capas/link-externo.jpg"));
+      const catSymlinkCapa = structuredClone(catalogo);
+      catSymlinkCapa.items[0].image = "./capas/link-externo.jpg";
+      const resSymlinkCapa = await validarCatalogoBruto(catSymlinkCapa, { rootDir: dir });
+      assert.equal(resSymlinkCapa.ok, false);
+      assert.ok(resSymlinkCapa.erros.some((e) => /capa local ausente ou não é arquivo regular/i.test(e)));
+
+      // 4. Diretório ou symlink terminando em .html dentro de livros/ é reportado como entrada não-arquivo bloqueada
+      mkdirSync(join(dir, "livros/pasta-falsa.html"));
+      const resDirHtml = await verificarEstaticos({ rootDir: dir });
+      assert.equal(resDirHtml.ok, false);
+      assert.ok(resDirHtml.erros.some((e) => /Entrada não-arquivo.*livros\/pasta-falsa\.html/i.test(e)));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+      rmSync(dirExterno, { recursive: true, force: true });
     }
   });
 });
